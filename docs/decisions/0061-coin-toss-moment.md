@@ -89,3 +89,14 @@ or a longer Get ready), noted for later.
 - Every offline Reveal series waits 3.5 s before round 1's pick. Browser flows wait for it
   (`tossed`, `tossedIn`), and one flow times it on a phone.
 - The banner's little coin and its stylesheet are gone; the toss is one part.
+
+## Addendum (2026-11-29): nothing of round 1 before the start
+
+The phone whose lock-in made the series could read it before the other phone had: no start, no
+clock, so no toss yet, and the series screen showed round 1's table until the next read brought the
+toss about a second later. A live series made but not started now shows the one waiting card
+("Waiting for Sam_R") and nothing of round 1 until the start, and with it the toss, is known
+(`startWaiting`, the panel's `starting`); Showdown waits the same way. Local series (the bot, the
+guided first series), links by turns and Blind make or skip their toss in the render that first
+shows round 1, so they never pass through this state. `live-start-order.browser.test.ts` records
+what is painted each frame, with answers at once and 2 s late.

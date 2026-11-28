@@ -76,7 +76,7 @@ export interface FriendsHost {
   /** The tab's link card, always last (ADR 0087). */
   readonly link?: HTMLElement;
   /** A friend's challenge in Waiting for you: Accept (its lineup) and No thanks (ADR 0081). */
-  readonly acceptInvite?: (token: string) => Promise<void>;
+  readonly acceptInvite?: (token: string) => Promise<string | undefined>;
   readonly declineInvite?: (token: string) => Promise<string | undefined>;
   /** A series by turns in Waiting for you: Play opens it (ADR 0085). */
   readonly openSeries?: (seriesId: string) => Promise<void>;

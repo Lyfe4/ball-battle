@@ -72,7 +72,10 @@ export interface ChallengeScreens {
   /**
    * A friend's challenge accepted from the incoming banner (PR (d)): accepted at once, then straight
    * to the lineups picked together (or its card, if it was taken or stopped meanwhile). By turns
-   * (`live` false, ADR 0085), its card's screen, which opens its lineup once read.
+   * (`live` false, ADR 0085), its card's screen, which opens its lineup once read. Resolves with
+   * the line that says why not when it failed with no screen to say it (the banner says it).
    */
-  openInvite(token: string, live?: boolean): Promise<void>;
+  openInvite(token: string, live?: boolean): Promise<string | undefined>;
+  /** Reads start `id` for its lineups, so a move there shows them drawn (a rematch's yes). */
+  primeStart(id: string): Promise<void>;
 }

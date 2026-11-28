@@ -10,7 +10,7 @@
 // alone; with reduced motion it fades. Each answer is a request: its button stays busy until the
 // server has it (busy-button.ts), so a double tap sends one.
 import { tokenMs } from '../motion-token.ts';
-import { busyOnClick } from '../busy-button.ts';
+import { busyOnClick, whileBusy } from '../busy-button.ts';
 import { createCloseButton } from '../close-button.ts';
 import { element, setAttr, setHidden, setText } from '../dom.ts';
 import type { Incoming } from '../../screens/incoming-text.ts';
@@ -92,8 +92,9 @@ export function createIncomingBanner(
   accept.dataset['sound'] = 'tap';
   const ok = element('button', 'hud-button hud-button-primary incoming-ok', 'OK');
   ok.type = 'button';
-  busyOnClick(accept, () => actions.accept());
-  busyOnClick(decline, () => actions.decline());
+  // No thanks waits while Accept works, and Accept while No thanks does: one answer at a time.
+  busyOnClick(accept, () => whileBusy(decline, actions.accept()));
+  busyOnClick(decline, () => whileBusy(accept, actions.decline()));
   ok.addEventListener('click', () => {
     actions.dismiss();
   });

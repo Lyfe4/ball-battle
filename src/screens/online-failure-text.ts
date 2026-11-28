@@ -2,7 +2,7 @@
 // is offline or the request got no response at all; a server too slow to answer, a failing one and
 // a refusal each say so, and every one offers Try again. Pure words, no DOM.
 import type { ErrorCode } from '../api/errors.ts';
-import type { FailureKind } from '../app/api.ts';
+import { failureKindOf, type ApiFailure, type FailureKind } from '../app/api.ts';
 
 export interface FailureText {
   readonly title: string;
@@ -96,4 +96,17 @@ export function failureLine(kind: FailureKind, reason?: string): string {
     case 'refused':
       return reason ?? 'The server turned this down.';
   }
+}
+
+/**
+ * One line for a challenge request refused or failed where no screen of its own shows (an Accept
+ * on the banner or a Friends row): a refusal in the game's words, else what kind of failure.
+ */
+export function refusalLine(answer: ApiFailure): string {
+  const said =
+    answer.kind === 'error' && answer.code !== undefined
+      ? CHALLENGE_REFUSALS[answer.code]
+      : undefined;
+  if (said !== undefined) return `${said.title}. ${said.body}`;
+  return failureLine(failureKindOf(answer), answer.kind === 'error' ? answer.message : undefined);
 }

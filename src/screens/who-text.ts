@@ -37,6 +37,15 @@ export function rulesLine(setup: FriendSetup): string {
   return `${setup.turns ? 'By turns' : 'Live'} · ${setupLine(setup.format, setup.bestOf)}`;
 }
 
+/** The control beside the rules that opens What to play (ADR 0089 addendum of 2026-11-29). */
+export const CHANGE_RULES = 'Change';
+
+/** Its name for a screen reader: "Change mode: by turns, Best of 3, Reveal". */
+export function changeSpoken(setup: FriendSetup): string {
+  const rules = setupLine(setup.format, setup.bestOf).replaceAll(' · ', ', ');
+  return `Change mode: ${setup.turns ? 'by turns' : 'live'}, ${rules}`;
+}
+
 /** The online group's title: "Online · 2". */
 export const onlineTitle = (count: number): string => `Online · ${String(count)}`;
 

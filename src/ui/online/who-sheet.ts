@@ -8,6 +8,8 @@
 // above it in the game's words, the pick kept for Try again. Live needs a friend online; else by
 // turns where the build plays by turns; a friend neither can start is listed but can't be picked.
 // The friends are the inbox's (no read of its own); before it answers, sized rows hold their place.
+// Change beside the rules opens What to play over it (addendum of 2026-11-29): each change redraws
+// the rows' lines and the button in place, the pick kept.
 import type { FriendEntry } from '../../api/friends.ts';
 import type { FriendSetup } from '../../app/modes.ts';
 import {
@@ -20,7 +22,6 @@ import {
   onlineTitle,
   OTHERS_SHOWN,
   othersTitle,
-  rulesLine,
   sendSpoken,
   sendWords,
   showAll,
@@ -34,6 +35,7 @@ import { element, setHidden, setText } from '../dom.ts';
 import { BACK_TO_IT, inGameLine, type InGame } from '../../screens/friends-text.ts';
 import { createSheet } from '../sheet.ts';
 import { personDisc } from './friend-sheet.ts';
+import { createWhoMode, whoRow } from './who-parts.ts';
 import { DEFAULT_SKELETON_ROWS, skeletonRows } from './friends-loading.ts';
 
 export interface WhoSheetHost {
@@ -52,6 +54,11 @@ export interface WhoSheetHost {
   ) => Promise<string | undefined>;
   /** The Friends tab, to add one. */
   readonly addFriend: () => void;
+  /**
+   * Opens What to play on `setup` (friend rules only), over the sheet; `changed` hears each
+   * change as it is chosen there (saved as the Play tab saves it).
+   */
+  readonly changeRules: (setup: FriendSetup, changed: (next: FriendSetup) => void) => void;
   /** The live game the player is in, if any: the sheet offers no new challenge then. */
   readonly inGame: () => InGame | undefined;
   /** Back to that game; resolves false when there is none any more (the sheet draws again). */
@@ -83,7 +90,16 @@ export interface WhoSheet {
 
 export function createWhoSheet(host: WhoSheetHost): WhoSheet {
   const sheet = createSheet({ id: 'who-sheet-title', title: WHO_TITLE, name: 'who-sheet' });
-  const rules = element('p', 'who-sheet-rules');
+  // The rules it sends on, and Change beside them: What to play, over this sheet.
+  const mode = createWhoMode(() => {
+    if (setup === undefined) return;
+    host.changeRules(setup, (next) => {
+      setup = next;
+      keepPick();
+      say(undefined);
+      draw();
+    });
+  });
   const root = element('div', 'who-sheet-groups');
   root.setAttribute('role', 'radiogroup');
   root.setAttribute('aria-labelledby', 'who-sheet-title');
@@ -96,7 +112,7 @@ export function createWhoSheet(host: WhoSheetHost): WhoSheet {
   send.type = 'button';
   send.dataset['sound'] = 'tap';
   foot.append(failure, send);
-  sheet.content.append(rules, root, foot);
+  sheet.content.append(mode.element, root, foot);
 
   let setup: FriendSetup | undefined;
   let friends: readonly FriendEntry[] | undefined;
@@ -196,22 +212,15 @@ export function createWhoSheet(host: WhoSheetHost): WhoSheet {
     showSend();
   }
 
-  /** One row: a radio in the look of a chosen option, its disc, name and line. */
+  /** One row; picking it only selects it. */
   function row(key: string, name: string, line: string, disc: HTMLElement, pick?: WhoPick) {
-    const button = element('button', 'who-row choice');
-    button.type = 'button';
-    button.dataset['who'] = key;
-    button.setAttribute('role', 'radio');
-    button.setAttribute('aria-checked', String(isPicked(key)));
-    button.setAttribute('aria-label', `${name}: ${line}`);
-    const words = element('span', 'friends-words');
-    words.append(element('span', 'friends-name', name), element('span', 'friends-status', line));
-    button.append(disc, words);
-    if (pick === undefined) button.setAttribute('aria-disabled', 'true');
-    button.addEventListener('click', () => {
-      if (pick !== undefined) choose(pick);
-    });
-    return button;
+    const onPick =
+      pick === undefined
+        ? undefined
+        : () => {
+            choose(pick);
+          };
+    return whoRow(key, { name, line }, disc, isPicked(key), onPick);
   }
 
   function friendRows(people: readonly FriendEntry[], rulesNow: FriendSetup): HTMLElement {
@@ -271,13 +280,13 @@ export function createWhoSheet(host: WhoSheetHost): WhoSheet {
     if (rulesNow === undefined) return;
     // One game at a time (ADR 0089 addendum of 2026-11-27): no friends to pick, no link, one line.
     game = host.inGame();
-    setHidden(rules, game !== undefined);
+    setHidden(mode.element, game !== undefined);
     if (game !== undefined) {
       place(element('p', 'friends-card-text who-sheet-in-game', inGameLine(game)));
       showSend();
       return;
     }
-    setText(rules, rulesLine(rulesNow));
+    mode.show(rulesNow);
     if (friends === undefined) {
       const loading = element('section', 'who-sheet-group');
       loading.append(skeletonRows(DEFAULT_SKELETON_ROWS));
