@@ -10,12 +10,7 @@ import { callApi } from '../app/api.ts';
 import { inAppBrowserOf } from '../app/in-app-browser.ts';
 import { rememberGuest } from '../app/online-device.ts';
 import { rememberLobby } from '../app/live-memory.ts';
-import {
-  writeChallengeParams,
-  writeOnlineSeriesParams,
-  writeSendParams,
-  writeStartParams,
-} from '../app/online-url.ts';
+import { writeChallengeParams, writeSendParams } from '../app/online-url.ts';
 import type { Accepted, ChallengeInfo } from '../api/challenges.ts';
 import type { BestOf, Format, Lineup } from '../sim/series.ts';
 import type { BallDefinition } from '../sim/types.ts';
@@ -23,9 +18,11 @@ import { createNotice, type NoticeContent } from '../ui/notice.ts';
 import { createLineupStep } from '../ui/series/lineup-step.ts';
 import { createSkeleton } from '../ui/skeleton.ts';
 import { createChallengeLobby } from './challenge-lobby.ts';
+import { createChallengeMoves } from './challenge-moves.ts';
 import { createSender } from './challenge-send.ts';
 import { unblockThen } from './challenge-unblock.ts';
 import { createGuestGate } from './guest-gate.ts';
+import { refusalLine } from './online-failure-text.ts';
 import { CARD_SAYS, cardFor, waitingOn } from './online-challenge-text.ts';
 import type { ChallengeHost, ChallengeScreens } from './online-challenge-types.ts';
 import { cardActionsFor } from './challenge-card-actions.ts';
@@ -122,23 +119,10 @@ export function createChallengeScreens(
     if (content !== undefined) notice.show(content, focus);
   }
 
-  /** Into series `id` once it is read, in place of this screen. */
-  async function intoSeries(id: string): Promise<void> {
-    await host.primeSeries(id);
-    host.replaceWith((url) => {
-      writeOnlineSeriesParams(url, id);
-    });
-  }
-
-  /** Into the lineups picked together once read: in place of the card, or moved to (`go`). */
-  async function intoStart(id: string, how: 'replace' | 'go' = 'replace'): Promise<void> {
-    await start.prime(id);
-    const write = (url: URLSearchParams) => {
-      writeStartParams(url, id);
-    };
-    if (how === 'go') host.go(write);
-    else host.replaceWith(write);
-  }
+  const { intoSeries, intoStart } = createChallengeMoves({
+    ...host,
+    primeStart: (id) => start.prime(id),
+  });
 
   // The 16+ question and failures, as notices in this screen's place.
   const { failed, askFirst } = createGuestGate({
@@ -173,12 +157,15 @@ export function createChallengeScreens(
    * Accepts the link on screen: into the lineups picked together (`how`: from the inbox, go). By
    * turns, its lineup first, then `own` goes with the accept, straight into the series.
    */
-  async function accept(how: 'replace' | 'go' = 'replace', own?: Lineup): Promise<void> {
+  async function accept(
+    how: 'replace' | 'go' = 'replace',
+    own?: Lineup,
+  ): Promise<string | undefined> {
     const current = token;
-    if (current === undefined || askFirst(() => accept(how, own))) return;
+    if (current === undefined || askFirst(() => accept(how, own))) return undefined;
     if (own === undefined && info?.live === false) {
       turnsLineup.accept(info);
-      return;
+      return undefined;
     }
     const body = own === undefined ? {} : { lineup: own };
     const answer = await callApi<Accepted>('POST', `challenges/${current}/accept`, body);
@@ -190,15 +177,20 @@ export function createChallengeScreens(
             writeChallengeParams(url, current);
           });
         } else await loadCard();
-        return;
+        return undefined;
       }
+      // From the banner or a Friends row, this screen isn't showing: the line goes back there,
+      // the challenge kept for Try again (the 16+ question still has its own screen).
+      const signedOut = answer.kind === 'error' && answer.code === 'unauthenticated';
+      if (how === 'go' && !signedOut) return refusalLine(answer);
       await failed(answer, () => accept(how, own));
-      return;
+      return undefined;
     }
     rememberGuest(host.storage, true);
     const accepted = answer.body;
     if (accepted?.startId != null) await intoStart(accepted.startId, how);
     else if (accepted?.seriesId != null) await intoSeries(accepted.seriesId);
+    return undefined;
   }
 
   /** Asks for the card; `focus` false when it already shows (the waiting screen asking again). */
@@ -215,7 +207,10 @@ export function createChallengeScreens(
       return;
     }
     info = answer.body;
-    if (turnsLineup.onCard(info)) return accept();
+    if (turnsLineup.onCard(info)) {
+      await accept();
+      return;
+    }
     // The sender's live challenge was accepted: straight to the lineups (or the match), in place.
     if (info.live && info.own && info.status === 'yours') {
       if (info.seriesId !== null) {
@@ -321,8 +316,9 @@ export function createChallengeScreens(
       host.go((url) => {
         writeChallengeParams(url, next);
       });
-      return Promise.resolve();
+      return Promise.resolve(undefined);
     },
+    primeStart: (id) => start.prime(id),
     sendNow: (setup, friend, moving, wanted) => sender.sendNow(setup, friend, moving, wanted),
     turnsWith(friend, setup) {
       sender.turnsWith(friend);

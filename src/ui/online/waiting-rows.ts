@@ -13,12 +13,12 @@ import {
   YOUR_GAMES,
 } from '../../screens/friends-text.ts';
 import { challengeLine } from '../../screens/online-text.ts';
-import { busyOnClick } from '../busy-button.ts';
+import { busyOnClick, whileBusy } from '../busy-button.ts';
 import { element } from '../dom.ts';
 
 export interface WaitingRowsHost {
   /** A friend's challenge: Accept (its lineup) and No thanks (the line that says why not). */
-  readonly accept: ((token: string) => Promise<void>) | undefined;
+  readonly accept: ((token: string) => Promise<string | undefined>) | undefined;
   readonly decline: ((token: string) => Promise<string | undefined>) | undefined;
   /** A series by turns: Play opens it (ADR 0085). */
   readonly play: ((seriesId: string) => Promise<void>) | undefined;
@@ -97,9 +97,10 @@ export function challengeRow(invite: Invite, host: WaitingRowsHost): HTMLElement
   const accept = element('button', 'hud-button hud-button-primary friends-accept', 'Accept');
   accept.type = 'button';
   accept.setAttribute('aria-label', `Accept ${invite.from}’s challenge`);
-  busyOnClick(accept, () => host.accept?.(invite.token));
   const decline = element('button', 'hud-button friends-decline', 'No thanks');
   decline.type = 'button';
+  // No thanks waits while Accept works (one answer at a time); a failure is said, the row kept.
+  busyOnClick(accept, () => whileBusy(decline, host.accept?.(invite.token), host.say));
   decline.setAttribute('aria-label', `No thanks to ${invite.from}’s challenge`);
   busyOnClick(decline, async () => {
     const why = await host.decline?.(invite.token);

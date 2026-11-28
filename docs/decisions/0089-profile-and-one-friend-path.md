@@ -371,3 +371,17 @@ uses too, which tells the box (it redraws under the sheet). The who sheet redraw
 friend stays picked, each row's line and the one button follow the new rules. Escape, a tap outside
 or × close What to play only, focus back on Change; Back closes both. Rules only, still: nothing
 is sent before the one button, and the busy guard and the pair rules are unchanged. No new read.
+
+### Accept that never looks idle (same day)
+
+Accepting a friend's live challenge from the banner or a Friends row could look like nothing
+happened: the accept writes the start, whose poke reached the phone before the accept's own answer,
+and that inbox read no longer listed the challenge, so the banner (its Accept busy) went and the old
+screen sat still until the lineup was read; a failure was drawn into the hidden challenge screen.
+Now the challenge being accepted stays on the banner and in the lists, its Accept busy and No thanks
+held (`whileBusy`), until the lineup shows; a failure resolves as a line in the game's words on the
+banner (or the row), the challenge kept, and Accept tries again. A rematch's Accept reads its lineups
+before moving, so it shows them drawn. The button stays busy until the next screen is read (the
+existing rule, online-prime.ts): no skeleton page in between, since the start's id is known only
+from the accept's answer. The time itself is the server's: the accept runs about 14 database round
+trips one after another, the lineup's read about 6 more, Ohio to Sydney; the move to Sydney (ADR 0084) is what shortens it.
