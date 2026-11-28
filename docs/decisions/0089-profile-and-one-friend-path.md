@@ -385,3 +385,13 @@ before moving, so it shows them drawn. The button stays busy until the next scre
 existing rule, online-prime.ts): no skeleton page in between, since the start's id is known only
 from the accept's answer. The time itself is the server's: the accept runs about 14 database round
 trips one after another, the lineup's read about 6 more, Ohio to Sydney; the move to Sydney (ADR 0084) is what shortens it.
+
+### Why Live became by turns (same day)
+
+With Live chosen and a friend not online picked, the row said "by turns instead" and the button "Play
+Jo by turns", but nothing said why, so the switch read as a bug. One caption line above the button
+now says it ("Jo isn't online, so this one's by turns. It waits for them."; "is in a match" for a
+friend in one), read with the button (`aria-describedby`). Its room is kept wherever the build plays
+by turns, so a pick or a change of rules never moves the sheet (a desktop's centred panel moved 8.5
+px when it grew); its words fade on the motion tokens. By turns chosen, or a friend online: nothing
+said. The fallback itself is unchanged.

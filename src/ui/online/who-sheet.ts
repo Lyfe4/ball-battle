@@ -14,6 +14,7 @@ import type { FriendEntry } from '../../api/friends.ts';
 import type { FriendSetup } from '../../app/modes.ts';
 import {
   ADD_FRIEND,
+  fallbackNote,
   friendLine,
   howFor,
   LINK_ROW,
@@ -35,7 +36,7 @@ import { element, setHidden, setText } from '../dom.ts';
 import { BACK_TO_IT, inGameLine, type InGame } from '../../screens/friends-text.ts';
 import { createSheet } from '../sheet.ts';
 import { personDisc } from './friend-sheet.ts';
-import { createWhoMode, whoRow } from './who-parts.ts';
+import { createWhoMode, createWhoNote, whoRow } from './who-parts.ts';
 import { DEFAULT_SKELETON_ROWS, skeletonRows } from './friends-loading.ts';
 
 export interface WhoSheetHost {
@@ -105,13 +106,15 @@ export function createWhoSheet(host: WhoSheetHost): WhoSheet {
   root.setAttribute('aria-labelledby', 'who-sheet-title');
   // The one button and the line that says why it didn't work, kept at the sheet's foot.
   const foot = element('div', 'who-sheet-foot');
+  // Why Live became by turns for the friend picked, read with the button.
+  const note = createWhoNote('who-sheet-note');
   const failure = element('p', 'who-sheet-failure');
   failure.setAttribute('role', 'alert');
   failure.hidden = true;
   const send = element('button', 'hud-button hud-button-primary hud-button-main who-sheet-send');
   send.type = 'button';
   send.dataset['sound'] = 'tap';
-  foot.append(failure, send);
+  foot.append(note.element, failure, send);
   sheet.content.append(mode.element, root, foot);
 
   let setup: FriendSetup | undefined;
@@ -156,6 +159,7 @@ export function createWhoSheet(host: WhoSheetHost): WhoSheet {
 
   function showSend(): void {
     if (setup === undefined) return;
+    note.show(fallbackNote(picked, setup), send, game === undefined && host.turns);
     if (game !== undefined) {
       setText(send, BACK_TO_IT);
       send.setAttribute('aria-label', `${inGameLine(game)}: ${BACK_TO_IT}`);
