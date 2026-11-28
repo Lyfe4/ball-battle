@@ -71,6 +71,22 @@ export function waitNote(view: SeriesView, now: number): string | undefined {
 }
 
 /**
+ * Live, made but not started (ADR 0053): the other phone has not read it yet, so neither the clock
+ * nor a Reveal's coin toss is known. The waiting card, never round 1 ahead of its toss.
+ */
+export function startWaiting(view: SeriesView): WaitingContent | undefined {
+  // Not live (undefined) or started (a time): no wait of this kind.
+  const startedAt = view.live?.startedAt;
+  if (view.status !== 'open' || startedAt !== null) return undefined;
+  const { they } = seatsOf(view);
+  return {
+    title: `Waiting for ${they}`,
+    line: 'The match starts as they arrive',
+    ...(view.names[otherSide(view.you)] === null ? {} : { who: they }),
+  };
+}
+
+/**
  * By turns, waiting on the other player's pick: the waiting card (waiting.ts), with their disc and
  * the time they have left. Undefined when it is the player's turn or the series is over.
  */

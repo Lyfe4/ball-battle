@@ -310,7 +310,9 @@ export function createSeriesPanel(
         reveal && roundsPlayed === 0 && state.pending.length === 0 && !finished
           ? firstToShowOf(state.setup)
           : undefined;
-      const tossing = toss.tossing(moment, first, actions.includes('pick'));
+      // Live and not started: nothing of round 1 shows before its toss is known (the waiting card).
+      const tossing =
+        toss.tossing(moment, first, actions.includes('pick')) || moment.online?.starting === true;
       setHidden(track.element, tossing);
       setHidden(banner.element, !actions.includes('pick') || tossing);
       setHidden(picks.element, !actions.includes('pick') || tossing);

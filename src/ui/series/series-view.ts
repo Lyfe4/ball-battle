@@ -254,6 +254,11 @@ export interface SeriesMoment {
      */
     readonly live?: boolean;
     /**
+     * Live, made but not started (the other phone not there yet): the start and a Reveal's coin
+     * toss are unknown, so no round shows, only the waiting card.
+     */
+    readonly starting?: boolean;
+    /**
      * The series is over on the server while this page still shows a fight of it (the other
      * player left mid-fight): it is told at the fight's end, and there is nothing left to leave.
      */
