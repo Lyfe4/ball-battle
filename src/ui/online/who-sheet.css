@@ -28,6 +28,14 @@
   font-weight: 700;
 }
 
+/* The rules, and Change beside them (compact, its tap target still --tap-target). */
+.who-sheet-mode {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-gap);
+}
+
 .who-row {
   display: flex;
   align-items: center;

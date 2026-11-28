@@ -7,6 +7,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import '../../style.css';
 import type { FriendEntry } from '../../api/friends.ts';
+import type { FriendSetup } from '../../app/modes.ts';
 import { checkOneClose } from '../../flows/look-checks.ts';
 import type { WhoPick } from '../../screens/who-text.ts';
 import type { InGame } from '../../screens/friends-text.ts';
@@ -34,6 +35,8 @@ function mount(turns = true, state: { game?: InGame; stillThere?: boolean } = {}
   const sent: string[] = [];
   let finish: ((line: string | undefined) => void) | undefined;
   const wants: (() => boolean)[] = [];
+  /** What to play as Change opened it: the rules it opened on, and its way to change them. */
+  const changes: { setup: FriendSetup; changed: (next: FriendSetup) => void }[] = [];
   const sheet = createWhoSheet({
     turns,
     send: (pick: WhoPick, _setup, moving, wanted) => {
@@ -47,6 +50,9 @@ function mount(turns = true, state: { game?: InGame; stillThere?: boolean } = {}
       });
     },
     addFriend: () => sent.push('add'),
+    changeRules: (setup, changed) => {
+      changes.push({ setup, changed });
+    },
     inGame: () => state.game,
     backToGame: () => {
       sent.push('back');
@@ -59,7 +65,7 @@ function mount(turns = true, state: { game?: InGame; stillThere?: boolean } = {}
     // The busy button lets go once the request settles.
     await new Promise((resolve) => setTimeout(resolve, 0));
   };
-  return { sheet, sent, answer, wants };
+  return { sheet, sent, answer, wants, changes };
 }
 
 const dialog = () => document.querySelector<HTMLDialogElement>('dialog.who-sheet');
@@ -143,6 +149,33 @@ describe('Who do you want to play? (ADR 0089 addendum of 2026-11-27)', () => {
     expect(sent).toStrictEqual(['live Robin']);
     await answer();
     expect(dialog()?.open).toBe(false);
+  });
+
+  it('changes the rules in place from Change, the friend still picked (addendum of 2026-11-29)', () => {
+    const { sheet, changes, sent } = mount();
+    sheet.open(SOME, { ...LIVE, turns: true }, { friend: 'f-Robin' });
+    const change = shown('.who-sheet-change')[0];
+    expect(change?.textContent).toBe('Change');
+    expect(change?.getAttribute('aria-label')).toBe('Change mode: by turns, Best of 3, Reveal');
+    expect(sendButton().textContent).toBe('Play Robin by turns');
+    change?.click();
+    expect(changes.map((one) => one.setup)).toStrictEqual([{ ...LIVE, turns: true }]);
+    // What to play says live, Best of 5: the line, the hints and the button follow at once.
+    changes[0]?.changed({ ...LIVE, bestOf: 5 });
+    expect(texts('.who-sheet-rules')).toStrictEqual(['Live · Best of 5 · Reveal']);
+    expect(shown('.who-sheet-change')[0]?.getAttribute('aria-label')).toBe(
+      'Change mode: live, Best of 5, Reveal',
+    );
+    expect(checked()).toStrictEqual(['Robin']);
+    expect(texts('.who-row[data-who="f-Robin"] .friends-status')).toStrictEqual(['Online · live']);
+    expect(texts('.who-row[data-who="f-Lukasz"] .friends-status')).toStrictEqual([
+      'Not online · by turns instead',
+    ]);
+    expect(sendButton().textContent).toBe('Challenge Robin');
+    expect(sendButton().getAttribute('aria-label')).toBe(
+      'Challenge Robin live, Best of 5 · Reveal',
+    );
+    expect(sent).toStrictEqual([]);
   });
 
   it('keeps its rows through an inbox read that changes nothing, so a tap in it lands', () => {

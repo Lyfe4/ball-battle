@@ -356,3 +356,18 @@ first.
 
 One read more per unanswered live challenge on each phone, at its end, in place of safety reads
 that would have come anyway. No new function.
+
+## Addendum (2026-11-29): Change on the who sheet
+
+From a friend's Challenge on Friends (and every other way in), the who sheet said the rules Play's
+box last chose and offered no way to change them: a player who wanted live with a friend online had
+to close it, go to Play, change the box and start again.
+
+**Decision.** The rules line has **Change** beside it (a compact button, its tap target 48 px, named
+"Change mode: by turns, Best of 3, Reveal"). It opens the one What to play sheet (`play-sheet.ts`)
+against a friend only (no Against row), over the who sheet. Each choice applies as it is tapped,
+saved by `rememberPlayChoice` (`src/app/play-choice-device.ts`), the one save the Play tab's box
+uses too, which tells the box (it redraws under the sheet). The who sheet redraws in place: the
+friend stays picked, each row's line and the one button follow the new rules. Escape, a tap outside
+or × close What to play only, focus back on Change; Back closes both. Rules only, still: nothing
+is sent before the one button, and the busy guard and the pair rules are unchanged. No new read.

@@ -9,11 +9,11 @@ import {
   loadPlayChoice,
   loadPlaySetup,
   PLAY_CHOICES,
-  savePlayChoice,
   writePlayParams,
   type FriendSetup,
   type PlayChoice,
 } from '../app/modes.ts';
+import { onPlayChoice, rememberPlayChoice } from '../app/play-choice-device.ts';
 import { writePickParams } from '../app/route.ts';
 import { browserStorage as storage } from '../app/storage.ts';
 import { generateSeed } from '../app/fresh-seed.ts';
@@ -111,8 +111,7 @@ export function createHomeController(
     // Each opponent's rules are remembered as they are chosen (ADR 0081 addendum); a format chosen
     // is no longer new (ADR 0090).
     onChoice: (choice) => {
-      savePlayChoice(storage, choice);
-      firstSeries.chose(choice.opponent === 'friend' ? choice.friend.format : choice.bot.format);
+      rememberPlayChoice(storage, choice);
     },
     isNew: (format) => firstSeries.isNew(format),
     // The whole tab at once, in place: no reload, no other screen (ADR 0090, D6).
@@ -138,6 +137,8 @@ export function createHomeController(
   // Past the first series from elsewhere (an account that has played online, ADR 0090 addendum):
   // Play and the box say so at once.
   firstSeries.listen(showPlay);
+  // Rules changed elsewhere (the who sheet's Change, over this tab): the box says them at once.
+  onPlayChoice(showPlay);
 
   function cancel(): void {
     if (queued !== undefined) window.clearTimeout(queued);
