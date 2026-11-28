@@ -28,6 +28,41 @@ export function createWhoMode(onChange: () => void): WhoMode {
   };
 }
 
+export interface WhoNote {
+  readonly element: HTMLElement;
+  /**
+   * Says `text`, or nothing; `button` is described by it. `room`: it may say something (a build that
+   * plays by turns), so its line is kept whether it says or not.
+   */
+  show(text: string | undefined, button: HTMLElement, room: boolean): void;
+}
+
+/**
+ * The line above the one button that says why Live became by turns: in the caption style, its room
+ * kept so a pick or a change of rules never moves the sheet, its words fading in and out on the
+ * motion tokens (who-sheet.css), read with the button.
+ */
+export function createWhoNote(id: string): WhoNote {
+  const note = element('div', 'who-sheet-note');
+  const words = element('p', 'action-hint who-sheet-note-text');
+  words.id = id;
+  note.append(words);
+  return {
+    element: note,
+    show(said, button, room) {
+      const text = room ? said : undefined;
+      const open = text !== undefined;
+      note.toggleAttribute('data-room', room);
+      // The words stay while they fade, so they never blink out first.
+      if (open) setText(words, text);
+      note.toggleAttribute('data-open', open);
+      note.setAttribute('aria-hidden', String(!open));
+      if (open) button.setAttribute('aria-describedby', id);
+      else button.removeAttribute('aria-describedby');
+    },
+  };
+}
+
 /** One row: a radio in the look of a chosen option, its disc, name and line; no `onPick`, quiet. */
 export function whoRow(
   key: string,

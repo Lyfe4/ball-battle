@@ -97,6 +97,18 @@ export function friendLine(
   return `${status} · ${how === 'live' ? 'live' : 'by turns'}`;
 }
 
+/**
+ * Why Live became by turns for the friend picked (2026-11-29): said above the button, so the switch
+ * never reads as a bug. Undefined when nothing switched (By turns chosen, a friend online, theirs
+ * accepted).
+ */
+export function fallbackNote(pick: WhoPick | undefined, setup: FriendSetup): string | undefined {
+  if (pick?.kind !== 'friend' || setup.turns || pick.how !== 'turns' || pick.accepts === true)
+    return undefined;
+  const away = pick.friend.status === 'offline' || pick.friend.status === undefined;
+  return `${pick.friend.name} ${away ? 'isn’t online' : 'is in a match'}, so this one’s by turns. It waits for them.`;
+}
+
 /** The one button's words for what is picked (nothing picked: what to do). */
 export function sendWords(pick: WhoPick | undefined): string {
   if (pick === undefined) return PICK_FIRST;
