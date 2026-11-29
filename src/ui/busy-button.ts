@@ -54,8 +54,30 @@ export function busyOnClick(
   label?: () => string | undefined,
 ): void {
   button.addEventListener('click', () => {
-    if (isBusy(button)) return;
+    if (isBusy(button) || button.dataset['held'] !== undefined) return;
     const out = handler();
     if (out instanceof Promise) void holdBusy(button, out, label?.());
   });
+}
+
+/**
+ * `work` (Accept's request) with `sibling` (No thanks beside it) held until it settles: disabled in
+ * look and to a tap, so one answer goes at a time. A line it resolves with (why not) goes to `say`.
+ */
+export function whileBusy(
+  sibling: HTMLElement,
+  work: Promise<unknown> | undefined,
+  say?: (line: string) => void,
+): Promise<void> | undefined {
+  if (work === undefined) return undefined;
+  sibling.dataset['held'] = '';
+  sibling.setAttribute('aria-disabled', 'true');
+  return work
+    .then((line) => {
+      if (typeof line === 'string') say?.(line);
+    })
+    .finally(() => {
+      delete sibling.dataset['held'];
+      sibling.removeAttribute('aria-disabled');
+    });
 }

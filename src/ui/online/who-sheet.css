@@ -28,6 +28,14 @@
   font-weight: 700;
 }
 
+/* The rules, and Change beside them (compact, its tap target still --tap-target). */
+.who-sheet-mode {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-gap);
+}
+
 .who-row {
   display: flex;
   align-items: center;
@@ -93,6 +101,51 @@
     calc(var(--space-gutter) + env(safe-area-inset-bottom));
   margin-bottom: calc(-1 * (var(--space-gutter) + env(safe-area-inset-bottom)));
   background: var(--color-surface);
+}
+
+/*
+ * Why Live became by turns (who-parts.ts): above the button, one caption line. Its room is kept
+ * wherever the build plays by turns (`data-room`), so a pick or a change of rules never moves the
+ * sheet (a desktop's panel is centred: a line added would move its head); its words fade in and
+ * out on the motion tokens. Reduced motion: at once.
+ */
+.who-sheet-note {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--motion-base) var(--ease-out);
+}
+
+.who-sheet-note[data-room] {
+  grid-template-rows: 1fr;
+}
+
+.who-sheet-note-text {
+  overflow: hidden;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  transition: opacity var(--motion-base) var(--ease-out);
+}
+
+.who-sheet-note[data-room] .who-sheet-note-text {
+  min-height: 1lh;
+}
+
+.who-sheet-note[data-open] .who-sheet-note-text {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .who-sheet-note,
+  .who-sheet-note-text {
+    transition: none;
+  }
+}
+
+/* The game's own Reduce motion (settings), as the system's. */
+:root[data-motion='reduce'] .who-sheet-note,
+:root[data-motion='reduce'] .who-sheet-note-text {
+  transition: none;
 }
 
 .who-sheet-failure {

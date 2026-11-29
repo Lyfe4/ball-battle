@@ -5,10 +5,14 @@
 // is sent until its one button is tapped; Play never goes straight to anyone, though the friend
 // last picked is listed first. A guest, or an account whose `/me` isn't known, goes straight to the
 // link as before, and its waiting screen says how to challenge friends instead (sign in). Who is a
-// friend and online is the inbox's list (no read of its own).
+// friend and online is the inbox's list (no read of its own). Its Change opens What to play
+// (play-sheet.ts) against a friend only, over it, saved as the Play tab saves it (addendum of
+// 2026-11-29).
 import type { FriendEntry, Invite } from '../api/friends.ts';
 import { loadFriendPick, saveFriendPick } from '../app/friend-pick.ts';
-import { loadFriendSetup, type FriendSetup } from '../app/modes.ts';
+import { firstSeries } from '../app/first-series-device.ts';
+import { loadFriendSetup, loadPlaySetup, type FriendSetup } from '../app/modes.ts';
+import { rememberPlayChoice } from '../app/play-choice-device.ts';
 import type { DeviceStorage } from '../app/online-device.ts';
 import { writeSignInParams } from '../app/online-url.ts';
 import { writeShellParams } from '../app/route.ts';
@@ -16,6 +20,7 @@ import { TURNS_BUILD } from '../app/turns-build.ts';
 import type { WhoSource } from '../app/who-source.ts';
 import { element } from '../ui/dom.ts';
 import { createWhoSheet, type WhoPreset } from '../ui/online/who-sheet.ts';
+import { createPlaySheet, type PlaySheet } from '../ui/play-sheet.ts';
 import type { ChallengeInfo } from '../api/challenges.ts';
 import type { ChallengeScreens } from './online-challenge-types.ts';
 import { waitsForAnyone } from './online-challenge-text.ts';
@@ -64,6 +69,25 @@ export function pickerFor(
     }
   };
 
+  /** What to play, against a friend only (made the first time Change is tapped). */
+  let rulesSheet: PlaySheet | undefined;
+  let changed: ((next: FriendSetup) => void) | undefined;
+  function changeRules(setup: FriendSetup, onChange: (next: FriendSetup) => void): void {
+    changed = onChange;
+    rulesSheet ??= createPlaySheet(['friend'], {
+      onChange: (choice) => {
+        rememberPlayChoice(host.storage, choice);
+        changed?.(choice.friend);
+      },
+      // Focus goes back to Change (the sheet's own opener).
+      onClosed: () => undefined,
+      turns: TURNS_BUILD,
+      isNew: (format) => firstSeries.isNew(format),
+    });
+    if (!rulesSheet.element.isConnected) document.body.append(rulesSheet.element);
+    rulesSheet.open({ opponent: 'friend', bot: loadPlaySetup(host.storage), friend: setup });
+  }
+
   const sheet = createWhoSheet({
     turns: TURNS_BUILD,
     send: async (pick, setup, moving, wanted) => {
@@ -80,6 +104,7 @@ export function pickerFor(
         writeShellParams(url, 'friends');
       });
     },
+    changeRules,
     inGame: () => inGameWith(friends ?? [], knownLive()),
     backToGame: () => host.backToGame(),
   });
@@ -130,6 +155,7 @@ export function pickerFor(
       return line;
     },
     close() {
+      rulesSheet?.close();
       sheet.close();
     },
   };

@@ -134,6 +134,7 @@ export function mountOnline(context: MountContext): OnlineMount {
     go: (write) => {
       context.go(write);
     },
+    primeStart: (id) => screens.primeStart(id),
     fighting: () => fighting,
     ownScreen: () => screens.play.endScreen() ?? screens.rematchShown(),
     seriesShown: () => screens.play.seriesShown(),
@@ -192,7 +193,7 @@ export function mountOnline(context: MountContext): OnlineMount {
     friendsChanged: () => {
       inboxWatch?.poke();
     },
-    acceptInvite: (token) => inboxWatch?.accept(token) ?? Promise.resolve(),
+    acceptInvite: (token) => inboxWatch?.accept(token) ?? Promise.resolve(undefined),
     declineInvite: (token) => inboxWatch?.decline(token) ?? Promise.resolve(undefined),
     navigation: context.navigation,
     go: (write) => {

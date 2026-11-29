@@ -356,3 +356,42 @@ first.
 
 One read more per unanswered live challenge on each phone, at its end, in place of safety reads
 that would have come anyway. No new function.
+
+## Addendum (2026-11-29): Change on the who sheet
+
+From a friend's Challenge on Friends (and every other way in), the who sheet said the rules Play's
+box last chose and offered no way to change them: a player who wanted live with a friend online had
+to close it, go to Play, change the box and start again.
+
+**Decision.** The rules line has **Change** beside it (a compact button, its tap target 48 px, named
+"Change mode: by turns, Best of 3, Reveal"). It opens the one What to play sheet (`play-sheet.ts`)
+against a friend only (no Against row), over the who sheet. Each choice applies as it is tapped,
+saved by `rememberPlayChoice` (`src/app/play-choice-device.ts`), the one save the Play tab's box
+uses too, which tells the box (it redraws under the sheet). The who sheet redraws in place: the
+friend stays picked, each row's line and the one button follow the new rules. Escape, a tap outside
+or × close What to play only, focus back on Change; Back closes both. Rules only, still: nothing
+is sent before the one button, and the busy guard and the pair rules are unchanged. No new read.
+
+### Accept that never looks idle (same day)
+
+Accepting a friend's live challenge from the banner or a Friends row could look like nothing
+happened: the accept writes the start, whose poke reached the phone before the accept's own answer,
+and that inbox read no longer listed the challenge, so the banner (its Accept busy) went and the old
+screen sat still until the lineup was read; a failure was drawn into the hidden challenge screen.
+Now the challenge being accepted stays on the banner and in the lists, its Accept busy and No thanks
+held (`whileBusy`), until the lineup shows; a failure resolves as a line in the game's words on the
+banner (or the row), the challenge kept, and Accept tries again. A rematch's Accept reads its lineups
+before moving, so it shows them drawn. The button stays busy until the next screen is read (the
+existing rule, online-prime.ts): no skeleton page in between, since the start's id is known only
+from the accept's answer. The time itself is the server's: the accept runs about 14 database round
+trips one after another, the lineup's read about 6 more, Ohio to Sydney; the move to Sydney (ADR 0084) is what shortens it.
+
+### Why Live became by turns (same day)
+
+With Live chosen and a friend not online picked, the row said "by turns instead" and the button "Play
+Jo by turns", but nothing said why, so the switch read as a bug. One caption line above the button
+now says it ("Jo isn't online, so this one's by turns. It waits for them."; "is in a match" for a
+friend in one), read with the button (`aria-describedby`). Its room is kept wherever the build plays
+by turns, so a pick or a change of rules never moves the sheet (a desktop's centred panel moved 8.5
+px when it grew); its words fade on the motion tokens. By turns chosen, or a friend online: nothing
+said. The fallback itself is unchanged.

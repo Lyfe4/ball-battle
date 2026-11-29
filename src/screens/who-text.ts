@@ -37,6 +37,15 @@ export function rulesLine(setup: FriendSetup): string {
   return `${setup.turns ? 'By turns' : 'Live'} · ${setupLine(setup.format, setup.bestOf)}`;
 }
 
+/** The control beside the rules that opens What to play (ADR 0089 addendum of 2026-11-29). */
+export const CHANGE_RULES = 'Change';
+
+/** Its name for a screen reader: "Change mode: by turns, Best of 3, Reveal". */
+export function changeSpoken(setup: FriendSetup): string {
+  const rules = setupLine(setup.format, setup.bestOf).replaceAll(' · ', ', ');
+  return `Change mode: ${setup.turns ? 'by turns' : 'live'}, ${rules}`;
+}
+
 /** The online group's title: "Online · 2". */
 export const onlineTitle = (count: number): string => `Online · ${String(count)}`;
 
@@ -86,6 +95,18 @@ export function friendLine(
   // Live asked for, but they aren't online: said, so by turns is never a surprise.
   if (how === 'turns' && !setup.turns) return `${status} · by turns instead`;
   return `${status} · ${how === 'live' ? 'live' : 'by turns'}`;
+}
+
+/**
+ * Why Live became by turns for the friend picked (2026-11-29): said above the button, so the switch
+ * never reads as a bug. Undefined when nothing switched (By turns chosen, a friend online, theirs
+ * accepted).
+ */
+export function fallbackNote(pick: WhoPick | undefined, setup: FriendSetup): string | undefined {
+  if (pick?.kind !== 'friend' || setup.turns || pick.how !== 'turns' || pick.accepts === true)
+    return undefined;
+  const away = pick.friend.status === 'offline' || pick.friend.status === undefined;
+  return `${pick.friend.name} ${away ? 'isn’t online' : 'is in a match'}, so this one’s by turns. It waits for them.`;
 }
 
 /** The one button's words for what is picked (nothing picked: what to do). */

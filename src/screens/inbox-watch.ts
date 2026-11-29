@@ -56,9 +56,10 @@ export function nextStop(
 export interface InboxWatchHost {
   /**
    * Accept: the challenge's lineup, read first (its button stays busy until then). By turns
-   * (`live` false, ADR 0085), its card's screen, which opens its lineup.
+   * (`live` false, ADR 0085), its card's screen, which opens its lineup. Resolves with the line
+   * that says why not when it failed (the banner, or the row, says it).
    */
-  open(token: string, live: boolean): Promise<void>;
+  open(token: string, live: boolean): Promise<string | undefined>;
   /** Whether a challenge may pop up now: not over a fight or a lineup pick (`invitesMayShow`). */
   calm(): boolean;
   /** The Friends tab shows: no banner, its row lights instead (ADR 0086). */
@@ -82,8 +83,8 @@ export interface InboxWatch {
   refresh(): void;
   /** Something may be expected now: the next read comes within 2 s (inbox-poll.ts). */
   quicken(): void;
-  /** Accept a challenge from the Friends tab: its lineup, as the card's Accept. */
-  accept(token: string): Promise<void>;
+  /** Accept a challenge from the Friends tab: its lineup, as the card's Accept; else why not. */
+  accept(token: string): Promise<string | undefined>;
   /** No thanks, from the Friends tab: undefined when said, else the line that says why not. */
   decline(token: string): Promise<string | undefined>;
 }
@@ -99,6 +100,11 @@ export function createInboxWatch(
   /** Invites whose card was closed or ignored, by token: in the badge, never popped up again. */
   const folded = new Set<string>();
   let failure: string | undefined;
+  /**
+   * The challenge being accepted here: kept on the banner (and in the lists), its Accept busy, until
+   * the lineup shows or it fails. Its own poke (the start made) answers the inbox without it first.
+   */
+  let accepting: Invite | undefined;
   /** The challenge on the banner now. */
   let showing: Invite | undefined;
   /** Its time seen so far (ms), and since when it is being seen (undefined: the page is hidden). */
@@ -110,8 +116,13 @@ export function createInboxWatch(
   /** What the host was last told, so an unchanged answer isn't handed on again. */
   let told: { inbox: InboxResponse | undefined; invites: string } | undefined;
 
-  const open = (): readonly Invite[] =>
-    last === undefined ? [] : last.invites.filter((one) => !answered.has(one.token));
+  const open = (): readonly Invite[] => {
+    const listed = last === undefined ? [] : last.invites.filter((one) => !answered.has(one.token));
+    const held = accepting;
+    return held === undefined || listed.some((one) => one.token === held.token)
+      ? listed
+      : [held, ...listed];
+  };
   /** The newest live challenge that may still pop up; one by turns waits in the lists (ADR 0085). */
   const popping = (): Invite | undefined =>
     open().find((one) => one.live && !folded.has(one.token) && one.from !== host.waitingFor?.());
@@ -137,7 +148,8 @@ export function createInboxWatch(
   function tick(): void {
     const invite = showing;
     if (invite === undefined) return;
-    if (leftOf() <= 0) {
+    // Being accepted: it stays until the lineup shows, however long that takes.
+    if (leftOf() <= 0 && invite.token !== accepting?.token) {
       foldNow(invite.token);
       return;
     }
@@ -159,7 +171,8 @@ export function createInboxWatch(
     accept: () => {
       const taken = showing;
       if (taken === undefined) return Promise.resolve();
-      return accept(taken.token);
+      // Why not, if it failed, is drawn on the banner (render).
+      return accept(taken.token).then(() => undefined);
     },
     decline: async () => {
       const said = showing;
@@ -203,18 +216,27 @@ export function createInboxWatch(
   /** The challenge on the banner is gone from `inbox`: its sender stopped, unless they're playing. */
   function stoppedIn(inbox: InboxResponse): string | undefined {
     const was = showing;
-    if (was === undefined || inbox.invites.some((one) => one.token === was.token)) return undefined;
+    if (was === undefined || was.token === accepting?.token) return undefined;
+    if (inbox.invites.some((one) => one.token === was.token)) return undefined;
     // Accepted on another of this player's tabs: the sender is in that match now, not gone.
     const sender = inbox.friends.find((friend) => friend.id === was.friend);
     const playing = sender?.status === 'in_a_match' || sender?.status === 'with_you';
     return playing ? undefined : was.from;
   }
 
-  async function accept(token: string): Promise<void> {
-    const live = last?.invites.find((one) => one.token === token)?.live !== false;
-    answered.add(token);
-    await host.open(token, live);
+  async function accept(token: string): Promise<string | undefined> {
+    const invite = last?.invites.find((one) => one.token === token);
+    const live = invite?.live !== false;
+    accepting = invite;
+    failure = undefined;
+    const why = await host.open(token, live).finally(() => {
+      accepting = undefined;
+    });
+    // Failed: kept, the line on the banner, Accept again to try again. Else answered.
+    if (why === undefined) answered.add(token);
+    else failure = why;
     render();
+    return why;
   }
 
   async function decline(token: string): Promise<string | undefined> {

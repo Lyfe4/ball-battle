@@ -2,12 +2,13 @@
 // with the test's own answers (online-looks-support.ts, watch-again): every round played from real
 // seeds, each revealed against a real commitment, so the fair-play check passes (ADR 0051).
 import { commitmentOf } from '../api/fairness.ts';
-import { attemptWatchMs } from '../api/live.ts';
+import { attemptWatchMs, TOSS_LEAD_MS } from '../api/live.ts';
 import type { RematchView } from '../api/rematch.ts';
 import type { SeriesView } from '../api/series.ts';
 import { BALL_LOOKUP } from '../sim/balls/index.ts';
 import { RULESET_VERSION } from '../sim/ruleset.ts';
 import type { SeriesSetup, Side } from '../sim/series.ts';
+import { firstToShowOf } from '../sim/series-seeds.ts';
 import { matchWorld, playSeries, playToEnd } from '../sim/series-verify.ts';
 
 const SETUP: SeriesSetup = {
@@ -131,3 +132,28 @@ export const turnsSeries = (id: string, now: number): SeriesView => ({
   final: null,
   live: null,
 });
+
+/**
+ * A live Reveal series between the lock-in and round 1, as side A sees it: made but not started
+ * (B's phone hasn't read it yet: no clock, no toss), or started at `now`, its coin toss leading the
+ * first pick (ADR 0061).
+ */
+export function liveRevealStart(id: string, now: number, started: boolean): SeriesView {
+  const first = firstToShowOf({ ...SETUP, format: 'reveal', seeds: { rounds: [] } });
+  return {
+    ...turnsSeries(id, now),
+    picks: [],
+    turn: first,
+    deadline: started ? new Date(now + TOSS_LEAD_MS + 30_000).toISOString() : null,
+    version: started ? 3 : 2,
+    live: {
+      startedAt: started ? now : null,
+      startBy: now + 60_000,
+      opensAt: started ? now + TOSS_LEAD_MS : null,
+      fights: [],
+      auto: [],
+      away: null,
+      endReason: null,
+    },
+  };
+}
