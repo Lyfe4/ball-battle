@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { StartView } from '../api/start.ts';
-import { draftStepViewOf, isOlderDraft, nextPickOf, seatedDraft } from './start-draft-view.ts';
+import {
+  autoPickOf,
+  draftStepViewOf,
+  isOlderDraft,
+  nextPickOf,
+  seatedDraft,
+} from './start-draft-view.ts';
 
 const T = 1_700_000_000_000;
 const ROSTER = ['archer', 'brawler', 'frost', 'venom', 'titan', 'slime', 'thorns', 'vampire'];
@@ -52,6 +58,23 @@ describe('the live draft from the player’s seat (ADR 0095 phase 2)', () => {
     });
     expect(ROSTER).toContain(shown?.suggestion);
     expect(draftStepViewOf(start({ you: 'a' }), 9, ROSTER)?.suggestion).toBeUndefined();
+  });
+});
+
+describe('a pick the clock took for the player', () => {
+  it('is the player’s latest auto pick, never the friend’s', () => {
+    // A first: picks 0 (a), 1 (b), 2 (b), 3 (a). The player is B.
+    const picks = ['archer', 'frost', 'venom', 'titan'];
+    const drafted = (auto: number[]) =>
+      start({ drafted: { size: 4, first: 'a', picks, auto, pickBy: T + 9_000 } });
+    expect(autoPickOf(drafted([]))).toBeUndefined();
+    expect(autoPickOf(drafted([0, 3])), 'the friend’s, not the player’s').toBeUndefined();
+    expect(autoPickOf(drafted([1]))).toStrictEqual({ index: 1, ball: 'frost' });
+    expect(autoPickOf(drafted([1, 2]))).toStrictEqual({ index: 2, ball: 'venom' });
+    expect(draftStepViewOf(drafted([2]), 9, ROSTER)?.autoPick).toStrictEqual({
+      index: 2,
+      ball: 'venom',
+    });
   });
 });
 

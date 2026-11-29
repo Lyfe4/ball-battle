@@ -50,13 +50,26 @@ export function draftStepViewOf(
   // A rematch is on the match before's rules: said, so nobody is surprised (as the lineups did).
   const rematch = view.rematchOf === null ? '' : 'Rematch, same rules · ';
   const suggestion = suggestionIn(draft, roster);
+  const autoPick = autoPickOf(view);
   return {
     draft,
     rulesLine: `${rematch}${setupLine(view.format, view.bestOf)} · ${PICKING_CHOICES.draft.text}`,
     them: { name: draftFriendOf(view), bot: false },
     ...(suggestion === undefined ? {} : { suggestion }),
     ...(seconds === undefined ? {} : { seconds }),
+    ...(autoPick === undefined ? {} : { autoPick }),
   };
+}
+
+/** The player's latest pick that the clock took for them, or undefined when there is none. */
+export function autoPickOf(view: StartView): DraftStepView['autoPick'] {
+  const drafted = view.drafted;
+  if (drafted === null) return undefined;
+  const order = draftOrder(drafted.first, drafted.size);
+  const mine = drafted.auto.filter((index) => order[index] === view.you);
+  const index = mine.length === 0 ? undefined : Math.max(...mine);
+  const ball = index === undefined ? undefined : drafted.picks[index];
+  return index === undefined || ball === undefined ? undefined : { index, ball };
 }
 
 /**

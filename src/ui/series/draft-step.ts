@@ -18,6 +18,8 @@ import { createCoach } from '../coach.ts';
 import { element, setAttr, setHidden, setText } from '../dom.ts';
 import {
   againstOf,
+  AUTO_PICK_NOTICE_MS,
+  autoPickLine,
   DRAFT_TITLE,
   takeLabel,
   takenNotesOf,
@@ -99,6 +101,9 @@ export function createDraftStep(
 
   /** The ball chosen in the grid, not yet taken. */
   let chosen: string | undefined;
+  /** The latest auto pick already told (or there when the draft opened), and the one on show. */
+  let toldAuto = -1;
+  let autoShown: { readonly ball: string; readonly timer: number } | undefined;
   let view: DraftStepView | undefined;
   const yourTurn = () => view !== undefined && turnOf(view.draft) === 'a';
 
@@ -144,7 +149,12 @@ export function createDraftStep(
     const side = turnOf(draft);
     trays.update({ a: draft.a, b: draft.b }, draft.size, side, trayNamesOf(them));
     const opening = draft.a.length + draft.b.length === 0;
-    setText(turnText, turnLine(side, draft.a.length, draft.size, them, opening, view.seconds));
+    // The clock took the player's pick: said once, briefly, in the turn line (a status, so read out).
+    const line =
+      autoShown === undefined
+        ? turnLine(side, draft.a.length, draft.size, them, opening, view.seconds)
+        : autoPickLine(nameOf(autoShown.ball), side === 'a' ? view.seconds : undefined);
+    setText(turnText, line);
     setAttr(turn, 'data-turn', side ?? 'done');
     if (side === 'b' && thinking === undefined) {
       thinking = waitingBall('small');
@@ -193,7 +203,21 @@ export function createDraftStep(
     teach.settle(draft.a.length > 0);
   }
 
+  /** Starts the auto pick's line when `next` brings one not yet told. */
+  function tellAuto(next: DraftStepView): void {
+    const auto = next.autoPick;
+    if (auto === undefined || auto.index <= toldAuto) return;
+    toldAuto = auto.index;
+    if (autoShown !== undefined) window.clearTimeout(autoShown.timer);
+    const timer = window.setTimeout(() => {
+      autoShown = undefined;
+      draw();
+    }, AUTO_PICK_NOTICE_MS);
+    autoShown = { ball: auto.ball, timer };
+  }
+
   function show(next: DraftStepView): void {
+    tellAuto(next);
     view = next;
     setText(modeName, next.rulesLine);
     const bot = next.level;
@@ -211,6 +235,10 @@ export function createDraftStep(
     element: root,
     open(next) {
       chosen = undefined;
+      // A draft opened afresh (a reload, back from home) tells no auto pick made before it.
+      toldAuto = next.autoPick?.index ?? -1;
+      if (autoShown !== undefined) window.clearTimeout(autoShown.timer);
+      autoShown = undefined;
       leave?.close();
       show(next);
       header.focus();

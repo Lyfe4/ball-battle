@@ -61,7 +61,7 @@ describe.each(SOCKETS)('the live draft, $socket', ({ blocked }) => {
       expect(socketOf(friend).up()).toBe(!blocked);
       // Back holds the draft: home leads back to it, its picks kept.
       await stepOf(other).getByRole('button', { name: 'Back' }).click();
-      await other.getByRole('button', { name: /^Back to your lineup/ }).click({ timeout: 15_000 });
+      await other.getByRole('button', { name: /^Back to your draft/ }).click({ timeout: 15_000 });
       await other.waitForURL(/[?&]start=/);
       await trayOf(other, 'b').first().waitFor({ timeout: 5_000 });
       const id = await draftTogether([{ page: sender }, { page: friend }]);
@@ -82,9 +82,18 @@ describe.each(SOCKETS)('the live draft, $socket', ({ blocked }) => {
       await stepOf(friend).waitFor();
       // Nobody picks: the first pick's clock runs out, and the server takes a ball for them.
       const told = { timeout: DRAFT_LEAD_MS + DRAFT_PICK_MS + 10_000 };
-      for (const page of [sender, friend]) {
-        await stepOf(page).locator('.draft-slot:not(.draft-slot-empty)').first().waitFor(told);
-      }
+      // The one whose pick it was is told, briefly (3 s), in the turn line; the other isn't. Each
+      // phone is read as soon as its pick shows, both at once, inside that time.
+      const tolds = await Promise.all(
+        [sender, friend].map(async (page) => {
+          await stepOf(page).locator('.draft-slot:not(.draft-slot-empty)').first().waitFor(told);
+          return stepOf(page)
+            .locator('.draft-turn-text')
+            .filter({ hasText: /^Time’s up: picked .+ for you/ })
+            .count();
+        }),
+      );
+      expect(tolds.toSorted(), 'one phone told of its auto pick').toStrictEqual([0, 1]);
       await draftTogether([{ page: sender }, { page: friend }]);
       await expect
         .poll(

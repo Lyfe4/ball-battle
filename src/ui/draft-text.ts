@@ -59,6 +59,15 @@ export function turnLine(
   return 'Draft done';
 }
 
+/** How long the line saying the clock took a pick for the player shows, before the turn line. */
+export const AUTO_PICK_NOTICE_MS = 3_000;
+
+/** The line when the clock took the player's pick (live): what they got, and the seconds left. */
+export function autoPickLine(ball: string, seconds?: number): string {
+  const clock = seconds === undefined ? '' : ` · ${String(seconds)} s`;
+  return `Time’s up: picked ${ball} for you${clock}`;
+}
+
 /** The main button: what it takes, or what is needed before it can. */
 export function takeLabel(chosen: string | undefined, yourTurn: boolean, them: DraftThem): string {
   if (!yourTurn) return them.bot ? 'Wait for the bot' : `Wait for ${them.name}`;
