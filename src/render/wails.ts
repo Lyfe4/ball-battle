@@ -2,13 +2,10 @@
 // then the wail's ring sweeping out to its reach (WAIL_RADIUS, from its centre: any ball the ring
 // touches is hit) and dying away. Under the balls, like a zone. Reads sim state only, so it moves
 // only as the sim's clock does; with reduced motion the ring appears at its reach and fades there.
-import { WAIL_RADIUS } from '../sim/balls/banshee.ts';
 import type { WorldState } from '../sim/types.ts';
 import { wailMomentOf } from './ball-designs/banshee.ts';
+import { wailRingRadius } from './rings.ts';
 import { theme } from './theme.ts';
-
-/** Eases out: fast at first, settling at the end. */
-const easeOut = (t: number): number => 1 - (1 - t) * (1 - t);
 
 /** Every live Banshee's breath and wail. Drawn under the balls. */
 export function drawWails(
@@ -31,9 +28,8 @@ export function drawWails(
     }
     if (moment.wail > 0) {
       // The sweep takes the first share of the wail's time; the rest it fades at full reach.
-      const spent = 1 - moment.wail;
-      const out = reducedMotion ? 1 : easeOut(Math.min(1, spent / theme.bansheeSweepShare));
-      const radius = ball.radius + (WAIL_RADIUS - ball.radius) * out;
+      const since = (1 - moment.wail) * theme.bansheeWailTicks;
+      const radius = wailRingRadius(ball.radius, since, reducedMotion);
       ctx.strokeStyle = theme.bansheeWail;
       ctx.globalAlpha = moment.wail;
       ctx.lineWidth = theme.bansheeRingWidth;
