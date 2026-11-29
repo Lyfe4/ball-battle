@@ -2,6 +2,7 @@
 // the new ball states and their event out.
 import { sideOf } from '../side.ts';
 import type { AbilityState, BallState, Vec2 } from '../types.ts';
+import { clamp } from '../vec2.ts';
 
 export interface SplitRequest {
   /** Health the owner keeps, and the health the new ball starts with (whole numbers, at least 1). */
@@ -28,8 +29,6 @@ export interface SplitEvent {
   readonly newPosition: Vec2;
 }
 
-const clamp = (value: number, min: number, max: number): number =>
-  Math.min(max, Math.max(min, value));
 const inside = (position: Vec2, radius: number, arenaSize: number): Vec2 => ({
   x: clamp(position.x, radius, arenaSize - radius),
   y: clamp(position.y, radius, arenaSize - radius),
