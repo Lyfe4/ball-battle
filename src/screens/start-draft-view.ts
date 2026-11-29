@@ -48,7 +48,7 @@ export function draftStepViewOf(
   const draft = seatedDraft(view);
   if (draft === undefined) return undefined;
   // A rematch is on the match before's rules: said, so nobody is surprised (as the lineups did).
-  const rematch = view.rematchOf === null ? '' : 'Rematch · ';
+  const rematch = view.rematchOf === null ? '' : 'Rematch, same rules · ';
   const suggestion = suggestionIn(draft, roster);
   return {
     draft,

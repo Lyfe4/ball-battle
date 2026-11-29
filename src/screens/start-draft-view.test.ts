@@ -47,7 +47,7 @@ describe('the live draft from the player’s seat (ADR 0095 phase 2)', () => {
     const shown = draftStepViewOf(start({ rematchOf: 'old' }), 9, ROSTER);
     expect(shown).toMatchObject({
       them: { name: 'Jo', bot: false },
-      rulesLine: 'Rematch · Best of 3 · Reveal · Draft',
+      rulesLine: 'Rematch, same rules · Best of 3 · Reveal · Draft',
       seconds: 9,
     });
     expect(ROSTER).toContain(shown?.suggestion);

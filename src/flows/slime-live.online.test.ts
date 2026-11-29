@@ -186,37 +186,6 @@ describe('the Slime in a live friend match', () => {
       expect(phones.errors).toStrictEqual([]);
     },
   );
-
-  it(
-    'plays a Slime mirror on both phones: two sides, each split and summed',
-    { timeout: 420_000 },
-    async () => {
-      const sender = await phone(phones);
-      const friend = await phone(phones);
-      for (const page of [sender, friend]) await page.addInitScript(PROBE);
-      const id = await startLiveMatch(BASE, sender, friend, 'reveal', {
-        sender: ['slime', 'brawler', 'magnet'],
-        friend: ['slime', 'magnet', 'brawler'],
-      });
-      await playOut([
-        { page: sender, prefer: 'slime' },
-        { page: friend, prefer: 'slime' },
-      ]);
-      for (const page of [sender, friend]) {
-        await page.locator('#online-series .fair-play[data-result="fair"]').waitFor();
-      }
-      const [a, b] = await Promise.all([seenOn(sender), seenOn(friend)]);
-      console.log('slime mirror (sender, friend):', JSON.stringify({ a, b }));
-      const expected = await expectedEnds(sender, id);
-      expect(await splitIn(sender, id)).toBe(true);
-      for (const seen of [a, b]) {
-        expect(seen.maxRows).toBe(2);
-        expect(seen.ends).toStrictEqual(expected);
-        // The mirror's card on each phone, and the hint once per device.
-        expect(seen.reasons).toContain('Same ball, same tricks.');
-        expect(seen.hints).toContain('Slime: Split');
-      }
-      expect(phones.errors).toStrictEqual([]);
-    },
-  );
+  // No Slime mirror live: a drafted ball is gone for the other side (ADR 0095 phase 2), so two
+  // Slimes never meet in a live match; the mirror is the bot's and the by-turns' (blind) only.
 });

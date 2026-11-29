@@ -24,8 +24,9 @@ export const ONLINE_SHARDS: readonly (readonly (readonly [file: string, seconds:
     ['live-draft.online.test.ts', 158],
     ['challenge-on-end.online.test.ts', 120],
     ['sign-in.online.test.ts', 18],
-    // Measured locally (2026-11-29): three phones asleep past a clock, a minute or more each.
-    ['phone-sleep.online.test.ts', 240],
+    // Measured locally (2026-11-29): three phones asleep past a clock, a minute or more each; the
+    // draft's sleep is half a minute longer (2026-11-30, estimated).
+    ['phone-sleep.online.test.ts', 270],
   ],
   [
     ['slime-live.online.test.ts', 167],

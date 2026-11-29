@@ -6,6 +6,7 @@
 // serving an online build; iPhone Safari's visible size, Chromium.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { DRAFT_LEAD_MS, DRAFT_PICK_MS } from '../api/start.ts';
 import { LOBBY_SEEN_MS } from '../api/live.ts';
 import {
   closePhones,
@@ -101,7 +102,9 @@ describe('a phone that sleeps and wakes', () => {
     async () => {
       const [sender, friend] = [await phone(phones), await phone(phones)];
       await lineups(sender, friend);
-      await sleep(sender, 80_000);
+      // Past the whole draft's clock (ADR 0095 phase 2): every pick of a Best of 3's draft of 4
+      // taken, the sleeper's by the server.
+      await sleep(sender, DRAFT_LEAD_MS + 8 * DRAFT_PICK_MS + 10_000);
       await sender.waitForURL(/[?&]online=/, { timeout: WAKE_MS });
     },
   );
