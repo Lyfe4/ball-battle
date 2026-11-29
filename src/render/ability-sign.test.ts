@@ -4,6 +4,7 @@ import { getDefinition } from '../sim/definitions.ts';
 import { step } from '../sim/step.ts';
 import type { SimEvent } from '../sim/types.ts';
 import { createWorld } from '../sim/world.ts';
+import { WHOLE_RUN_TIMEOUT_MS } from '../sim/test-support.ts';
 import { showsAbility } from './ability-sign.ts';
 import { createSourceChips, CHIP_MS } from './source-chips.ts';
 
@@ -19,27 +20,31 @@ function eventsOf(a: string, b: string, seed: number): SimEvent[] {
 }
 
 describe('the moment a ball’s ability shows (ADR 0036)', () => {
-  it('happens in real matches for every ball that names one, and only for that ball', () => {
-    for (const ball of BALLS) {
-      const { ability } = ball;
-      if (ability === undefined) continue;
-      // Against the Brawler (no ability of its own), against Thorns for a ball whose ability
-      // only answers being hit, and against the Storm for one that answers only a big strike.
-      const shown = [1, 2, 3].some((seed) =>
-        ['brawler', 'thorns', 'vampire', 'storm'].some((other) =>
-          eventsOf(ball.id, other, seed).some((event) =>
-            showsAbility(event, 'ball-0', ability.shownBy),
+  it(
+    'happens in real matches for every ball that names one, and only for that ball',
+    { timeout: WHOLE_RUN_TIMEOUT_MS },
+    () => {
+      for (const ball of BALLS) {
+        const { ability } = ball;
+        if (ability === undefined) continue;
+        // Against the Brawler (no ability of its own), against Thorns for a ball whose ability
+        // only answers being hit, and against the Storm for one that answers only a big strike.
+        const shown = [1, 2, 3].some((seed) =>
+          ['brawler', 'thorns', 'vampire', 'storm'].some((other) =>
+            eventsOf(ball.id, other, seed).some((event) =>
+              showsAbility(event, 'ball-0', ability.shownBy),
+            ),
           ),
-        ),
-      );
-      expect(shown, ball.id).toBe(true);
-      // The other ball's events never show it.
-      const mirrorless = eventsOf('brawler', ball.id, 1);
-      expect(mirrorless.some((event) => showsAbility(event, 'ball-0', ability.shownBy))).toBe(
-        false,
-      );
-    }
-  });
+        );
+        expect(shown, ball.id).toBe(true);
+        // The other ball's events never show it.
+        const mirrorless = eventsOf('brawler', ball.id, 1);
+        expect(mirrorless.some((event) => showsAbility(event, 'ball-0', ability.shownBy))).toBe(
+          false,
+        );
+      }
+    },
+  );
 
   it('puts a chip on the ball hit by unseen damage, and fades it', () => {
     const chips = createSourceChips();

@@ -89,6 +89,7 @@ export async function runTipsArenaFlow(place: TipPlace): Promise<void> {
   }).toStrictEqual({ title: 'Bomber: Bombs', dashed: 'dashed', cream: true, tag: 'iBombs' });
   const outside: string[] = [];
   let seen = 0;
+  const watchFrom = performance.now();
   while (visible('.tip-tag').length === 1) {
     const tag = box(visible('.tip-tag')[0]);
     const inner = courtBox();
@@ -103,7 +104,14 @@ export async function runTipsArenaFlow(place: TipPlace): Promise<void> {
     seen++;
     await frames(1);
   }
-  expect({ outside, someFrames: seen > 30 }).toStrictEqual({ outside: [], someFrames: true });
+  // Watched for most of the tag's life (about 2.9 s in this fight), on more than a few frames. By
+  // time, not a frame count: headless WebKit draws about 11 frames a second where Chromium draws 60,
+  // so "over 30 frames" passed there by two and failed on a loaded CI machine (2026-11-29).
+  const watched = performance.now() - watchFrom;
+  expect({ outside, watched: watched > 1500 && seen >= 5 }).toStrictEqual({
+    outside: [],
+    watched: true,
+  });
 
   // The caption's card: outlined in faint cream, no stripe, every part, whole, written once.
   const card = getComputedStyle(caption);
