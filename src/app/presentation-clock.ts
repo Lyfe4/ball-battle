@@ -7,12 +7,16 @@ import { MAX_FRAME_MS } from './fixed-step.ts';
  *
  * Time is spent on the phases in this order:
  *  1. Intro: effects play, the sim waits (the first tick is delayed).
- *  2. Hit-stop: everything freezes, sim and effects.
- *  3. Slow-mo: sim and effects both run at `slowMoScale`.
- *  4. Normal speed.
+ *  2. Lead: a knockout's finishing ability plays out before the knockout's moment (finish.ts), at
+ *     normal speed. The match is over by then, so only effects move.
+ *  3. Hit-stop: everything freezes, sim and effects.
+ *  4. Slow-mo: sim and effects both run at `slowMoScale`.
+ *  5. Normal speed.
  */
 export interface PresentationClock {
   readonly introMs: number;
+  /** Absent is none: a clock without a lead reads as it always did. */
+  readonly leadMs?: number;
   readonly hitStopMs: number;
   readonly slowMoMs: number;
   readonly slowMoScale: number;
@@ -30,6 +34,11 @@ export function startClock(introMs: number): PresentationClock {
   return { introMs: Math.max(0, introMs), hitStopMs: 0, slowMoMs: 0, slowMoScale: 1 };
 }
 
+/** Plays `ms` at normal speed before any hit-stop: a finishing ability lands first (finish.ts). */
+export function withLead(clock: PresentationClock, ms: number): PresentationClock {
+  return { ...clock, leadMs: Math.max(clock.leadMs ?? 0, ms) };
+}
+
 /** Freezes playback for `ms`. Overlapping hit-stops don't stack: the longer one wins. */
 export function withHitStop(clock: PresentationClock, ms: number): PresentationClock {
   return { ...clock, hitStopMs: Math.max(clock.hitStopMs, ms) };
@@ -42,7 +51,7 @@ export function withSlowMo(clock: PresentationClock, ms: number, scale: number):
 
 /** True while the clock is doing something other than running at normal speed. */
 export function isClockBusy(clock: PresentationClock): boolean {
-  return clock.introMs > 0 || clock.hitStopMs > 0 || clock.slowMoMs > 0;
+  return clock.introMs > 0 || (clock.leadMs ?? 0) > 0 || clock.hitStopMs > 0 || clock.slowMoMs > 0;
 }
 
 /**
@@ -58,6 +67,11 @@ export function advancePresentation(clock: PresentationClock, realMs: number): P
   left -= intro;
   effectMs += intro;
 
+  const lead = Math.min(left, clock.leadMs ?? 0);
+  left -= lead;
+  simMs += lead;
+  effectMs += lead;
+
   const hitStop = Math.min(left, clock.hitStopMs);
   left -= hitStop;
 
@@ -72,6 +86,7 @@ export function advancePresentation(clock: PresentationClock, realMs: number): P
   return {
     clock: {
       introMs: clock.introMs - intro,
+      ...(clock.leadMs === undefined ? {} : { leadMs: clock.leadMs - lead }),
       hitStopMs: clock.hitStopMs - hitStop,
       slowMoMs: clock.slowMoMs - slowMo,
       slowMoScale: clock.slowMoMs - slowMo > 0 ? clock.slowMoScale : 1,

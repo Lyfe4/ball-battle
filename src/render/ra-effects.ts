@@ -4,9 +4,10 @@
 // puff when a hit cuts a charge short. Read from sim state only (ADR 0007); the arena's own
 // hit-pause marks the flare's hit (impact.ts: 38 is past full impact). Reduced motion: no sparks,
 // shimmer or drift; the ring shows calm at its full reach and fades.
-import { CHARGE_TICKS, FLARE_REACH } from '../sim/balls/ra.ts';
+import { CHARGE_TICKS } from '../sim/balls/ra.ts';
 import type { BallState, WorldState } from '../sim/types.ts';
 import { flareCharge, fizzleOf, RAYS, sinceFlare } from './ball-designs/ra.ts';
+import { flareRingReach } from './rings.ts';
 import { theme } from './theme.ts';
 
 const TAU = Math.PI * 2;
@@ -15,7 +16,6 @@ const scatter = (i: number): number => {
   const x = Math.sin(i * 12.9898) * 43758.5453;
   return x - Math.floor(x);
 };
-const easeOut = (t: number): number => 1 - (1 - t) * (1 - t) * (1 - t);
 
 function isRa(ball: BallState): boolean {
   return typeof ball.abilityState['flaredAt'] === 'number' && ball.health > 0;
@@ -86,7 +86,7 @@ function drawBurst(
   if (since === undefined) return;
   const t = (since + 1) / theme.raFlareTicks;
   const { x, y } = ball.position;
-  const reach = ball.radius + FLARE_REACH * (still ? 1 : easeOut(t));
+  const reach = flareRingReach(ball.radius, since, still);
   const fade = 1 - t;
   ctx.save();
   if (!still) ctx.globalCompositeOperation = 'lighter';
