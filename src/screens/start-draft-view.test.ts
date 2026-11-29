@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import type { StartView } from '../api/start.ts';
+import { draftStepViewOf, nextPickOf, seatedDraft } from './start-draft-view.ts';
+
+const T = 1_700_000_000_000;
+const ROSTER = ['archer', 'brawler', 'frost', 'venom', 'titan', 'slime', 'thorns', 'vampire'];
+const start = (over: Partial<StartView> = {}): StartView => ({
+  id: 'start',
+  you: 'b',
+  format: 'reveal',
+  bestOf: 3,
+  they: 'Jo',
+  deadline: T + 30_000,
+  now: T,
+  draft: [],
+  seq: 0,
+  locked: false,
+  theirsLocked: false,
+  seriesId: null,
+  filled: [],
+  missed: [],
+  rematchOf: null,
+  // A drafts first: a, b, b, a, a, b, b, a.
+  drafted: { size: 4, first: 'a', picks: ['archer', 'frost'], auto: [], pickBy: T + 9_000 },
+  ...over,
+});
+
+describe('the live draft from the player’s seat (ADR 0095 phase 2)', () => {
+  it('puts the player’s picks on side A and the friend’s on B, whoever drafted first', () => {
+    expect(seatedDraft(start())).toStrictEqual({
+      first: 'b',
+      size: 4,
+      a: ['frost'],
+      b: ['archer'],
+    });
+    expect(seatedDraft(start({ you: 'a' }))).toMatchObject({ first: 'a', a: ['archer'] });
+    expect(seatedDraft(start({ drafted: null }))).toBeUndefined();
+  });
+
+  it('knows the player’s next pick number, and only on their turn', () => {
+    expect(nextPickOf(start())).toBe(2);
+    expect(nextPickOf(start({ you: 'a' }))).toBeUndefined();
+    expect(nextPickOf(start({ seriesId: 'made' }))).toBeUndefined();
+  });
+
+  it('names the friend, the rules and the seconds, and suggests a ball only on the player’s turn', () => {
+    const shown = draftStepViewOf(start({ rematchOf: 'old' }), 9, ROSTER);
+    expect(shown).toMatchObject({
+      them: { name: 'Jo', bot: false },
+      rulesLine: 'Rematch · Best of 3 · Reveal · Draft',
+      seconds: 9,
+    });
+    expect(ROSTER).toContain(shown?.suggestion);
+    expect(draftStepViewOf(start({ you: 'a' }), 9, ROSTER)?.suggestion).toBeUndefined();
+  });
+});

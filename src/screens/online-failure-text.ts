@@ -36,6 +36,8 @@ export const CHALLENGE_REFUSALS: Readonly<Partial<Record<ErrorCode, FailureText>
     body: 'A link lasts 7 days. Ask your friend for a new one.',
   },
   own_challenge: { title: 'This is your own link', body: 'Send it to a friend to play.' },
+  // A start's move of the wrong kind: a page from before the draft on a drafted start, or after.
+  conflict: { title: 'This game changed', body: 'Go back home and open it again.' },
   too_many_series: {
     title: 'You have enough games going',
     body: 'Finish one, or let a link run out, then try again.',

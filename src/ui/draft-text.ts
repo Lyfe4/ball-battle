@@ -30,33 +30,58 @@ export const FIRST_DRAFT_STEPS: Steps = {
   note: 'Pick in turns. A ball they take is gone for you. Pick balls that beat theirs.',
 };
 
-/** The line saying whose pick it is: the player's (which of how many), or the bot's. */
+/** Who the player drafts against: the bot ("Normal bot"), or a friend live (ADR 0095 phase 2). */
+export interface DraftThem {
+  readonly name: string;
+  readonly bot: boolean;
+}
+
+/**
+ * The line saying whose pick it is: the player's (which of how many), or theirs; live, with the
+ * seconds left on it.
+ */
 export function turnLine(
   turn: 'a' | 'b' | undefined,
   picked: number,
   size: number,
-  bot: string,
+  them: DraftThem,
   first = false,
+  seconds?: number,
 ): string {
+  const clock = seconds === undefined ? '' : ` · ${String(seconds)} s`;
   // The coin toss decided who picks first (ADR 0095); the other side shows first in round 1.
-  if (turn === 'a' && first) return 'You won the toss: your pick first';
-  if (turn === 'b' && first) return `${bot} won the toss: it picks first…`;
-  if (turn === 'a') return `Your pick · ${String(picked + 1)} of ${String(size)}`;
-  if (turn === 'b') return `${bot} is picking…`;
+  if (turn === 'a' && first) return `You won the toss: your pick first${clock}`;
+  if (turn === 'b' && first) {
+    return `${them.name} won the toss: ${them.bot ? 'it picks' : 'they pick'} first…${clock}`;
+  }
+  if (turn === 'a') return `Your pick · ${String(picked + 1)} of ${String(size)}${clock}`;
+  if (turn === 'b') return `${them.name} is picking…${clock}`;
   return 'Draft done';
 }
 
 /** The main button: what it takes, or what is needed before it can. */
-export function takeLabel(chosen: string | undefined, yourTurn: boolean): string {
-  if (!yourTurn) return 'Wait for the bot';
+export function takeLabel(chosen: string | undefined, yourTurn: boolean, them: DraftThem): string {
+  if (!yourTurn) return them.bot ? 'Wait for the bot' : `Wait for ${them.name}`;
   return chosen === undefined ? 'Tap a ball' : `Take ${chosen}`;
 }
 
-/** The note on a taken ball's tile. */
+/** The note on a taken ball's tile, against the bot. */
 export const TAKEN_NOTES = { a: 'Yours', b: 'Bot’s' } as const;
 
-/** Each tray's name, as read and as shown. */
+/** Each tray's name against the bot, as read and as shown. */
 export const TRAY_NAMES = { a: 'You', b: 'Bot' } as const;
+
+/** The notes on taken balls' tiles: "Yours", and the bot's or the friend's. */
+export const takenNotesOf = (them: DraftThem): Readonly<Record<'a' | 'b', string>> =>
+  them.bot ? TAKEN_NOTES : { a: TAKEN_NOTES.a, b: `${them.name}’s` };
+
+/** Each tray's name: "You", and "Bot" or the friend's name. */
+export const trayNamesOf = (them: DraftThem): Readonly<Record<'a' | 'b', string>> =>
+  them.bot ? TRAY_NAMES : { a: TRAY_NAMES.a, b: them.name };
+
+/** What the pool's hints are read against: the other side's picks. */
+export const againstOf = (them: DraftThem): string =>
+  them.bot ? 'the bot’s picks' : `${them.name}’s picks`;
 
 /** The unlock card's line for the draft (ADR 0090's "New: more ways to play"). */
 export const DRAFT_NEW_WAY = 'Draft: take turns picking, and take the balls that beat theirs.';

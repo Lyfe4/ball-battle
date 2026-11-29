@@ -54,7 +54,7 @@ describe('a live challenge’s card and lobby (ADR 0055)', () => {
 
   it('says how each format goes, and the stay rule last', () => {
     expect(howItGoes({ format: 'reveal', bestOf: 5 })).toStrictEqual([
-      'Accept, then you both pick 5 at once, without seeing theirs.',
+      'Accept, then take turns picking 6 balls each from one pool.',
       'Take turns showing a ball; the other answers.',
       'Stay until the end: leaving for 30 s loses the match.',
     ]);
@@ -79,7 +79,7 @@ describe('a live challenge’s card and lobby (ADR 0055)', () => {
     expect(lobby.link?.url).toBe('https://ballbattle.test/?challenge=abc');
     expect(lobby.link?.copy).toBeDefined();
     expect(lobby.note).toBe(
-      'Once they accept, you both pick lineups, 60 s. Stay until the end: leaving for 30 s loses the match. Away from this screen for a minute, it stops.',
+      'Once they accept, you take turns picking, 12 s a pick. Stay until the end: leaving for 30 s loses the match. Away from this screen for a minute, it stops.',
     );
     expect(lobby.quiet?.text).toBe('Cancel challenge');
   });
@@ -146,8 +146,8 @@ describe('the friend lobby (ADR 0086)', () => {
       line: 'Best of 3 · Reveal · live',
       who: 'Jo',
     });
-    expect(card.note).toMatch(/^Once they accept, you both pick lineups, 60 s\./);
-    expect(lobby({ bestOf: 5 }).note).toMatch(/pick lineups, 75 s\./);
+    expect(card.note).toMatch(/^Once they accept, you take turns picking, 12 s a pick\./);
+    expect(lobby({ bestOf: 5 }).note).toMatch(/turns picking, 12 s a pick\./);
     expect(card.buttons).toStrictEqual([]);
     expect(card.quiet?.text).toBe('Cancel challenge');
     expect([card.link?.fold, card.link?.share?.text]).toStrictEqual([

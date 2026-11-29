@@ -18,10 +18,20 @@
   gap: var(--space-small);
 }
 
+/* Against a friend the row is named by their name: room for it, the same in both rows. */
+.draft-trays[data-them='friend'] .draft-tray {
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+}
+
 .draft-tray-name {
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
   font-weight: 700;
+  /* A friend's name (live, ADR 0095 phase 2) can be long: one line, cut, never wider. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 /* The side due to pick: its name in the text colour, the other's quiet. */

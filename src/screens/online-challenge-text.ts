@@ -1,7 +1,7 @@
 // A challenge's card in each state, the 16+ confirmation, and sharing a link (ADR 0052).
 import type { ChallengeInfo } from '../api/challenges.ts';
-import { startLineupMs } from '../api/start.ts';
-import type { BestOf } from '../sim/series.ts';
+import { DRAFT_PICK_MS } from '../api/start.ts';
+import { draftSizeFor } from '../sim/draft.ts';
 import type { ErrorCode } from '../api/errors.ts';
 import { GRACE_MS, PICK_SECONDS } from '../api/live.ts';
 import { bestOfName, FORMAT_SHORT } from '../ui/series-text.ts';
@@ -51,7 +51,7 @@ const STAY_STEP = `Stay until the end: leaving for ${String(GRACE_MS / 1000)} s 
 /** How a live match goes, in three short steps on the friend's card (ADR 0055). */
 export function howItGoes(info: Pick<ChallengeInfo, 'format' | 'bestOf'>): readonly string[] {
   return [
-    `Accept, then you both pick ${String(info.bestOf)} at once, without seeing theirs.`,
+    `Accept, then take turns picking ${String(draftSizeFor(info.bestOf))} balls each from one pool.`,
     info.format === 'showdown'
       ? 'Open together; then the winner shows and the loser answers.'
       : 'Take turns showing a ball; the other answers.',
@@ -225,9 +225,12 @@ export function cardFor(
   }
 }
 
-/** What comes once a friend accepts: "You both pick lineups, 60 s" (the server's own clock). */
-export const nextLine = (bestOf: BestOf): string =>
-  `Once they accept, you both pick lineups, ${String(startLineupMs(bestOf) / 1000)} s. ${STAY_STEP}`;
+/**
+ * What comes once a friend accepts: the draft (ADR 0095 phase 2), "you take turns picking, 12 s a
+ * pick" (the server's own clock), the same at any length.
+ */
+export const nextLine = (): string =>
+  `Once they accept, you take turns picking, ${String(DRAFT_PICK_MS / 1000)} s a pick. ${STAY_STEP}`;
 
 /** Said on the waiting screen: away from it for a minute (another app, the phone locked), it stops. */
 export const LEAVING_LINE = 'Away from this screen for a minute, it stops.';
@@ -256,7 +259,7 @@ function waitingCard(info: ChallengeInfo, actions: CardActions): NoticeContent {
   const what = `${challengeLine(info)} · live`;
   const friend = info.invitee;
   const quiet = { text: 'Cancel challenge', onClick: () => actions.cancel() };
-  const note = `${nextLine(info.bestOf)} ${LEAVING_LINE}`;
+  const note = `${nextLine()} ${LEAVING_LINE}`;
   if (friend === null) {
     return {
       title: 'Challenge sent',
