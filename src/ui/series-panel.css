@@ -279,3 +279,14 @@
     align-self: auto;
   }
 }
+
+/* Under a lost series the player's picks were favoured in (upsets.ts): calm, apart from the result. */
+.series-result-line {
+  margin: var(--space-small) 0 0;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.series-result-line[hidden] {
+  display: none;
+}

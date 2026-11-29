@@ -4,9 +4,10 @@ import { scoreOf } from '../../sim/series.ts';
 import type { DefinitionLookup } from '../../sim/types.ts';
 import { element, setText } from '../dom.ts';
 import { markSymbol } from '../symbol-tooltip.ts';
-import { roundLine, scoreLine } from '../series-text.ts';
+import { roundLine, scoreLine, UPSET } from '../series-text.ts';
 import { BOT_SEATS, otherSide, type Seats } from './seats.ts';
 import type { TrackCell, TrackColumn } from './series-view.ts';
+import { roundUpset } from './upsets.ts';
 
 export interface SeriesTrack {
   readonly element: HTMLElement;
@@ -113,7 +114,10 @@ export function createSeriesTrack(lookup: DefinitionLookup): SeriesTrack {
       grid.style.setProperty('--rounds', String(columns.length));
       spoken.replaceChildren(
         element('li', '', scoreLine(state, seats)),
-        ...state.rounds.map((record) => element('li', '', roundLine(record, nameOf, seats))),
+        ...state.rounds.map((record) => {
+          const upset = roundUpset(state.setup, record) ? ` ${UPSET}` : '';
+          return element('li', '', `${roundLine(record, nameOf, seats)}.${upset}`);
+        }),
       );
     },
   };

@@ -8,7 +8,7 @@
 // replay is played.
 import { ballColor } from '../render/ball-colors.ts';
 import type { DefinitionLookup, WorldState } from '../sim/types.ts';
-import { element, setText } from './dom.ts';
+import { element, setHidden, setText } from './dom.ts';
 import { clockOf, dealtWords, sourceWords, type MatchStory } from './match-story-data.ts';
 import { storyTellerFor } from './match-story-teller.ts';
 
@@ -17,9 +17,15 @@ export interface MatchStoryView {
   /**
    * The match to tell, by its opening world; undefined hides it. Closes it for a new match.
    * `label` goes before the result ("Round 1"), where several matches could be meant; `names`
-   * names each slot's ball where its name alone could be unclear (storyOf).
+   * names each slot's ball where its name alone could be unclear (storyOf); `flag` leads the line
+   * in the accent ("Upset!", upsets.ts).
    */
-  show(start: WorldState | undefined, label?: string, names?: readonly string[]): void;
+  show(
+    start: WorldState | undefined,
+    label?: string,
+    names?: readonly string[],
+    flag?: string,
+  ): void;
   /**
    * Starts replaying the match from `start` between frames, so its story is ready when `show`
    * asks for it. Cheap to call every frame with the same world.
@@ -32,9 +38,10 @@ export function createMatchStory(lookup: DefinitionLookup): MatchStoryView {
   const summary = element('summary', 'match-story-summary');
   // The label and the result are one line of text, so a long result wraps as a sentence.
   const line = element('span', 'match-story-line');
+  const flagged = element('span', 'match-story-flag');
   const label = element('span', 'match-story-label');
   const result = element('span', 'match-story-result');
-  line.append(label, result);
+  line.append(flagged, label, result);
   const more = element('span', 'match-story-more', 'How it was won');
   summary.append(line, more);
   const body = element('div', 'match-story-body');
@@ -92,7 +99,9 @@ export function createMatchStory(lookup: DefinitionLookup): MatchStoryView {
 
   return {
     element: root,
-    show(next, prefix, names) {
+    show(next, prefix, names, flag) {
+      setText(flagged, flag === undefined ? '' : `${flag} `);
+      setHidden(flagged, flag === undefined);
       setText(label, prefix === undefined ? '' : `${prefix}: `);
       if (next === start) return;
       start = next;
