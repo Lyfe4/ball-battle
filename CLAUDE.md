@@ -8,11 +8,13 @@ Where it's heading (PvP best of 3 with blind lineups, soft counters, then a back
 `docs/vision.md`. Built today: Best of 3 and Best of 5 against a bot (ADR 0017, 0048), three draft
 formats (blind, reveal, showdown; ADR 0019, 0021, 0029, 0035) and three bot levels (ADR 0035);
 online (previews, staging, and the live site behind the vs Friend switch, ADR 0068), live friend matches in Reveal and Showdown (ADR 0052, 0053), their lineups picked together after accepting (ADR 0080);
-accounts, friends and Realtime pokes (ADR 0079, 0082) on staging, off in production; play by turns
-with a friend on previews and staging only (ADR 0085); the social and frame batches (ADR 0086, 0087).
+accounts, friends, Realtime pokes and play by turns with a friend (ADR 0079, 0082, 0085), on in
+production since launch day (29 November 2026, `docs/launch-day-runbook.md`); the social and frame
+batches (ADR 0086, 0087); the draft against the bot (ADR 0095) and ruleset 25's 35 balls (ADR 0096).
 A brand-new device's first series is guided (ADR 0090, `src/app/first-series.ts`): Easy bot, the
-bot shows first by seed, home shows less until it is over. Next: the two-phone playtest (`docs/turns-playtest.md`), then accounts and pokes in production
-(`docs/launch-day-runbook.md` and `docs/launch-checklist.md`, after the move to Netlify Pro in Sydney, ADR 0084; `node scripts/smoke.ts` checks the live site after each switch).
+bot shows first by seed, home shows less until it is over. Next: the online live draft (ADR 0095 phase 2) and stronger counters (ruleset 26). How each
+part is switched off or rolled back is in `docs/launch-day-runbook.md`; `node scripts/smoke.ts`
+checks the live site after any switch.
 Ranked (ADR 0083, `docs/ranked-proposal.md`): trophies over a hidden Glicko-2, by turns first;
 groundwork only (rating maths, schema), nothing a player sees until then.
 The Play tab (ADR 0055, 0081, `src/app/modes.ts`): a box over Play says what Play starts and opens
@@ -60,13 +62,13 @@ supabase migration new <name>`, then `pnpm exec supabase db reset`).
   where the functions have `BALLBATTLE_ONLINE=1`; production builds `VITE_ONLINE` from
   `BALLBATTLE_ONLINE`, the vs Friend switch (`node scripts/friend-switch.ts on|off|status`, ADR
   0068). Never switch it on unless the user asks. The Realtime poke (ADR 0082) has three switches,
-  on in local, tests and staging, off in production: `VITE_POKE` (the build; production builds it
+  on everywhere since launch day: `VITE_POKE` (the build; production builds it
   from `BALLBATTLE_POKE`), `BALLBATTLE_POKE` with `SUPABASE_BROWSER_KEY` (the functions) and the database's flag (no deploy; production on needs
   `--production`): `node scripts/poke-switch.ts status|on|off local|staging|production`. Play by
   turns with a friend (ADR 0085) has two: `VITE_TURNS` (`netlify.toml`: previews and the main branch
   deploy; production builds it from `BALLBATTLE_TURNS`) and `BALLBATTLE_TURNS` (the functions,
-  dashboard: the deploy-preview and branch-deploy contexts). Off in production until launch day
-  (`docs/launch-day-runbook.md`); never switch it on unless the user asks.
+  dashboard: the deploy-preview and branch-deploy contexts). On in production since launch day
+  (`docs/launch-day-runbook.md`); never switch any of these unless the user asks.
   `pnpm test:online`: two phones through live
   friend matches in Chromium (a whole match, a pick running out, Leave and forfeit, a disconnect),
   against `netlify dev`. After changing `src/server`, restart `netlify dev`: it can keep serving
@@ -224,8 +226,8 @@ Each line is a rule; its ADR has the reasoning.
 
 **Accounts (ADR 0079)**
 
-- Behind `BALLBATTLE_ACCOUNTS` (functions) and `VITE_ACCOUNTS` (`ACCOUNTS_BUILD`): on in previews
-  and staging, off in production until friends ship (`friend-switch.ts --accounts`). Off, every
+- Behind `BALLBATTLE_ACCOUNTS` (functions) and `VITE_ACCOUNTS` (`ACCOUNTS_BUILD`): on in previews,
+  staging and (since launch day) production (`friend-switch.ts --accounts`). Off, every
   `/api/v1/auth/*` answers `accounts_off`; guests are unchanged.
 - Rules read `profiles.account_at` (`Session.account`), never a token's `is_anonymous`. A guest
   links to the same user id; an existing account is "Switch to it?", which deletes the guest.

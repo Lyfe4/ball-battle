@@ -1,5 +1,9 @@
 # Launch-day runbook
 
+**Done on 29 November 2026:** every switch below is on in production (`/health`: accounts ok,
+pokes on, turns on). Kept for what it says about each part: how to check it, switch it off and
+roll back, and the week after.
+
 Turning on accounts, friends, pokes and play by turns on the live site, so production matches
 staging. Owner only: every step touches a hosted service. Do the steps in order; each says what to
 do, what you should see, and how to undo it. What each setting should be, side by side with
