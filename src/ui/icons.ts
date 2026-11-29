@@ -22,6 +22,9 @@ const SHAPES = {
   showdown: 'M6 8a4 4 0 1 1 0 8a4 4 0 1 1 0-8ZM18 8a4 4 0 1 1 0 8a4 4 0 1 1 0-8ZM11 5h2v14h-2Z',
   blind:
     'M2 11c3 4 6.2 6 10 6s7-2 10-6l1.6 1.2C20.2 16.5 16.5 19 12 19s-8.2-2.5-11.6-6.8ZM4.6 15.6l1.6 1.2l-2 2.6l-1.6-1.2ZM11 18h2v3.5h-2ZM19.4 15.6l2 2.6l-1.6 1.2l-2-2.6Z',
+  // The draft (ADR 0095): balls taken in turns, left, right, left, right down the two sides.
+  draft:
+    'M6 1.5a2.75 2.75 0 1 1 0 5.5a2.75 2.75 0 1 1 0-5.5ZM18 6.5a2.75 2.75 0 1 1 0 5.5a2.75 2.75 0 1 1 0-5.5ZM6 11.5a2.75 2.75 0 1 1 0 5.5a2.75 2.75 0 1 1 0-5.5ZM18 16.5a2.75 2.75 0 1 1 0 5.5a2.75 2.75 0 1 1 0-5.5ZM11 2h2v20h-2Z',
   // Two links of a chain and the bar between them: "Send a link instead" (ADR 0089 addendum).
   link: 'M10 8H7a4 4 0 0 0 0 8h3v-2H7a2 2 0 0 1 0-4h3ZM14 8h3a4 4 0 0 1 0 8h-3v-2h3a2 2 0 0 0 0-4h-3ZM8 11h8v2H8Z',
 } as const;
