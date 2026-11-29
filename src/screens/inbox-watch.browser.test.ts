@@ -7,121 +7,24 @@
 // answer is handed on (the badge, the Friends tab); signed out, nothing is read and nothing waits.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../style.css';
-import type { InboxResponse } from '../api/friends.ts';
-import { waitingCount } from './friends-text.ts';
 import { LATER_NAME } from './incoming-text.ts';
-import { createInboxWatch, INVITE_FOLD_MS, nextStop } from './inbox-watch.ts';
-
-const TOKEN = 'AbCdEfGhIjKlMnOpQrStUv';
-const INBOX: InboxResponse = {
-  friends: [{ id: 'f-1', name: 'Sam_R', status: 'online' }],
-  requests: 0,
-  invites: [
-    { token: TOKEN, from: 'Sam_R', friend: 'f-1', format: 'reveal', bestOf: 3, live: true },
-  ],
-  turns: [],
-};
+import { INVITE_FOLD_MS, nextStop } from './inbox-watch.ts';
+import {
+  INBOX,
+  TOKEN,
+  hide,
+  press,
+  reduced,
+  shown,
+  until,
+  watch,
+  words,
+} from './inbox-watch-support.ts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
   Reflect.deleteProperty(document, 'hidden');
 });
-
-function watch(busy = false, foldMs = INVITE_FOLD_MS, first = INBOX) {
-  const sent: string[] = [];
-  let inbox = first;
-  let friendsShown = false;
-  const badgeNode = document.createElement('span');
-  badgeNode.className = 'tab-bar-badge';
-  badgeNode.textContent = '1';
-  vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-    const path = new URL(url, location.href).pathname;
-    sent.push(`${init?.method ?? 'GET'} ${path}`);
-    if (path === '/api/v1/me/inbox') {
-      return Promise.resolve(
-        new Response(JSON.stringify(inbox), { headers: { 'Content-Type': 'application/json' } }),
-      );
-    }
-    inbox = { ...inbox, invites: [] };
-    return Promise.resolve(new Response(null, { status: 204 }));
-  });
-  const root = document.createElement('div');
-  document.body.replaceChildren(root, badgeNode);
-  const went: string[] = [];
-  const seen: string[] = [];
-  /** What the badge would count, after each answer handed on. */
-  const badge: number[] = [];
-  let calm = !busy;
-  const inboxWatch = createInboxWatch(
-    root,
-    {
-      open: (token, live) => {
-        went.push(live ? token : `${token} by turns`);
-        return Promise.resolve();
-      },
-      calm: () => calm,
-      onFriends: () => friendsShown,
-      badge: () => badgeNode,
-      expecting: () => false,
-      inbox: (answer) => {
-        badge.push(answer === undefined ? 0 : waitingCount(answer));
-        if (answer !== undefined) {
-          seen.push(answer.friends.map((f) => `${f.name} ${f.status ?? ''}`).join());
-        }
-      },
-    },
-    foldMs,
-  );
-  return {
-    inboxWatch,
-    root,
-    sent,
-    went,
-    seen,
-    badge,
-    badgeNode,
-    setBusy: (value: boolean) => {
-      calm = !value;
-    },
-    setFriends: (value: boolean) => {
-      friendsShown = value;
-    },
-    /** The next inbox answer. */
-    answer: (next: InboxResponse) => {
-      inbox = next;
-    },
-  };
-}
-
-const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-/** The page hidden or seen again, as a phone face down and back. */
-function hide(hidden: boolean): void {
-  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
-  document.dispatchEvent(new Event('visibilitychange'));
-}
-
-const until = async (check: () => boolean, what: string) => {
-  const end = Date.now() + 3000;
-  while (!check()) {
-    if (Date.now() > end) throw new Error(`Timed out waiting for ${what}`);
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  }
-};
-const press = (root: HTMLElement, text: string) => {
-  [...root.querySelectorAll<HTMLButtonElement>('button')]
-    .find(
-      (button) =>
-        (button.textContent === text || button.getAttribute('aria-label') === text) &&
-        !button.hidden,
-    )
-    ?.click();
-};
-const words = (root: HTMLElement) =>
-  [root.querySelector('.incoming-title'), root.querySelector('.incoming-line')].map(
-    (node) => node?.textContent,
-  );
-const shown = (root: HTMLElement) => root.isConnected && !root.hidden;
 
 describe('a friend’s challenge on the incoming banner', () => {
   it('shows who and what with No thanks, Accept and the ×; Accept opens its lineup', async () => {
@@ -142,7 +45,8 @@ describe('a friend’s challenge on the incoming banner', () => {
     press(root, 'Accept');
     await until(() => went.length === 1, 'the lineup');
     expect(went).toStrictEqual([TOKEN]);
-    expect(root.hidden).toBe(true);
+    // Gone once the lineup shows (the accept settled).
+    await until(() => root.hidden === true, 'the banner to go');
   });
 
   it('waits through a fight or a lineup pick, counted on the badge, and shows once it is over', async () => {

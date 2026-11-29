@@ -44,7 +44,7 @@ export interface FriendsTabHost {
   /** The friends changed here: the inbox reads now. */
   readonly changed?: () => void;
   /** Accept and No thanks on a friend's challenge (the inbox's, ADR 0081). */
-  readonly acceptInvite?: (token: string) => Promise<void>;
+  readonly acceptInvite?: (token: string) => Promise<string | undefined>;
   readonly declineInvite?: (token: string) => Promise<string | undefined>;
   /** A series by turns waiting on your pick: Play opens it (ADR 0085). */
   readonly openSeries?: (seriesId: string) => Promise<void>;

@@ -134,19 +134,23 @@ async function pages(): Promise<void> {
   report(signIn.status === 200, 'sign-in page loads');
 }
 
-/** Joins the poke topic as a page does; true when Realtime answers the join with ok. */
-function joins(connection: { url: string; key: string; topic: string }): Promise<boolean> {
+/**
+ * Joins the poke topic as a page does. Answers Realtime's reply to the join (`ok`, or its status and
+ * reason), or how the socket ended without one; never the key.
+ */
+function joins(connection: { url: string; key: string; topic: string }): Promise<string> {
   return new Promise((resolve) => {
     const socket = new WebSocket(
       `${connection.url}?apikey=${encodeURIComponent(connection.key)}&vsn=1.0.0`,
     );
-    const done = (ok: boolean) => {
+    const done = (answer: string) => {
       clearTimeout(timer);
+      socket.onclose = null;
       socket.close();
-      resolve(ok);
+      resolve(answer.replaceAll(connection.key, '<key>'));
     };
     const timer = setTimeout(() => {
-      done(false);
+      done('no reply within 10 s');
     }, 10_000);
     socket.onopen = () => {
       const config = {
@@ -167,14 +171,36 @@ function joins(connection: { url: string; key: string; topic: string }): Promise
       const reply = JSON.parse(String(message.data)) as {
         event?: string;
         ref?: string;
-        payload?: { status?: string };
+        payload?: { status?: string; response?: unknown };
       };
-      if (reply.event === 'phx_reply' && reply.ref === '1') done(reply.payload?.status === 'ok');
+      if (reply.event !== 'phx_reply' || reply.ref !== '1') return;
+      const status = reply.payload?.status;
+      done(status === 'ok' ? 'ok' : `${String(status)} ${JSON.stringify(reply.payload?.response)}`);
     };
-    socket.onerror = () => {
-      done(false);
+    socket.onclose = (event: { code: number; reason: string }) => {
+      done(`closed before a reply, code ${String(event.code)} ${event.reason}`.trim());
     };
   });
+}
+
+/**
+ * The poke socket's check: a second join a moment later if the first fails, as a page retries after
+ * `BACKOFF_MS`' first wait. A project whose Realtime has never had a connection may miss the first
+ * (launch day, 2026-11-29); a wrong key or policy fails both. Each failed reply is printed.
+ */
+async function pokeJoins(connection: { url: string; key: string; topic: string }): Promise<void> {
+  const first = await joins(connection);
+  if (first === 'ok') {
+    report(true, 'the poke socket is authorised and joins', connection.url);
+    return;
+  }
+  await new Promise((resolve) => setTimeout(resolve, 2_000));
+  const second = await joins(connection);
+  report(
+    second === 'ok',
+    'the poke socket is authorised and joins',
+    `${connection.url}; first try: ${first}${second === 'ok' ? '; second: ok' : `; second: ${second}`}`,
+  );
 }
 
 async function twoGuests(): Promise<void> {
@@ -218,7 +244,7 @@ async function twoGuests(): Promise<void> {
       console.log('      pokes off: no socket to check');
     } else {
       const connection = poke.body as { url: string; key: string; topic: string };
-      report(await joins(connection), 'the poke socket is authorised and joins', connection.url);
+      await pokeJoins(connection);
     }
   } catch (error) {
     report(false, 'two guests', String(error));

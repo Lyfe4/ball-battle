@@ -59,7 +59,7 @@ export interface OnlineHost {
   /** The friends changed on the account screen: the inbox reads now (ADR 0079 PR (d)). */
   readonly friendsChanged?: () => void;
   /** Accept and No thanks on a friend's challenge in the Friends tab (the inbox's, ADR 0081). */
-  readonly acceptInvite?: (token: string) => Promise<void>;
+  readonly acceptInvite?: (token: string) => Promise<string | undefined>;
   readonly declineInvite?: (token: string) => Promise<string | undefined>;
   /** The sender's lobby waits for the friend: the inbox reads quickly meanwhile. */
   readonly lobbyWaits?: () => void;
@@ -87,8 +87,13 @@ export interface OnlineScreens {
   setVisible(screen: string): void;
   /** The inbox's friends and open challenges, for the Friends tab's lists (ADR 0081). */
   friendStatuses(inbox: InboxResponse | undefined): void;
-  /** A friend's challenge accepted from the incoming banner: its lineups, read first. */
-  openInvite(token: string, live: boolean): Promise<void>;
+  /**
+   * A friend's challenge accepted from the incoming banner: its lineups, read first; the line that
+   * says why not, when it failed.
+   */
+  openInvite(token: string, live: boolean): Promise<string | undefined>;
+  /** Reads start `id`, so a move to its lineups shows them drawn (a rematch's yes). */
+  primeStart(id: string): Promise<void>;
   /**
    * The Play tab's Play against a friend: signed in, "Who do you want to play?" (ADR 0089 addendum
    * of 2026-11-27); else straight to the link to share (ADR 0081 addendum).
@@ -338,6 +343,7 @@ export function createOnlineScreens(
       friendsTab.invites(inbox?.invites ?? [], inbox?.turns ?? [], inbox?.games, inbox?.endings);
     },
     openInvite: (token, live) => challenges.openInvite(token, live),
+    primeStart: (id) => challenges.primeStart(id),
     playFriend: (setup) => picker?.play(setup) ?? challenges.playFriend(setup),
     asksWho: () => picker?.asksWho() ?? false,
     rematchShown: () => challenges.rematchShown(),

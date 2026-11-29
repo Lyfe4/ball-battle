@@ -59,6 +59,8 @@ const DEADLINE_MARGIN_MS = 10_000;
 export interface RematchWatchHost {
   readonly storage: DeviceStorage;
   go(write: (params: URLSearchParams) => void): void;
+  /** Reads the rematch's lineups first, so its Accept stays busy until they show drawn. */
+  primeStart?(id: string): Promise<void>;
   /** A fight is on screen: nothing may cover it, so the notice and a move wait. */
   fighting(): boolean;
   /**
@@ -133,9 +135,10 @@ export function createRematchWatch(root: HTMLElement, host: RematchWatchHost): R
   }
 
   /** The rematch's lineups picked together (ADR 0080). */
-  const toLineup = () => {
+  const toLineup = async () => {
     const id = rematch?.startId;
     if (id == null) return;
+    await host.primeStart?.(id);
     host.go((url) => {
       writeStartParams(url, id);
     });
@@ -145,7 +148,7 @@ export function createRematchWatch(root: HTMLElement, host: RematchWatchHost): R
     accept: async () => {
       const watching = watch;
       // Both said yes already: Choose lineup.
-      if (watching !== undefined && rematch?.state === 'agreed') toLineup();
+      if (watching !== undefined && rematch?.state === 'agreed') await toLineup();
       else await answer('yes');
     },
     decline: () => answer('no'),
@@ -263,7 +266,7 @@ export function createRematchWatch(root: HTMLElement, host: RematchWatchHost): R
     // A no: this player knows; nothing more to show or ask.
     if (reply === 'no' && next !== undefined) forget();
     // Accept takes them straight to the new lineup.
-    else if (next?.state === 'agreed' && !next.lineupIn) toLineup();
+    else if (next?.state === 'agreed' && !next.lineupIn) await toLineup();
     render();
   }
 
@@ -274,9 +277,7 @@ export function createRematchWatch(root: HTMLElement, host: RematchWatchHost): R
     if (kind === undefined) return undefined;
     const open =
       kind === 'lineup'
-        ? () => {
-            toLineup();
-          }
+        ? () => toLineup()
         : () => {
             host.go((url) => {
               writeOnlineSeriesParams(url, watching.id);
