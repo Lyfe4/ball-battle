@@ -127,7 +127,10 @@ export function createDraftStep(
     return actions.onTake(ball);
   });
   // Live only: leaving loses the match, so it is asked first, in the danger look, apart.
-  const leave = actions.onLeave === undefined ? undefined : createLeaveConfirm(actions.onLeave);
+  const leave =
+    actions.onLeave === undefined
+      ? undefined
+      : createLeaveConfirm(actions.onLeave, true, 'Leave the draft and forfeit?');
   leave?.setLive(true);
   const footer = element('div', 'screen-footer');
   footer.append(take);
