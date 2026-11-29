@@ -10,7 +10,6 @@
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  buildLineup,
   closePhones,
   openPhones,
   panelOf,
@@ -18,6 +17,7 @@ import {
   startLiveMatch,
   type Phones,
 } from './live-support.ts';
+import { draftTogether } from './draft-online-support.ts';
 import { quietFor, readsOver, socketOf } from './realtime-support.ts';
 
 const BASE = process.env['ONLINE_BASE_URL'] ?? 'http://localhost:8888';
@@ -83,11 +83,8 @@ describe.each(SOCKETS)(
         expect(friend.url()).toMatch(/view=manual/);
         await asked.getByRole('button', { name: 'Accept' }).click();
 
-        // Both build a new lineup, then both are in the same new match.
-        for (const page of [sender, friend]) {
-          await page.waitForURL(/[?&]start=/, { timeout: 15_000 });
-          await buildLineup(page, 'Lock in');
-        }
+        // Both draft a new lineup (ADR 0095 phase 2), then both are in the same new match.
+        await draftTogether([{ page: sender }, { page: friend }]);
         for (const page of [sender, friend]) {
           await page.waitForURL(
             (url) => url.searchParams.has('online') && url.searchParams.get('online') !== first,

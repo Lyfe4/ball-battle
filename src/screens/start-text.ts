@@ -23,9 +23,19 @@ export function startLine(view: StartView, seconds: number): string {
 export function startMadeLine(view: StartView): string | undefined {
   const they = nameOf(view);
   const { you, missed, filled } = view;
-  if (missed.length === 2) return 'Time ran out: neither lineup was opened.';
-  if (missed.includes(you)) return 'Time ran out before you opened your lineup.';
-  if (missed.length === 1) return `Time ran out: ${they} never opened their lineup.`;
+  // A draft (ADR 0095 phase 2) is opened, never finished at random by side: only a miss is said.
+  const drafted = view.drafted !== null;
+  if (missed.length === 2) {
+    return drafted
+      ? 'Time ran out: neither of you opened the draft.'
+      : 'Time ran out: neither lineup was opened.';
+  }
+  if (missed.includes(you)) {
+    return `Time ran out before you opened ${drafted ? 'the draft' : 'your lineup'}.`;
+  }
+  if (missed.length === 1) {
+    return `Time ran out: ${they} never opened ${drafted ? 'the draft' : 'their lineup'}.`;
+  }
   const yours = filled.includes(you);
   const theirs = filled.some((side) => side !== you);
   if (yours && theirs) return 'Time ran out: both lineups were finished at random.';
@@ -50,7 +60,7 @@ export function startWaiting(
   const { made, go } = how;
   if (made !== undefined && go !== undefined) {
     return {
-      title: 'Your lineup',
+      title: view.drafted === null ? 'Your lineup' : 'Draft',
       waiting: { title: 'Into the match', line: made },
       body: [],
       buttons: [{ text: 'Go to match', onClick: go }],

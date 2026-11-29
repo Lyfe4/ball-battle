@@ -2,7 +2,7 @@
 // time in a rule is the database's `now()` (ADR 0052, section 6 item 7): a host clock never decides
 // a deadline.
 import type { SeriesKind, SeriesStatus, Turn } from '../../api/series.ts';
-import type { BestOf, Format, SeriesSetup, Side } from '../../sim/index.ts';
+import type { BestOf, DraftSize, Format, SeriesSetup, Side } from '../../sim/index.ts';
 import type { Sql, TransactionSql } from '../db.ts';
 import type { SeedRow } from '../view.ts';
 
@@ -29,6 +29,8 @@ export interface SeriesRow {
   /** The turn ran out by database time (and nobody has settled it yet). */
   readonly expired: boolean;
   readonly final: SeriesSetup | null;
+  /** A drafted series' draft size (ADR 0095): its lineups are each side's picks in order. */
+  readonly draftSize?: DraftSize | null;
 }
 
 export interface NewSeries extends Omit<SeriesRow, 'names' | 'expired'> {
@@ -51,10 +53,10 @@ export async function insertSeriesWithSeeds(
   await db`
     with made as (
       insert into game.series (id, kind, ruleset, format, best_of, player_a, player_b, lineup_a,
-        lineup_b, key_id, live)
+        lineup_b, key_id, live, draft_size)
       values (${series.id}, ${series.kind}, ${series.ruleset}, ${series.format}, ${series.bestOf},
         ${series.players.a}, ${series.players.b}, ${[...series.lineups.a]},
-        ${[...series.lineups.b]}, ${series.keyId}, ${series.live})
+        ${[...series.lineups.b]}, ${series.keyId}, ${series.live}, ${series.draftSize ?? null})
       returning id
     )
     insert into game.series_seeds (series_id, purpose, idx, salt, commitment)

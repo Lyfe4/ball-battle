@@ -2,12 +2,14 @@
 // under one must verify and replay exactly as it was played. Two halves of the proof:
 // - its fights are today's: its frozen known results are today's, match for match;
 // - its bots are kept: series that its own frozen bundle plays against every bot, in every format
-//   and length, verify here and reach the same rounds, though today's bots would choose otherwise.
+//   and length, verify here and reach the same rounds, though today's bots would choose otherwise
+//   (or, for a re-freeze of the same rules, its bots are today's).
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type * as Sim from '../src/sim/index.ts';
 import { ROSTER, verifySeries } from '../src/sim/index.ts';
+import { botNamed } from '../src/sim/bot.ts';
 import { RULESET_VERSION, SAME_FIGHTS_AS } from '../src/sim/ruleset.ts';
 import type { BestOf, Format, SeriesSetup, SeriesState } from '../src/sim/series.ts';
 import type { GoldenRecord } from '../src/golden/golden.ts';
@@ -106,8 +108,11 @@ describe.each(SAME_FIGHTS_AS)('ruleset %i, replayed by this build', (version) =>
         }
       }
       expect(played).toBe(BOT_IDS.length * FORMATS.length * LENGTHS.length * SEEDS);
-      // Without the kept bots, some of these series would no longer verify.
-      expect(todaysBotsDiffer).toBeGreaterThan(0);
+      // Without kept bots, some of these series would no longer verify; a re-freeze of the same
+      // rules (ruleset 25 under 26, ADR 0097) keeps none, and every series verifies as today's.
+      const keepsBots = BOT_IDS.some((id) => botNamed(id, version) !== botNamed(id));
+      if (keepsBots) expect(todaysBotsDiffer).toBeGreaterThan(0);
+      else expect(todaysBotsDiffer).toBe(0);
     },
   );
 });

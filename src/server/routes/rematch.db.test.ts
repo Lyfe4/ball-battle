@@ -6,7 +6,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { errorOf } from '../../api/errors.ts';
 import { REMATCH_ANSWER_MS, type RematchView } from '../../api/rematch.ts';
-import { startLineupMs, type StartView } from '../../api/start.ts';
+import { DRAFT_ARRIVE_MS, startLineupMs, type StartView } from '../../api/start.ts';
+import { asBlindStart, draftAll, startView } from '../test/draft-support.ts';
 import type { SeriesView } from '../../api/series.ts';
 import { newLive, sendLive, startedLive } from '../test/live-support.ts';
 import { newPlayer, newSeries, type Player } from '../test/series-support.ts';
@@ -28,6 +29,8 @@ afterAll(async () => {
 });
 
 const NEW = { a: ['storm', 'quake', 'ghost'], b: ['spartan', 'titan', 'venom'] } as const;
+/** The rematch's draft: four each (Best of 3, ADR 0095), each side's in the order picked. */
+const DRAFTED = { a: [...NEW.a, 'frost'], b: [...NEW.b, 'slime'] } as const;
 
 const rematch = (player: Player, id: string, body?: unknown) =>
   player.browser.call(
@@ -120,7 +123,7 @@ describe('a rematch', () => {
     expect((await rematch(stranger, live)).status).toBe(404);
   });
 
-  it('is asked once, answered yes, and starts a new live match when both lineups are in', async () => {
+  it('is asked once, answered yes, and starts a new live match when its draft is done', async () => {
     const { id, players } = await ended();
     const asked = await view(players.a, id, { answer: 'yes' });
     expect(asked).toMatchObject({ state: 'asked', askedBy: 'a' });
@@ -131,11 +134,12 @@ describe('a rematch', () => {
 
     const agreed = await view(players.b, id, { answer: 'yes' });
     expect(agreed).toMatchObject({ state: 'agreed' });
-    // The lineups are picked together from the yes (ADR 0080), on their own clock.
-    expect((agreed.deadline ?? 0) - agreed.now).toBeGreaterThan(startLineupMs(3) - 5_000);
-    expect(await lockIn(players.a, agreed.startId, NEW.a)).toMatchObject({ rematchOf: id });
-    expect(await view(players.a, id)).toMatchObject({ state: 'agreed', lineupIn: true });
-    await lockIn(players.b, agreed.startId, NEW.b);
+    // A rematch opens a new draft (ADR 0095 phase 2), on its own clock, from the yes.
+    expect((agreed.deadline ?? 0) - agreed.now).toBeGreaterThan(DRAFT_ARRIVE_MS - 5_000);
+    const opened = await startView(players.a, agreed.startId ?? '');
+    expect(opened).toMatchObject({ rematchOf: id, drafted: { size: 4, picks: [] } });
+    const next = { a: 0, b: 0 };
+    await draftAll(players, agreed.startId ?? '', (side) => DRAFTED[side][next[side]++]);
     const started = await view(players.b, id);
     expect(started.state).toBe('started');
     expect(started.seriesId).not.toBeNull();
@@ -148,8 +152,8 @@ describe('a rematch', () => {
       live: true,
       format: 'reveal',
       best_of: 3,
-      lineup_a: [...NEW.a],
-      lineup_b: [...NEW.b],
+      lineup_a: [...DRAFTED.a],
+      lineup_b: [...DRAFTED.b],
     });
     // New seeds: none of the new series' commitments is one of the old one's.
     const commitments = (series: string) =>
@@ -216,6 +220,8 @@ describe('a rematch', () => {
     const slow = await ended();
     await view(slow.players.a, slow.id, { answer: 'yes' });
     const agreed = await view(slow.players.b, slow.id, { answer: 'yes' });
+    // A start made before the draft (in flight across the deploy): both pick at once (ADR 0080).
+    await asBlindStart(admin, agreed.startId ?? '', startLineupMs(3));
     await lockIn(slow.players.a, agreed.startId, NEW.a);
     // B opened the lineup but never finished it: finished at random when the clock runs out.
     await slow.players.b.browser.call(startOne, 'GET', `/api/v1/starts/${agreed.startId ?? ''}`);

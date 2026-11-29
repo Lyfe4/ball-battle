@@ -10,7 +10,15 @@ import type {
   Turn,
 } from '../api/series.ts';
 import { AWAY_AFTER_MS, START_WINDOW_MS, type LiveView } from '../api/live.ts';
-import type { BestOf, Format, PickRecord, RoundRecord, SeriesSetup, Side } from '../sim/index.ts';
+import type {
+  BestOf,
+  DraftSize,
+  Format,
+  PickRecord,
+  RoundRecord,
+  SeriesSetup,
+  Side,
+} from '../sim/index.ts';
 import type { LiveClock } from './db/series-record.ts';
 import { forfeitAtOf } from './live.ts';
 
@@ -40,6 +48,8 @@ export interface SeriesRecord {
   readonly final: SeriesSetup | null;
   /** A live series' clock (ADR 0053); null or absent for a series by turns. */
   readonly live?: LiveClock | null;
+  /** A drafted series' draft size (ADR 0095); null or absent for blind lineups. */
+  readonly draftSize?: DraftSize | null;
 }
 
 const other = (side: Side): Side => (side === 'a' ? 'b' : 'a');
@@ -86,6 +96,7 @@ export function viewOf(record: SeriesRecord, viewer: Side): SeriesView {
     version: record.version,
     final: record.status === 'finished' ? record.final : null,
     live: record.live == null ? null : liveViewOf(record.live, record.status === 'open', viewer),
+    ...(record.draftSize == null ? {} : { draftSize: record.draftSize }),
   };
 }
 

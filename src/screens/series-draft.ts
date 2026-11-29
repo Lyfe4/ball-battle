@@ -20,6 +20,7 @@ import { FIRST_DRAFT_STEPS } from '../ui/draft-text.ts';
 import { setupLine } from '../ui/modes-text.ts';
 import { PICKING_CHOICES } from '../ui/draft-text.ts';
 import { createDraftStep } from '../ui/series/draft-step.ts';
+import { LEVEL_NAMES } from '../ui/series-text.ts';
 
 /**
  * How long the bot "thinks" before its pick lands: long enough to read whose turn it is and see
@@ -68,8 +69,9 @@ export function createDraftFlow(balls: readonly BallDefinition[], host: DraftHos
       host.back();
     },
     onTake: (ball) => {
-      if (session === undefined || turnOf(session) !== 'a') return;
+      if (session === undefined || turnOf(session) !== 'a') return undefined;
       changed(pickBall(session, ball, roster));
+      return undefined;
     },
     onLevel: (level) => {
       if (session === undefined || session.draft.a.length > 0) return;
@@ -84,9 +86,10 @@ export function createDraftFlow(balls: readonly BallDefinition[], host: DraftHos
     const tip: CoachTip | undefined = teaching ? { steps: FIRST_DRAFT_STEPS } : undefined;
     const suggestion = suggestionOf(current, roster);
     return {
-      session: current,
+      draft: current.draft,
       rulesLine: `${setupLine(current.format, current.bestOf)} · ${PICKING_CHOICES.draft.text}`,
-      levelOpen: current.draft.a.length === 0,
+      them: { name: `${LEVEL_NAMES[current.level] ?? current.level} bot`, bot: true },
+      level: { id: current.level, open: current.draft.a.length === 0 },
       ...(tip === undefined ? {} : { tip }),
       ...(suggestion === undefined ? {} : { suggestion }),
     };

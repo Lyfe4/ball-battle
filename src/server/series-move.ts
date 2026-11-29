@@ -31,11 +31,13 @@ export async function storedOf(config: Config, series: LoadedSeries): Promise<St
     bestOf: series.bestOf,
     format: series.format,
     bot: false,
+    drafted: series.draftSize != null,
   });
   return {
     ruleset: series.ruleset,
     format: series.format,
     bestOf: series.bestOf,
+    draftSize: series.draftSize ?? null,
     a: series.lineups.a,
     b: series.lineups.b,
     seeds,

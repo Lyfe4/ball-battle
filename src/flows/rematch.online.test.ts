@@ -4,7 +4,6 @@
 // (`pnpm test:online`); the no and the timers are the database tests' (rematch.db.test.ts).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  buildLineup,
   closePhones,
   openPhones,
   panelOf,
@@ -14,6 +13,7 @@ import {
   startLiveMatch,
   type Phones,
 } from './live-support.ts';
+import { draftTogether } from './draft-online-support.ts';
 
 const BASE = process.env['ONLINE_BASE_URL'] ?? 'http://localhost:8888';
 let phones: Phones;
@@ -51,11 +51,8 @@ describe('a rematch', () => {
       );
       await panelOf(friend).getByRole('button', { name: 'Rematch' }).click();
 
-      // Both build a new lineup, then both are in the same new match.
-      for (const page of [sender, friend]) {
-        await page.waitForURL(/[?&]start=/, { timeout: 15_000 });
-        await buildLineup(page, 'Lock in');
-      }
+      // Both draft a new lineup (ADR 0095 phase 2), then both are in the same new match.
+      await draftTogether([{ page: sender }, { page: friend }]);
       for (const page of [sender, friend]) {
         await page.waitForURL(
           (url) => url.searchParams.has('online') && url.searchParams.get('online') !== first,

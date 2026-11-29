@@ -1,6 +1,7 @@
 # 0095: The draft: lineups picked in turns, a ball taken gone for the other side
 
-- Status: Accepted (2026-11-29); phase 1 built: offline against the bot
+- Status: Accepted (2026-11-29); phase 1 built: offline against the bot; phase 2 built: the live
+  draft (addendum of 2026-11-29, below)
 - Date: 2026-11-29
 - Builds on: ADR 0010 (counters from mechanics), ADR 0017 (series), ADR 0019, 0021, 0035 (the
   formats), ADR 0022 (rulesets and verification), ADR 0042 (reload), ADR 0048 (series length),
@@ -110,7 +111,7 @@ rounds every level plays as it always has (Hard's search handles six balls a sid
   draft** ("How a draft goes: Pick in turns. A ball they take is gone for you. Pick balls that
   beat theirs."), including players who were past the first series before the draft existed.
 
-## Phase 2 (online live draft), not built
+## Phase 2 (online live draft), as planned (built: see the addendum)
 
 - **A ruleset whose frozen bundle knows the draft.** The server verifies a series only with its
   ruleset's frozen bundle (ADR 0052), and `rulesets/r24/sim.mjs` predates the draft: a drafted
@@ -134,3 +135,77 @@ rounds every level plays as it always has (Hard's search handles six balls a sid
   `src/flows/draft-flow.browser.test.ts`).
 - Measuring the draft with real players (is it fun, how long it takes) is the next input to
   ranked.
+
+## Addendum (2026-11-29): phase 2 as built, the live draft
+
+Live friend and link games (Reveal and Showdown) and their rematches now draft instead of picking
+lineups at once. Play by turns stays blind (decision 1).
+
+### The rules on the server (`src/server/start-draft.ts`, `draft-clock.ts`, `start-settle.ts`)
+
+- **A start drafts when today's ruleset can.** `openStart` asks the current ruleset's frozen bundle
+  for the draft's rules (`draftOrder`, `firstDrafterOf`, `draftSizeFor`); ruleset 26 is the first
+  frozen with them. Under a bundle without them (ruleset 25 and older) a start picks lineups at once
+  as before (ADR 0080), so nothing is ever refused half-way. A start made before the deploy keeps
+  its own way (`draft_size` null) to the end.
+- **The plan is fixed at the agreement** (`20261129120000_start_draft.sql`): the series' id and seed
+  key (`series_key`, `key_id`), so the draft's toss **is** the series' own toss seed: the side it
+  does not show first drafts first (`firstDrafterOf`), and round 1 never tosses again (the live
+  series' first pick opens at its start, `firstPickOpensAt(…, drafted)`, so no coin shows). A
+  drafted series has a toss seed in Showdown too (`seriesSeeds`' `drafted`), as the decoder wants.
+- **The clock** (`api/start.ts`): **12 s a pick** (`DRAFT_PICK_MS`), the first 5 s longer
+  (`DRAFT_LEAD_MS`: the other phone learns of the start and the toss is read). Twelve picks at
+  most 2 min 24 s in Best of 5; the offline draft's picks take 3 to 8 s with the hints to read, and
+  the round picks' 30 s is for a choice that is played at once, not one of twelve. Both players must
+  open the draft within **30 s** of the agreement (`DRAFT_ARRIVE_MS`).
+- **Every pick is written and settled like a round pick**: a pick is `{pick, index}`, written by one
+  statement guarded by the pick count (a retry, a double tap or a stale tab changes nothing; out of
+  turn is `not_your_turn`, a ball not in the pool `bad_request`). What the clock decided is settled
+  first, on every read, on a pick and in the sweep (`startsToSettle` also finds a pick that ran
+  out): a pick that ran out is taken **at random as of its deadline**, the next pick's clock
+  starting from that deadline, by its own seed (HMAC of the series' key, purpose `draft`, the pick's
+  index: the same ball on any host, never stored or revealed: the pick itself is public), and kept
+  in `draft_auto`. Every time is the database's `now()`.
+- **Who loses an unfinished draft**: `start_missed`'s rule. A player who never opened the draft
+  by the arrival deadline loses: the clock takes every pick left at once so the series exists, and
+  it is forfeited (nobody wins when neither opened it). Otherwise the clock finishes it pick by
+  pick and the match plays.
+- **Leave match** during the draft (`{leave: true}`) forfeits it: every pick left is taken, the
+  series made and lost by `left` by the leaver, whoever had opened the draft by then (never a
+  `start_missed` win for the leaver); a Leave just after the last pick loses the match it made. Back only leaves the screen: the draft goes on, home leads back.
+- **The last pick makes the series**, with `lineup: 'draft'`, its `draftSize` (`game.series.
+draft_size`) and each side's picks in order, both players marked present (they were on the
+  draft), so its first pick phase opens at once.
+- **Pokes**: a new trigger on `draft_picks` pokes both players' `match` channel, as the start's
+  other moves do.
+- **The draft's order and pool are today's ruleset's**, read from its bundle on each read and
+  pick, not stored on the start: a deploy that changes the ruleset mid-draft (a draft lasts at
+  most about 2.5 min) would play the rest under the new one. The series records its ruleset as
+  every series does. Storing the ruleset on the start is the fix if that ever matters.
+- **One live match per player and one game per pair** are unchanged: a drafted start is the
+  players' live match from the Accept, as before.
+
+### The screen (`src/screens/start-lineup.ts`, `start-draft-view.ts`, `ui/series/draft-step.ts`)
+
+- The offline draft screen, seat-neutral: the player's balls are side A whoever drafted first, the
+  friend named in the trays, the taken notes ("Jo's") and the hints ("against Jo's picks"); Pick for
+  me as offline; the waiting ball while the friend picks; the turn line with the seconds left
+  ("Your pick · 3 of 4 · 9 s"). Take is a request (`busyOnClick`); a refusal because the draft
+  moved on reads again; a failure is the one failure card with Try again, the draft back after it.
+- Fed by the start's reads and the Realtime poke (the lineups' pace: on a poke, a 10 s safety
+  read, just after a deadline; every second with the socket down); drawn again only when a pick or
+  the seconds change. A cold link shows the start's skeleton, as the lineups did.
+- Leave match is the series' own Leave confirm (`leave-confirm.ts`), in the danger look, apart.
+- The words: the friend's card says "Accept, then take turns picking 4 balls each from one pool",
+  the lobby "Once they accept, you take turns picking, 12 s a pick"; a start the clock made says who
+  never opened the draft.
+
+### Tests
+
+`draft-clock.test.ts` (the clock, pure), `start-draft.db.test.ts` (turns, double taps, two hosts at
+once, a pick after its deadline, the clock on read, the sweep's part, start_missed, Leave, the toss
+and the series made), the rematch's draft in `rematch.db.test.ts`; `starts.db.test.ts` keeps the
+lineups at once for a start made before the draft (`asBlindStart`). Online:
+`live-draft.online.test.ts` (both phones by poke and blocked, a pick running out),
+`offline-lineup.online.test.ts` (flight mode mid-draft), `coin-toss.online.test.ts` (no second
+toss), and every flow that played a live match now drafts (`draftTogether`).

@@ -1,6 +1,7 @@
 // Friend challenges on the page (ADR 0052, 0055, 0080; ADR 0089 addendum of 2026-11-27): sending
 // one ("Who do you want to play?", or a guest's Play against a friend), the one waiting screen, and
-// answering one (the card, with Accept); then both pick lineups together (`?start=`). A waiting
+// answering one (the card, with Accept); then both draft (ADR 0095 phase 2) or pick lineups
+// together (`?start=`). A waiting
 // challenge ends by Cancel challenge, or Back once asked (waiting-back.ts); another tab or screen,
 // or the app hidden, keeps it, and the server stops it once its screen is unwatched for a minute
 // (LOBBY_SEEN_MS), or a friend's after a minute unanswered (INVITE_ANSWER_MS). The 16+ question
@@ -31,7 +32,7 @@ import { createTurnsLineup } from './turns-lineup.ts';
 import { createWaitingBack } from './waiting-back.ts';
 
 /** The part of these screens on show. */
-type Part = 'notice' | 'lineup' | 'turns' | 'loading';
+type Part = 'notice' | 'lineup' | 'draft' | 'turns' | 'loading';
 
 export function createChallengeScreens(
   roots: {
@@ -87,13 +88,14 @@ export function createChallengeScreens(
     send: (chosen, own) => sender.sendTurns(chosen, own),
     accept: (own) => accept('replace', own),
   });
-  roots.lineup.classList.add('series-setup');
-  roots.lineup.replaceChildren(lineup.element, turnsLineup.element);
-
-  const start = createStartLineup(lineup, {
+  const start = createStartLineup(lineup, balls, {
     showLineup: () => {
       show('lineup');
     },
+    showDraft: () => {
+      show('draft');
+    },
+    back,
     show: (content, focus) => {
       show('notice', content, focus);
     },
@@ -104,6 +106,9 @@ export function createChallengeScreens(
     home,
     failed: (answer, retry) => failed(answer, retry),
   });
+  // The live draft (ADR 0095 phase 2) shows in the lineups' place.
+  roots.lineup.classList.add('series-setup');
+  roots.lineup.replaceChildren(lineup.element, start.draftElement, turnsLineup.element);
 
   /** Shows one part; `focus` false keeps focus where it is (the waiting card, asked again). */
   function show(part: Part, content?: NoticeContent, focus = true): void {
@@ -112,8 +117,9 @@ export function createChallengeScreens(
     // friend accepted and the lineups open, or it stopped) takes it away unanswered.
     if (part !== 'notice' || !waitingOn(info)) waitingBack.close();
     roots.notice.hidden = !visible || part !== 'notice';
-    roots.lineup.hidden = !visible || (part !== 'lineup' && part !== 'turns');
+    roots.lineup.hidden = !visible || (part !== 'lineup' && part !== 'draft' && part !== 'turns');
     lineup.element.hidden = part !== 'lineup';
+    start.draftElement.hidden = part !== 'draft';
     turnsLineup.element.hidden = part !== 'turns';
     roots.loading.hidden = !visible || part !== 'loading';
     if (content !== undefined) notice.show(content, focus);

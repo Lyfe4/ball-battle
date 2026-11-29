@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { BALL_LOOKUP, BALLS } from './balls/index.ts';
 import { BOTS, randomBot, type BotView } from './bot.ts';
-import { RULESET_VERSION } from './ruleset.ts';
+import { RULESET_VERSION, SAME_FIGHTS_AS } from './ruleset.ts';
 import { FORMATS } from './series.ts';
 import { playToEnd } from './series-verify.ts';
 import { playLikeTheGame, WHOLE_RUN_TIMEOUT_MS } from './test-support.ts';
@@ -43,6 +43,7 @@ const FINGERPRINTS: Readonly<Record<number, string>> = {
   23: 'd20c497b6c6b2a399bd2e66f0ee582e54ce0129a72d060a147327577a2490a84',
   24: '06e5e89b6bc3cc88fbe50827046873aa569b0692df2b44ba91b61e8476d12454',
   25: '2596a80fc8b7fb7a58548ea7e6e6ed6a971982199f49954b102f8efac39a82f3',
+  26: '2596a80fc8b7fb7a58548ea7e6e6ed6a971982199f49954b102f8efac39a82f3',
 };
 
 function fingerprint(): string {
@@ -130,8 +131,17 @@ describe('the ruleset version', () => {
     ).toBe(FINGERPRINTS[RULESET_VERSION]);
   });
 
-  it('never reuses a fingerprint across versions', () => {
-    const hashes = Object.values(FINGERPRINTS);
+  it('never reuses a fingerprint across versions, but for a re-freeze of the same rules', () => {
+    // Ruleset 26 changed nothing the fingerprint reads: it re-froze ruleset 25's rules in a bundle
+    // that carries the draft (ADR 0097), so it shares 25's fingerprint and replays its series.
+    const SAME_RULES: Readonly<Record<number, number>> = { 26: 25 };
+    for (const [version, same] of Object.entries(SAME_RULES)) {
+      expect(FINGERPRINTS[Number(version)]).toBe(FINGERPRINTS[same]);
+      expect(SAME_FIGHTS_AS).toContain(same);
+    }
+    const hashes = Object.entries(FINGERPRINTS)
+      .filter(([version]) => !(Number(version) in SAME_RULES))
+      .map(([, hash]) => hash);
     expect(new Set(hashes).size).toBe(hashes.length);
   });
 });

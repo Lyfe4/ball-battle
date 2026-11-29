@@ -53,6 +53,7 @@ const start = (now: number): StartView => ({
   filled: [],
   missed: [],
   rematchOf: null,
+  drafted: null,
 });
 
 /** One state to look at: its name, its URL, what the API says first, and when it shows. */

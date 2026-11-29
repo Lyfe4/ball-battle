@@ -188,12 +188,12 @@ const playOffered = (): boolean => {
   );
 };
 const backToLineupShown = () =>
-  visible('#home button').some((node) => node.textContent.includes('Back to your lineup'));
+  visible('#home button').some((node) => node.textContent.includes('Back to your draft'));
 
 /**
  * Home while the player is choosing lineups (ADR 0089 addendum of 2026-11-27, the setup phase):
  * cold (nothing known this visit), Play waits for the slow `/me/match` and is never pressable, then
- * "Back to your lineup"; warm (the page showed the lineup), the way back at once. Failing, Play
+ * "Back to your draft"; warm (the page showed the lineup), the way back at once. Failing, Play
  * shows once the answer fails (vs Bot works offline; the server refuses a second match itself).
  */
 async function homeInAStart(
@@ -235,7 +235,7 @@ async function homeInAStart(
     seen.sampling = false;
     if (failing) continue;
     if (seen.offered) problems.push(`${name}: Play offered before the server said`);
-    if (!backToLineupShown()) problems.push(`${name}: no "Back to your lineup" once answered`);
+    if (!backToLineupShown()) problems.push(`${name}: no "Back to your draft" once answered`);
   }
   api['/api/v1/me/match'] = { match: null };
   visitCache.clear();

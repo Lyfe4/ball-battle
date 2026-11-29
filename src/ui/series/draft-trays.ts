@@ -1,4 +1,4 @@
-// The draft's two trays (ADR 0095): your balls and the bot's, a row each, every slot a small
+// The draft's two trays (ADR 0095): your balls and the bot's (or the friend's, live), a row each, every slot a small
 // drawing of the ball taken (empty until then), so both sides' picks are in view while the pool is
 // read. The side whose turn it is wears the chosen look on its row's name. Read-only: a drafted
 // ball is never given back.
@@ -14,11 +14,12 @@ const MOST_SLOTS = 8;
 
 export interface DraftTrays {
   readonly element: HTMLElement;
-  /** Shows each side's balls in `size` slots, the side due to pick marked. */
+  /** Shows each side's balls in `size` slots, the side due to pick marked, each row named. */
   update(
     balls: Readonly<Record<Side, readonly string[]>>,
     size: number,
     turn: Side | undefined,
+    names?: Readonly<Record<Side, string>>,
   ): void;
 }
 
@@ -45,8 +46,9 @@ export function createDraftTrays(byId: ReadonlyMap<string, BallDefinition>): Dra
 
   return {
     element: root,
-    update(balls, size, turn) {
+    update(balls, size, turn, names = TRAY_NAMES) {
       root.style.setProperty('--draft-slots', String(size));
+      setAttr(root, 'data-them', names === TRAY_NAMES ? 'bot' : 'friend');
       for (const { side, row, slots } of rows) {
         setAttr(row, 'data-turn', String(turn === side));
         slots.forEach((slot, index) => {
@@ -67,7 +69,12 @@ export function createDraftTrays(byId: ReadonlyMap<string, BallDefinition>): Dra
           }
         });
         const name = row.querySelector<HTMLElement>('.draft-tray-name');
-        if (name !== null) setText(name, TRAY_NAMES[side]);
+        if (name !== null) setText(name, names[side]);
+        const list = row.querySelector('ol');
+        if (list !== null) {
+          const theirs = names === TRAY_NAMES ? 'The bot’s balls' : `${names.b}’s balls`;
+          setAttr(list, 'aria-label', side === 'a' ? 'Your balls' : theirs);
+        }
       }
     },
   };

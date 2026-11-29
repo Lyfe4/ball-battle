@@ -53,6 +53,7 @@ interface Raw {
   readonly name_b: string | null;
   readonly lineup_a: string[];
   readonly lineup_b: string[];
+  readonly draft_size: LoadedSeries['draftSize'];
   readonly key_id: string;
   readonly status: SeriesStatus;
   readonly winner: Side | null;
@@ -127,7 +128,7 @@ export async function loadSeriesAs(
     )
     select s.id, s.kind, s.ruleset, s.format, s.best_of, s.player_a, s.player_b,
       coalesce(pa.username, pa.display_name) as name_a,
-      coalesce(pb.username, pb.display_name) as name_b, s.lineup_a, s.lineup_b, s.key_id,
+      coalesce(pb.username, pb.display_name) as name_b, s.lineup_a, s.lineup_b, s.draft_size, s.key_id,
       s.status, s.winner, s.version, s.turn, s.turn_deadline,
       (s.status = 'open' and s.turn_deadline < now()) as expired, s.final_setup,
       s.live, now() as now, s.created_at, s.started_at, s.turn_opens_at, s.end_reason,
@@ -188,6 +189,7 @@ function seriesOf(raw: Raw, id: string): LoadedSeries {
     players: { a: raw.player_a, b: raw.player_b },
     names: { a: raw.name_a, b: raw.name_b },
     lineups: { a: raw.lineup_a, b: raw.lineup_b },
+    draftSize: raw.draft_size ?? null,
     keyId: raw.key_id,
     status: raw.status,
     winner: raw.winner,
