@@ -18,7 +18,7 @@ import { fitCanvasToContainer } from './render/canvas.ts';
 import { createDrift } from './render/drift.ts';
 import { drawWorld } from './render/draw.ts';
 import { createEffects } from './render/effects.ts';
-import { feelOf, wallBounces } from './render/impact.ts';
+import { createArenaTicks } from './arena-ticks.ts';
 import { interpolateWorld } from './render/interpolate.ts';
 import { createMoments } from './render/moments.ts';
 import { smearsOf } from './render/motion-smear.ts';
@@ -148,6 +148,8 @@ export function createArena(
   // The page's caption line under the match; an arena without the page (a test) keeps its own.
   const caption = document.getElementById('arena-caption') ?? element('p', 'arena-caption');
   const tips = createArenaTips(container, caption, lookup, host.tips);
+  /** Each tick on screen, a knockout's finishing ability seen through (finish.ts). */
+  const onScreen = createArenaTicks({ effects, rewinds, moments, sourceChips, tips });
   /** True while the match waits on its ready moment's Fight! (ADR 0037): no tick runs. */
   let held = false;
   /** Real time played since the match left its ready moment, at whatever rate it ran. */
@@ -179,7 +181,8 @@ export function createArena(
     // The device's setting or the game's, each frame (motion.ts): either can change mid-fight.
     const reduced = reducedMotionQuery.matches;
     effects.setReducedMotion(reduced);
-    const drawn = interpolateWorld(playback.previous, world, interpolationAlpha(playback));
+    const shown = onScreen.finishes.drawn(world, now);
+    const drawn = interpolateWorld(playback.previous, shown, interpolationAlpha(playback));
     const smears = smearsOf(drawnBefore, drawn, drawingFrameMs, reduced);
     drawnBefore = [...drawnBefore, drawn].slice(-theme.smearFrames);
     drift.update(drawn, now, reduced);
@@ -284,6 +287,7 @@ export function createArena(
         effects.isActive(playback.effectMs) ||
         rewinds.isActive(playback.effectMs) ||
         moments.isActive(playback.effectMs) ||
+        onScreen.finishes.running(playback.effectMs) ||
         sourceChips.isActive(playback.effectMs) ||
         tips.isActive(playback.effectMs)
       ) {
@@ -302,24 +306,20 @@ export function createArena(
    * Returns how many ticks ran.
    */
   function play(frameMs: number): number {
+    const reduced = reducedMotionQuery.matches;
     const outcome = advanceFrame(
       playback,
       held ? heldFrameMs(playback.clock, frameMs, READY_FLOOR_MS) : frameMs,
       (world) => step(world, lookup),
-      ({ result }) => feelOf(result.events, reducedMotionQuery.matches),
+      ({ result }) => onScreen.feel(result, reduced),
     );
     playback = held
       ? settleHold(outcome.playback, theme.introMs, READY_FLOOR_MS)
       : outcome.playback;
-    for (const { previous, result } of outcome.ticks) {
-      if (audible) fightTick(result.events, previous, result.world, performance.now());
-      effects.apply(result.events, playback.effectMs);
-      rewinds.apply(result.events, playback.effectMs);
-      moments.apply(result.events, previous, result.world, playback.effectMs);
-      sourceChips.apply(result.events, playback.effectMs);
-      tips.apply(result.events, result.world, playback.effectMs);
-      effects.bounced(wallBounces(previous, result.world), playback.effectMs);
-    }
+    onScreen.played(outcome.ticks, playback, reduced, (events, previous, result) => {
+      if (audible && events.length > 0)
+        fightTick(events, previous, result.world, performance.now());
+    });
     return outcome.ticks.length;
   }
 
@@ -352,6 +352,7 @@ export function createArena(
         ? { ...startPlayback(world, 0), effectMs: theme.introMs }
         : startPlayback(world, theme.introMs);
       effects.reset();
+      onScreen.finishes.reset();
       rewinds.reset();
       moments.reset();
       sourceChips.reset();
