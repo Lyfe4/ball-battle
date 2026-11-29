@@ -5,7 +5,8 @@
 // (ADR 0035; absent is the first bot, which every older link played), its lineup picked from the
 // series seed, or from `bs=` after a rematch kept the lineup (ADR 0022). That is everything that decides a series, so the link
 // replays it exactly under that ruleset. `mode=bo5` is the same for a Best of 5 (ADR 0048): five
-// balls a lineup, up to eight picks. A link with only `mode=bo3` (and perhaps `fmt`), or with
+// balls a lineup, up to eight picks. `draft=6` names a drafted series (ADR 0095): its lineups are
+// that many balls, each side's draft picks in order; a link without it is blind. A link with only `mode=bo3` (and perhaps `fmt`), or with
 // anything invalid, opens the lineup builder instead.
 import {
   DEFAULT_BEST_OF,
@@ -19,6 +20,7 @@ import {
   type SeriesSetup,
 } from '../sim/series.ts';
 import { decodeSeriesSetup } from '../sim/series-decode.ts';
+import { asDraftSize } from '../sim/draft.ts';
 import { randomBot } from '../sim/bot.ts';
 import { parseSeed, parseVersion } from './seed.ts';
 
@@ -43,6 +45,7 @@ const KEYS = {
   version: 'v',
   lineupSeed: 'bs',
   bot: 'bot',
+  draft: 'draft',
 } as const;
 
 /**
@@ -57,8 +60,8 @@ const RETIRED_FORMATS: Readonly<Record<string, Format>> = { loser: 'showdown' };
  * the URL until the end, so after a reload `answer` and `play` carry on with what the device saved
  * (ADR 0042), or fall back to the lineup when nothing was.
  */
-export type SeriesStep = 'lineup' | 'answer' | 'play';
-const STEPS: readonly SeriesStep[] = ['lineup', 'answer', 'play'];
+export type SeriesStep = 'lineup' | 'draft' | 'answer' | 'play';
+const STEPS: readonly SeriesStep[] = ['lineup', 'draft', 'answer', 'play'];
 
 /** What a URL asks for in best-of-3 mode. */
 export interface SeriesLink {
@@ -84,11 +87,11 @@ const ids = (raw: string): string[] => raw.split(',').map((id) => id.trim().toLo
 function readLineup(
   raw: string | null,
   validIds: readonly string[],
-  bestOf: BestOf,
+  size: number,
 ): Lineup | undefined {
   if (raw === null) return undefined;
   const list = ids(raw);
-  return isValidLineup(list, validIds, bestOf) ? list : undefined;
+  return isValidLineup(list, validIds, size) ? list : undefined;
 }
 
 /** The format named in the link: blind when absent, undefined when unknown (invalid). */
@@ -106,14 +109,16 @@ function replacementFormat(raw: string | null): Format | undefined {
 /**
  * Picks a whole series of each format records (ADR 0019, 0021, 0048); a blind series has none.
  * Reveal and Showdown: both sides pick in every round but the last, and a series lasts at least
- * as many rounds as the wins it needs (Best of 3: always 4 picks; Best of 5: 6 to 8).
+ * as many rounds as the wins it needs (Best of 3: always 4 picks; Best of 5: 6 to 8). A draft
+ * (ADR 0095) brings a ball spare, so its last round is a pick too.
  */
 function picksRange(
   format: Format,
   bestOf: BestOf,
+  size: number,
 ): { readonly min: number; readonly max: number } {
   if (format === 'blind') return { min: 0, max: 0 };
-  return { min: 2 * winsNeededOf(bestOf), max: 2 * (bestOf - 1) };
+  return { min: 2 * winsNeededOf(bestOf), max: 2 * Math.min(bestOf, size - 1) };
 }
 
 /**
@@ -138,8 +143,12 @@ export function parseSeriesParams(
 ): SeriesLink | undefined {
   const bestOf = readMode(params.get(KEYS.mode));
   if (bestOf === undefined) return undefined;
-  const a = readLineup(params.get(KEYS.a), validIds, bestOf);
-  const b = readLineup(params.get(KEYS.b), validIds, bestOf);
+  // A drafted series (ADR 0095) names its size; a link without one is blind, as every older link.
+  const rawDraft = params.get(KEYS.draft);
+  const draftSize = rawDraft === null ? undefined : asDraftSize(Number(rawDraft), bestOf);
+  const size = draftSize ?? bestOf;
+  const a = readLineup(params.get(KEYS.a), validIds, size);
+  const b = readLineup(params.get(KEYS.b), validIds, size);
   const seed = parseSeed(params.get(KEYS.seed));
   const format = readFormat(params.get(KEYS.format)) ?? replacementFormat(params.get(KEYS.format));
   const retired = replacementFormat(params.get(KEYS.format)) !== undefined;
@@ -161,7 +170,7 @@ export function parseSeriesParams(
     const picks = readPicks(params.get(KEYS.picks), a, b);
     // A reveal link from before ADR 0021 has no picks: it can't replay under the new rules, so it
     // falls back to the lineup, prefilled, like any other link that doesn't hold a whole series.
-    const { min, max } = picksRange(format, bestOf);
+    const { min, max } = picksRange(format, bestOf, size);
     const valid = picks !== undefined && picks.length >= min && picks.length <= max;
     if (valid) {
       const extra = format === 'blind' ? {} : { format };
@@ -178,8 +187,9 @@ export function parseSeriesParams(
       if (lineupSeed !== undefined) {
         const opponent: Opponent = { kind: 'bot', bot, lineupSeed };
         // Read through the sim's decoder, as a save and verifySeries read a setup.
+        const drafted = draftSize === undefined ? {} : { lineup: 'draft' as const, draftSize };
         const decoded = decodeSeriesSetup(
-          { ruleset, seed, a, b, opponent, ...extra, ...withPicks, ...length },
+          { ruleset, seed, a, b, opponent, ...extra, ...withPicks, ...length, ...drafted },
           validIds,
         );
         if (decoded.ok) return { setup: decoded.setup };
@@ -207,6 +217,9 @@ export function writeSeriesParams(params: URLSearchParams, setup: SeriesSetup): 
   if (opponent.kind === 'bot' && opponent.bot !== randomBot.id) params.set(KEYS.bot, opponent.bot);
   if (setup.picks !== undefined && setup.picks.length > 0) {
     params.set(KEYS.picks, setup.picks.join(','));
+  }
+  if (setup.lineup === 'draft' && setup.draftSize !== undefined) {
+    params.set(KEYS.draft, String(setup.draftSize));
   }
 }
 
@@ -251,6 +264,7 @@ export function clearSeriesParams(params: URLSearchParams): void {
   params.delete(KEYS.version);
   params.delete(KEYS.lineupSeed);
   params.delete(KEYS.bot);
+  params.delete(KEYS.draft);
 }
 
 function clearMatchParams(params: URLSearchParams): void {
@@ -264,4 +278,5 @@ function clearMatchParams(params: URLSearchParams): void {
   params.delete(KEYS.version);
   params.delete(KEYS.lineupSeed);
   params.delete(KEYS.bot);
+  params.delete(KEYS.draft);
 }

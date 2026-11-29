@@ -7,6 +7,12 @@
 // work before reading a list, so hostile input costs nothing.
 import { BOTS } from './bot.ts';
 import {
+  asDraftSize,
+  DEFAULT_FIGHTS_PER_ROUND,
+  DEFAULT_SHOW_TWO,
+  type DraftSize,
+} from './draft.ts';
+import {
   asBestOf,
   DEFAULT_BEST_OF,
   FORMATS,
@@ -23,7 +29,21 @@ export type DecodedSetup =
   | { readonly ok: false; readonly reason: string };
 
 /** Every field a setup may have (SeriesSetup). */
-const FIELDS = ['ruleset', 'seed', 'a', 'b', 'opponent', 'format', 'picks', 'bestOf', 'seeds'];
+const FIELDS = [
+  'ruleset',
+  'seed',
+  'a',
+  'b',
+  'opponent',
+  'format',
+  'picks',
+  'bestOf',
+  'seeds',
+  'lineup',
+  'draftSize',
+  'showTwo',
+  'fightsPerRound',
+];
 
 const refuse = (reason: string): DecodedSetup => ({ ok: false, reason });
 
@@ -60,14 +80,15 @@ function opponentOf(value: unknown): Opponent | string {
 
 /**
  * A server series' seeds (ADR 0052): exactly the seeds the series uses, so a stored setup has one
- * form and no rule quietly falls back to the series seed. One per round; a toss for Reveal only;
- * a bot seed only for a bot that makes choices (any format but Blind).
+ * form and no rule quietly falls back to the series seed. One per round; a toss for Reveal or a
+ * draft (who drafts first, ADR 0095) only; a bot seed only for a bot that makes choices (any format but Blind).
  */
 function seedsOf(
   value: unknown,
   length: BestOf,
   format: Format,
   opponent: Opponent,
+  drafted: boolean,
 ): SeriesSeeds | string {
   if (!isRecord(value)) return 'The seeds are not an object';
   const extra = Object.keys(value).find((key) => !['rounds', 'toss', 'bot'].includes(key));
@@ -78,8 +99,11 @@ function seedsOf(
   if (list.length !== length || !list.every(isUint32)) {
     return 'The round seeds are not one 32-bit integer per round';
   }
-  if (format === 'reveal' && !isUint32(toss)) return 'A Reveal series needs a toss seed';
-  if (format !== 'reveal' && toss !== undefined) return 'Only a Reveal series has a toss seed';
+  const tossed = format === 'reveal' || drafted;
+  if (tossed && !isUint32(toss)) {
+    return drafted ? 'A draft needs a toss seed' : 'A Reveal series needs a toss seed';
+  }
+  if (!tossed && toss !== undefined) return 'Only a Reveal series or a draft has a toss seed';
   const chooses = opponent.kind === 'bot' && format !== 'blind';
   if (chooses && !isUint32(bot)) return 'A bot that chooses needs a bot seed';
   if (!chooses && bot !== undefined) return 'Only a bot that chooses has a bot seed';
@@ -88,6 +112,37 @@ function seedsOf(
     ...(isUint32(toss) ? { toss } : {}),
     ...(isUint32(bot) ? { bot } : {}),
   };
+}
+
+/**
+ * A setup's drafted lineups (ADR 0095): undefined for blind ones (no `lineup`, or `blind`, which
+ * stores as none), else a draft and its size, which it must name: a size the game plays at that
+ * length, larger than it. Or why not.
+ */
+function draftOf(
+  raw: Record<string, unknown>,
+  length: BestOf,
+): { readonly lineup: 'draft'; readonly draftSize: DraftSize } | undefined | string {
+  const { lineup, draftSize } = raw;
+  if (lineup === undefined || lineup === 'blind') {
+    return draftSize === undefined ? undefined : 'Only a draft has a draft size';
+  }
+  if (lineup !== 'draft') return 'Unknown way to make lineups';
+  const size = asDraftSize(draftSize, length);
+  return size === undefined ? 'Not a draft size the game plays' : { lineup, draftSize: size };
+}
+
+/**
+ * Ranked's round rules (ADR 0095) are in the setup's type but not played yet: only their defaults
+ * are accepted (and stored as none), anything else is refused rather than played as something else.
+ */
+function laterRulesOf(raw: Record<string, unknown>): string | undefined {
+  const { showTwo, fightsPerRound } = raw;
+  if (showTwo !== undefined && showTwo !== DEFAULT_SHOW_TWO) return 'Show two is not played yet';
+  if (fightsPerRound !== undefined && fightsPerRound !== DEFAULT_FIGHTS_PER_ROUND) {
+    return 'More than one fight a round is not played yet';
+  }
+  return undefined;
 }
 
 /**
@@ -104,29 +159,43 @@ export function decodeSeriesSetup(raw: unknown, roster: readonly string[]): Deco
   // Absent is Best of 3, as every series before ADR 0048.
   const length = bestOf === undefined ? DEFAULT_BEST_OF : asBestOf(bestOf);
   if (length === undefined) return refuse('The series is not Best of 3 or Best of 5');
-  const lineupA = idsOf(a, roster, length);
-  const lineupB = idsOf(b, roster, length);
+  const drafting = draftOf(raw, length);
+  if (typeof drafting === 'string') return refuse(drafting);
+  const later = laterRulesOf(raw);
+  if (later !== undefined) return refuse(later);
+  const size = drafting?.draftSize ?? length;
+  const lineupA = idsOf(a, roster, size);
+  const lineupB = idsOf(b, roster, size);
   if (
     lineupA === undefined ||
     lineupB === undefined ||
-    !isValidLineup(lineupA, roster, length) ||
-    !isValidLineup(lineupB, roster, length)
+    !isValidLineup(lineupA, roster, size) ||
+    !isValidLineup(lineupB, roster, size)
   ) {
-    return refuse(`A lineup is not ${String(length)} different balls from the roster`);
+    return refuse(`A lineup is not ${String(size)} different balls from the roster`);
+  }
+  if (drafting !== undefined && lineupA.some((id) => lineupB.includes(id))) {
+    return refuse('A drafted ball is in both lineups');
   }
   const opponent = opponentOf(raw['opponent']);
   if (typeof opponent === 'string') return refuse(opponent);
   const named = FORMATS.find((name) => name === format);
   if (format !== undefined && named === undefined) return refuse('Unknown format');
-  // Both sides pick in every round but the last: no series makes more (series-url.ts).
-  const most = 2 * (length - 1);
+  if (drafting !== undefined && (named ?? 'blind') === 'blind') {
+    return refuse('A draft plays Reveal or Showdown');
+  }
+  // Both sides pick in every round with a choice: no series makes more (series-url.ts).
+  const most = 2 * Math.min(length, size - 1);
   if (Array.isArray(picks) && picks.length > most)
     return refuse('More picks than any series makes');
   const made = picks === undefined ? undefined : idsOf(picks, roster, most);
   if (picks !== undefined && made === undefined) {
     return refuse('The picks are not balls from the roster');
   }
-  const own = seeds === undefined ? undefined : seedsOf(seeds, length, named ?? 'blind', opponent);
+  const own =
+    seeds === undefined
+      ? undefined
+      : seedsOf(seeds, length, named ?? 'blind', opponent, drafting !== undefined);
   if (typeof own === 'string') return refuse(own);
   // One stored form per series (ADR 0051): a field holding its default is left out, so a setup
   // written with `bestOf: 3`, `format: 'blind'` or no picks stores and compares like one without.
@@ -141,6 +210,7 @@ export function decodeSeriesSetup(raw: unknown, roster: readonly string[]): Deco
       ...(named === undefined || named === 'blind' ? {} : { format: named }),
       ...(made === undefined || made.length === 0 ? {} : { picks: made }),
       ...(length === DEFAULT_BEST_OF ? {} : { bestOf: length }),
+      ...(drafting ?? {}),
       ...(own === undefined ? {} : { seeds: own }),
     },
   };

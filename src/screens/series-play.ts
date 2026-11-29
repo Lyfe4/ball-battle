@@ -144,7 +144,11 @@ export function createSeriesController(
       host.redraw();
     },
     onRematch: () => {
-      if (session !== undefined) start(rematchOf(session.state.setup, generateSeed()));
+      if (session === undefined) return;
+      const last = session.state.setup;
+      // A draft's rematch is a new draft (ADR 0095): its lineups were drafted on its own seed.
+      if (last.lineup === 'draft') host.newSeries(last);
+      else start(rematchOf(last, generateSeed()));
     },
     onRedraw: () => {
       host.redraw();

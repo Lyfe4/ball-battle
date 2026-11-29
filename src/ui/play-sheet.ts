@@ -1,4 +1,7 @@
 import { botChooses, SETUP_FORMATS, type Opponent, type PlayChoice } from '../app/modes.ts';
+import type { Way } from '../app/first-series.ts';
+import type { LineupKind } from '../sim/draft.ts';
+import { PICKING_CHOICES, PICKING_RULES } from './draft-text.ts';
 import { BOT_LEVELS } from '../sim/bot.ts';
 import { BEST_OF, type Format } from '../sim/series.ts';
 import { element, setText } from './dom.ts';
@@ -29,8 +32,8 @@ export interface PlaySheetActions {
   readonly onClosed: () => void;
   /** Against a friend, Live or By turns: only where the build plays by turns (ADR 0085). */
   readonly turns?: boolean;
-  /** A format tagged "New" (ADR 0090): not tried since the first series. */
-  readonly isNew?: (format: Format) => boolean;
+  /** A format, or the draft, tagged "New" (ADR 0090, 0095): not tried since the first series. */
+  readonly isNew?: (way: Way) => boolean;
 }
 
 /**
@@ -135,6 +138,32 @@ export function createPlaySheet(
     return control;
   }
 
+  // Against the bot in Reveal or Showdown: a draft or blind lineups (ADR 0095).
+  const pickingRoot = group('play-sheet-picking');
+  const pickingKinds: readonly LineupKind[] = ['draft', 'blind'];
+  const picking = createSegmented<string>(
+    pickingRoot,
+    'play-sheet-picking',
+    SHEET_WORDS.picking,
+    pickingKinds.map((kind) => {
+      const tag = kind === 'draft' && actions.isNew?.('draft') === true ? NEW_TAG : undefined;
+      return {
+        value: kind,
+        text: PICKING_CHOICES[kind].text,
+        hint: PICKING_CHOICES[kind].hint,
+        ...(tag === undefined ? {} : { tag }),
+      };
+    }),
+    choice?.bot.picking ?? 'draft',
+    (value) => {
+      if (choice === undefined) return;
+      const kind = pickingKinds.find((one) => one === value);
+      if (kind !== undefined) change({ ...choice, bot: { ...choice.bot, picking: kind } });
+    },
+  );
+  const pickingRule = element('p', 'play-sheet-rule');
+  pickingRoot.append(pickingRule);
+
   const levelRoot = group('play-sheet-level');
   const level = createSegmented(
     levelRoot,
@@ -166,7 +195,7 @@ export function createPlaySheet(
     },
   );
   const groups = element('div', 'play-sheet-groups');
-  groups.append(againstRoot, howRoot, lengthRoot, formatRoot, levelRoot);
+  groups.append(againstRoot, howRoot, lengthRoot, formatRoot, pickingRoot, levelRoot);
   sheet.content.append(groups);
 
   function render(): void {
@@ -178,6 +207,10 @@ export function createPlaySheet(
     setText(formatRule, FORMAT_LINES[current.format]);
     level.select(choice.bot.level);
     levelRoot.hidden = choice.opponent !== 'bot' || !botChooses(choice.bot.format);
+    picking.select(choice.bot.picking);
+    picking.retag('draft', actions.isNew?.('draft') === true ? NEW_TAG : undefined);
+    setText(pickingRule, PICKING_RULES[choice.bot.picking]);
+    pickingRoot.hidden = choice.opponent !== 'bot' || choice.bot.format === 'blind';
     how.select(choice.friend.turns ? 'turns' : 'live');
     howRoot.hidden = choice.opponent !== 'friend' || actions.turns !== true;
   }

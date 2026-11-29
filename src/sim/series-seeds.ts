@@ -60,10 +60,11 @@ export function roundSeedOf(setup: SeriesSetup, round: number): number {
 }
 
 /** Who shows first in round 1 of a Reveal series: its own toss, else the series seed's. */
-export function firstToShowOf(setup: SeriesSetup): Side {
+export function firstToShowOf(setup: Pick<SeriesSetup, 'seed' | 'seeds'>): Side {
   const toss = setup.seeds?.toss;
   return toss === undefined ? revealFirst(setup.seed) : sideOfToss(toss);
 }
 
 /** The seed of the bot's choice stream: its own, else the series seed (as before ADR 0052). */
-export const botSeedOf = (setup: SeriesSetup): number => setup.seeds?.bot ?? setup.seed;
+export const botSeedOf = (setup: Pick<SeriesSetup, 'seed' | 'seeds'>): number =>
+  setup.seeds?.bot ?? setup.seed;

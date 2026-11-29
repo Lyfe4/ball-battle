@@ -81,7 +81,7 @@ describe('decodeSeriesSetup, explicit seeds', () => {
     );
     const showdown = { ...reveal, format: 'showdown' };
     expect(reasonOf(withSeeds(reveal.seeds, showdown))).toBe(
-      'Only a Reveal series has a toss seed',
+      'Only a Reveal series or a draft has a toss seed',
     );
     expect(reasonOf(withSeeds({ rounds, toss: 4 }))).toBe('A bot that chooses needs a bot seed');
     const player = { ...reveal, opponent: { kind: 'player' } };

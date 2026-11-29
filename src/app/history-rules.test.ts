@@ -179,12 +179,12 @@ describe('Back through whole flows', () => {
     expect(at()).toBe('');
   });
 
-  it('goes from home to Play’s lineup in one move, and one Back returns home (ADR 0055)', () => {
+  it('goes from home to Play’s draft in one move, and one Back returns home (ADR 0055, 0095)', () => {
     const { navigation, back, at, entries } = app();
     navigation.go((url) => {
       writePlayParams(url, { ...FIRST_PLAY, bestOf: 5 });
     });
-    expect(at()).toBe('?mode=bo5&fmt=reveal&step=lineup');
+    expect(at()).toBe('?mode=bo5&fmt=reveal&step=draft');
     expect(entries.length).toBe(2);
     back();
     expect(at()).toBe('');

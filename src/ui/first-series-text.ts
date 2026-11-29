@@ -5,6 +5,7 @@ import type { Format } from '../sim/series.ts';
 import { MARKS, STRONG_MARKS } from './balls/marks.ts';
 import { FORMAT_LINES, FORMAT_SHORT } from './series-text.ts';
 import type { Steps } from './notice-content.ts';
+import { DRAFT_NEW_WAY } from './draft-text.ts';
 
 /**
  * The Play tab on a first visit (ADR 0090): what the game is, in the demo's line; what Play starts,
@@ -51,7 +52,7 @@ export const FIRST_SERIES_GUIDE = 3;
 
 /** One new way to play on the unlock card: its icon (icons.ts) and its line. */
 export interface NewWay {
-  readonly icon: 'five' | 'showdown' | 'blind' | 'bot' | 'friend';
+  readonly icon: 'five' | 'showdown' | 'blind' | 'bot' | 'friend' | 'draft';
   readonly text: string;
 }
 
@@ -66,6 +67,7 @@ export const NEW_WAYS_WHERE = 'They’re in What to play on the Play tab.';
 export function newWays(friend: boolean): readonly NewWay[] {
   return [
     { icon: 'five', text: 'From now on a series is Best of 5: first to 3 wins.' },
+    { icon: 'draft', text: DRAFT_NEW_WAY },
     { icon: 'showdown', text: 'Showdown and Blind: two more ways to pick.' },
     { icon: 'bot', text: 'The Normal and Hard bots.' },
     ...(friend ? [{ icon: 'friend', text: 'Play a friend with a link.' } as const] : []),

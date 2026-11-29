@@ -11,7 +11,10 @@ import { loadBotLevel, saveBotLevel } from '../app/bot-level.ts';
 import { firstSeries } from '../app/first-series-device.ts';
 import { bestAnswer, FIRST_SERIES, starterTrio } from '../app/first-series-setup.ts';
 import { firstSeriesSeedSliced } from '../app/first-series-seed.ts';
-import { savePlaySetup, SETUP_FORMATS } from '../app/modes.ts';
+import { drafts, loadPlaySetup, savePlaySetup, SETUP_FORMATS } from '../app/modes.ts';
+import type { DraftSession } from '../app/draft-session.ts';
+import type { LineupKind } from '../sim/draft.ts';
+import { createDraftFlow } from './series-draft.ts';
 import { loadSetup, saveSetup } from '../app/series-save.ts';
 import { generateSeed } from '../app/fresh-seed.ts';
 import { beginSession, botOf, resolvePicks } from '../app/series-session.ts';
@@ -53,7 +56,7 @@ const botOpponent = (bot: string, seed: number): Opponent => ({
   lineupSeed: seed,
 });
 
-export type SetupStep = 'rules' | 'lineup' | 'answer';
+export type SetupStep = 'rules' | 'lineup' | 'draft' | 'answer';
 
 export interface SeriesSetupHost {
   /** Moves to another step by the Back rules (a new entry here; the step is opened by the caller). */
@@ -91,11 +94,15 @@ export function createSeriesSetup(
   let bestOf: BestOf = DEFAULT_BEST_OF;
   /** The bot's level, as last chosen on this device. */
   let level = loadBotLevel(storage);
+  /** How Play's lineups are picked (ADR 0095), as last chosen on this device. */
+  let picking: LineupKind = loadPlaySetup(storage).picking;
   // The tray and the revealed series as they were before a reload (ADR 0042).
   const saved = loadSetup(storage, lookup);
   let draft: Draft = saved.draft;
   /** Reveal and Showdown: the series about to start, while the player makes round 1's pick. */
   let revealed: SeriesSetup | undefined = saved.revealed;
+  /** A draft under way (ADR 0095), kept until its series starts. */
+  let drafting: DraftSession | undefined = saved.drafting;
 
   /**
    * The guided first series (ADR 0090): a first visit's Best of 3 · Reveal, against the Easy bot on
@@ -147,7 +154,11 @@ export function createSeriesSetup(
 
   /** Keeps the tray and the revealed series on the device, as they are now. */
   function remember(): void {
-    saveSetup(storage, revealed === undefined ? { draft } : { draft, revealed });
+    saveSetup(storage, {
+      draft,
+      ...(revealed === undefined ? {} : { revealed }),
+      ...(drafting === undefined ? {} : { drafting }),
+    });
   }
 
   const to = (step: SetupStep) => (params: URLSearchParams) => {
@@ -161,7 +172,7 @@ export function createSeriesSetup(
   }
 
   const rules = createRulesStep(
-    { title: 'vs Bot', formats: SETUP_FORMATS.bot, levels: true },
+    { title: 'vs Bot', formats: SETUP_FORMATS.bot, levels: true, picking: true },
     {
       onBack: () => {
         host.back(() => {
@@ -171,14 +182,17 @@ export function createSeriesSetup(
       // Each choice rewrites this entry, so Back from the lineup finds the setup as it was left.
       onChange: (chosen) => {
         ({ format, bestOf, level } = chosen);
+        picking = chosen.picking ?? picking;
         host.replace(to('rules'));
       },
-      // Going on to the lineup makes this setup Play's (ADR 0055).
+      // Going on to the draft or the lineup makes this setup Play's (ADR 0055).
       onNext: (chosen) => {
         ({ format, bestOf, level } = chosen);
-        savePlaySetup(storage, chosen);
-        host.move(to('lineup'));
-        open('lineup');
+        picking = chosen.picking ?? picking;
+        savePlaySetup(storage, { ...chosen, picking });
+        const next = drafts({ format, picking }) ? 'draft' : 'lineup';
+        host.move(to(next));
+        open(next);
       },
     },
   );
@@ -267,9 +281,31 @@ export function createSeriesSetup(
     },
   });
 
+  const draftFlow = createDraftFlow(balls, {
+    save: (session) => {
+      drafting = session;
+      remember();
+    },
+    back: () => {
+      host.back(() => {
+        host.replace(to('rules'));
+        open('rules');
+      });
+    },
+    // The drafted series' round 1 takes the draft's entry: Back from it leaves the setup.
+    done: (setup) => {
+      revealed = setup;
+      remember();
+      host.replace(to('answer'));
+      open('answer');
+    },
+    level: chooseLevel,
+  });
+
   const steps: Readonly<Record<SetupStep, HTMLElement>> = {
     rules: rules.element,
     lineup: lineup.element,
+    draft: draftFlow.element,
     answer: answer.element,
   };
   root.replaceChildren(...Object.values(steps));
@@ -287,10 +323,16 @@ export function createSeriesSetup(
     // Under the step's header: the rules and the lineup offer a held series back.
     steps[step].firstElementChild?.after(resume.element);
     resume.show(step === 'answer' ? undefined : host.held());
+    if (step !== 'draft') draftFlow.pause();
     if (step === 'rules') {
       revealed = undefined;
       remember();
-      rules.open({ format, level, bestOf });
+      rules.open({ format, level, bestOf, picking });
+    } else if (step === 'draft' && format !== 'blind') {
+      revealed = undefined;
+      // The level as stored: What to play may have changed it since this page loaded.
+      level = loadBotLevel(storage);
+      draftFlow.open(format, bestOf, level, drafting);
     } else if (step === 'lineup') {
       revealed = undefined;
       remember();
@@ -319,9 +361,11 @@ export function createSeriesSetup(
       // in another format than the URL names) round 1's pick goes back to the lineup.
       const other =
         revealed === undefined || formatOf(revealed) !== format || bestOfOf(revealed) !== bestOf;
-      if (step === 'answer' && other) {
-        host.replace(to('lineup'));
-        open('lineup');
+      if ((step === 'answer' && other) || (step === 'draft' && format === 'blind')) {
+        // Round 1 lost on a reload goes back to where its lineups are made (ADR 0095).
+        const back = step === 'answer' && drafts({ format, picking }) ? 'draft' : 'lineup';
+        host.replace(to(back));
+        open(back);
         return;
       }
       open(step);

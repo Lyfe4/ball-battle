@@ -1,13 +1,14 @@
 // The ways to play and where each leads (ADR 0046, 0055, 0081). The Play tab's mode box says what
 // Play starts, and its sheet changes it (ADR 0081 addendum, Option B): who (vs Bot, and vs Friend in
 // builds with online play) and each opponent's rules, remembered per opponent on this device.
-// Against the bot, Play starts that series straight at its lineup; a brand-new device's first series
+// Against the bot, Play starts that series straight at its draft or lineup (ADR 0095); a brand-new device's first series
 // is the guided one (ADR 0090), and after it Play is Best of 5 · Reveal · vs Normal bot unless chosen
 // otherwise (ADR 0090 addendum). Against a friend, Play asks who ("Who do you want to play?", signed in)
 // or sends a link (a guest) on the friend's rules: length, format, and live or by turns (ADR 0089
 // addendum of 2026-11-27).
 import { LIVE_FORMATS } from '../api/live.ts';
 import { DEFAULT_BOT } from '../sim/bot.ts';
+import type { LineupKind } from '../sim/draft.ts';
 import { FORMATS, type BestOf, type Format } from '../sim/series.ts';
 import { loadBotLevel, saveBotLevel } from './bot-level.ts';
 import { ONLINE_BUILD } from './online-build.ts';
@@ -31,6 +32,16 @@ export interface PlaySetup {
   readonly bestOf: BestOf;
   /** The bot's level (ADR 0035), shared with the lineup step's own level choice. */
   readonly level: string;
+  /**
+   * How the lineups are picked (ADR 0095): a draft in turns, or blind, each unseen. Blind's format
+   * sets an order, so it always picks blind (`drafts`).
+   */
+  readonly picking: LineupKind;
+}
+
+/** Whether a series on these rules drafts its lineups: Draft chosen, in Reveal or Showdown. */
+export function drafts(setup: Pick<PlaySetup, 'format' | 'picking'>): boolean {
+  return setup.picking === 'draft' && setup.format !== 'blind';
 }
 
 /**
@@ -42,10 +53,13 @@ export const FIRST_PLAY: PlaySetup = {
   format: 'reveal',
   bestOf: NEW_SERIES_BEST_OF,
   level: DEFAULT_BOT.id,
+  picking: 'draft',
 };
 
 /** The browser storage key Play's format is remembered under (its length and level have theirs). */
 export const PLAY_FORMAT_STORAGE_KEY = 'ballbattle.playFormat';
+/** How Play's lineups are picked (ADR 0095): `draft` or `blind`; absent is a draft. */
+export const PLAY_PICKING_STORAGE_KEY = 'ballbattle.playPicking';
 
 type Storage = () => Pick<globalThis.Storage, 'getItem' | 'setItem'>;
 
@@ -57,18 +71,21 @@ export function parsePlayFormat(raw: string | null | undefined): Format {
 /** Play's setup as remembered on this device; storage that is missing or throws is a first visit. */
 export function loadPlaySetup(storage: Storage): PlaySetup {
   let format = FIRST_PLAY.format;
+  let picking = FIRST_PLAY.picking;
   try {
     format = parsePlayFormat(storage().getItem(PLAY_FORMAT_STORAGE_KEY));
+    picking = storage().getItem(PLAY_PICKING_STORAGE_KEY) === 'blind' ? 'blind' : 'draft';
   } catch {
-    // A first visit's format.
+    // A first visit's format and picking.
   }
-  return { format, bestOf: loadSeriesLength(storage), level: loadBotLevel(storage) };
+  return { format, bestOf: loadSeriesLength(storage), level: loadBotLevel(storage), picking };
 }
 
 /** Remembers a series set up against the bot as Play's, if storage allows. */
 export function savePlaySetup(storage: Storage, setup: PlaySetup): void {
   try {
     storage().setItem(PLAY_FORMAT_STORAGE_KEY, setup.format);
+    storage().setItem(PLAY_PICKING_STORAGE_KEY, setup.picking);
   } catch {
     // Not remembered this time; Play keeps its last setup.
   }
@@ -76,10 +93,10 @@ export function savePlaySetup(storage: Storage, setup: PlaySetup): void {
   saveBotLevel(storage, setup.level);
 }
 
-/** Play's one tap: the remembered series' lineup step. */
+/** Play's one tap: the remembered series' draft, or its lineup step. */
 export function writePlayParams(params: URLSearchParams, setup: PlaySetup): void {
   for (const key of [...params.keys()]) params.delete(key);
-  writeSeriesModeParams(params, setup.format, 'lineup', setup.bestOf);
+  writeSeriesModeParams(params, setup.format, drafts(setup) ? 'draft' : 'lineup', setup.bestOf);
 }
 
 /** The vs Bot setup, on these choices: a series link's rules step (`?mode=bo3&fmt=`), as old links. */

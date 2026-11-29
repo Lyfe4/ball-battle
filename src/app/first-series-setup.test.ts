@@ -4,7 +4,12 @@ import { FIRST_SERIES, STARTER_TRIO, starterTrio } from './first-series-setup.ts
 
 describe('the first series (ADR 0090)', () => {
   it('plays Best of 3 · Reveal against the Easy bot', () => {
-    expect(FIRST_SERIES).toStrictEqual({ format: 'reveal', bestOf: 3, level: 'easy' });
+    expect(FIRST_SERIES).toStrictEqual({
+      format: 'reveal',
+      bestOf: 3,
+      level: 'easy',
+      picking: 'blind',
+    });
   });
 });
 
