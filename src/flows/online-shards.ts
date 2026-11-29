@@ -42,6 +42,8 @@ export const ONLINE_SHARDS: readonly (readonly (readonly [file: string, seconds:
     ['one-game.online.test.ts', 90],
     // Measured locally (2026-11-29): four two-phone flows, each ended by a Leave.
     ['leave-and-return.online.test.ts', 38],
+    // Estimated (2026-11-29): three phones signed in, a send by turns and a live one, about 60 s.
+    ['live-beside-turns.online.test.ts', 60],
   ],
 ];
 

@@ -313,7 +313,7 @@ function stoppedOwn(info: ChallengeInfo, actions: CardActions): NoticeContent {
   if (info.superseded === true) {
     return {
       title: 'You sent a new challenge',
-      body: [what, 'This one stopped when you sent it: one challenge at a time.'],
+      body: [what, 'This one stopped when you sent the new one.'],
       buttons: [home],
     };
   }
