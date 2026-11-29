@@ -29,14 +29,16 @@ export const FIRST_PAINT_CLS = 0.02;
 const LANDMARKS =
   '.screen-header, h1, h2, nav.tab-bar, .play-box, .home-play, .ball-grid, #arena, .hud';
 
-/** Each landmark's box, rounded to a tenth of a pixel, keyed by its place in the document. */
+/**
+ * Each shown landmark's box, rounded to a tenth of a pixel, keyed by its place among the shown
+ * ones. Hidden ones aren't counted: a chunk that draws its hidden screen later (the Balls manual's
+ * headings, on a loaded machine) would otherwise renumber every landmark after it, unmoved.
+ */
 function landmarksOf(framed: Framed): Record<string, string> {
   const boxes: Record<string, string> = {};
-  framed
-    .doc()
-    .querySelectorAll<HTMLElement>(LANDMARKS)
+  [...framed.doc().querySelectorAll<HTMLElement>(LANDMARKS)]
+    .filter((node) => node.closest('[hidden]') === null && node.getClientRects().length > 0)
     .forEach((node, at) => {
-      if (node.closest('[hidden]') !== null || node.getClientRects().length === 0) return;
       const box = node.getBoundingClientRect();
       const r = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
       boxes[`${String(at)} ${node.tagName.toLowerCase()}.${node.className.split(' ')[0] ?? ''}`] =

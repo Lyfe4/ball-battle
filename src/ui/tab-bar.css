@@ -62,8 +62,14 @@
 }
 
 .tab-bar-icon {
-  width: 24px;
-  height: 24px;
+  /*
+   * Every icon keeps the pill's box (its 24 px glyph inside), so the pill moving to another tab
+   * never moves an icon or a word: switching tabs shifts nothing (tab-switch.wide.browser.test.ts).
+   */
+  width: 52px;
+  height: 30px;
+  padding: 3px 14px;
+  border-radius: 15px;
   fill: currentcolor;
 }
 
@@ -73,10 +79,6 @@
 }
 
 .tab-bar-tab[aria-current='page'] .tab-bar-icon {
-  width: 52px;
-  height: 30px;
-  padding: 3px 14px;
-  border-radius: 15px;
   background: var(--color-accent);
   box-shadow: var(--shadow-accent-slab);
   fill: var(--color-accent-text);
@@ -236,7 +238,7 @@
     background: var(--color-surface);
   }
 
-  .tab-bar-tab[aria-current='page'] .tab-bar-icon {
+  .tab-bar-icon {
     width: 44px;
     padding: 3px 10px;
   }

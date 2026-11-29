@@ -96,6 +96,8 @@ on the right are what the code and `supabase/config.toml` expect:
 
 ## Switches, on launch day
 
+All on in production since 29 November 2026.
+
 | Switch                   | How                                                                      | Check                                |
 | ------------------------ | ------------------------------------------------------------------------ | ------------------------------------ |
 | vs Friend                | already on (`friend-switch.ts status`)                                   | `/health` 200                        |

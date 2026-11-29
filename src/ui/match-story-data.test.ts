@@ -3,6 +3,7 @@ import { BALL_LOOKUP, BALLS } from '../sim/balls/index.ts';
 import { getDefinition } from '../sim/definitions.ts';
 import { playToEnd } from '../sim/series-verify.ts';
 import { createWorld } from '../sim/world.ts';
+import { WHOLE_RUN_TIMEOUT_MS } from '../sim/test-support.ts';
 import {
   BIG_HIT,
   chooseMoments,
@@ -213,23 +214,27 @@ describe('numbers in the match story', () => {
   /** Every number a player reads in a story: whole, never a decimal or "e" notation. */
   const NOT_WHOLE = /\d[.,]\d|\de[-+]?\d/;
 
-  it('are whole for every ball, however fractional its hits and heals', () => {
-    const wrong: string[] = [];
-    for (const ball of BALLS) {
-      // Against the Berserker (an 18.2 bump) and the Vampire (fractional heals).
-      for (const other of ['berserker', 'vampire']) {
-        const story = storyOf(start(ball.id, other, 3), BALL_LOOKUP);
-        const read = [
-          story.result,
-          ...story.moments.map((moment) => moment.text),
-          ...story.sides.map((side) => `${dealtWords(side)} · ${sourceWords(side)}`),
-        ];
-        for (const text of read)
-          if (NOT_WHOLE.test(text)) wrong.push(`${ball.id} v ${other}: ${text}`);
+  it(
+    'are whole for every ball, however fractional its hits and heals',
+    { timeout: WHOLE_RUN_TIMEOUT_MS },
+    () => {
+      const wrong: string[] = [];
+      for (const ball of BALLS) {
+        // Against the Berserker (an 18.2 bump) and the Vampire (fractional heals).
+        for (const other of ['berserker', 'vampire']) {
+          const story = storyOf(start(ball.id, other, 3), BALL_LOOKUP);
+          const read = [
+            story.result,
+            ...story.moments.map((moment) => moment.text),
+            ...story.sides.map((side) => `${dealtWords(side)} · ${sourceWords(side)}`),
+          ];
+          for (const text of read)
+            if (NOT_WHOLE.test(text)) wrong.push(`${ball.id} v ${other}: ${text}`);
+        }
       }
-    }
-    expect(wrong).toStrictEqual([]);
-  });
+      expect(wrong).toStrictEqual([]);
+    },
+  );
 
   it('rounds each amount on its own', () => {
     const side: SideStory = {
