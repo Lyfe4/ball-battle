@@ -58,6 +58,11 @@ export const FIGHT_CUES = [
   'spark',
   'thump',
   'knock',
+  'flare',
+  'fizzle',
+  'wave',
+  'splash',
+  'hiss',
   // Health and time.
   'frost',
   'poison',
