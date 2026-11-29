@@ -22,13 +22,18 @@ export function tentaclesRisen(ball: BallState, tick: number): number | undefine
 }
 
 /** One side's tentacle, as fractions of r: from the bottom, bending out, up to its curled tip. */
-const ARM = { from: [0.12, 0.84], bend: [0.78, 0.66], to: [0.52, -0.02], width: 0.17 } as const;
+export const ARM = {
+  from: [0.28, 0.84],
+  bend: [0.92, 0.62],
+  to: [0.76, 0.02],
+  width: 0.17,
+} as const;
 /** How much of the arm shows when it has just come back, and the curl at its tip. */
-const ARM_LOW = 0.4;
-const CURL = 0.11;
+export const ARM_LOW = 0.4;
+export const CURL = 0.11;
 
 /** A point `t` of the way along an arm (x mirrored by `side`). */
-function along(t: number, side: number): readonly [number, number] {
+export function along(t: number, side: number): readonly [number, number] {
   const u = 1 - t;
   const x = u * u * ARM.from[0] + 2 * u * t * ARM.bend[0] + t * t * ARM.to[0];
   const y = u * u * ARM.from[1] + 2 * u * t * ARM.bend[1] + t * t * ARM.to[1];
@@ -77,8 +82,8 @@ const RIM_TO = Math.PI - RIM_FROM;
  * One glowing eye (the right; the left mirrors it), as fractions of r: narrowed under a heavy brow
  * that slants down to the middle, with a slit pupil.
  */
-const EYE = { inner: [0.05, -0.05], outer: [0.47, -0.22], lid: [0.25, 0.34] } as const;
-const BROW = [
+export const EYE = { inner: [0.05, -0.05], outer: [0.47, -0.22], lid: [0.25, 0.34] } as const;
+export const BROW = [
   [0.01, -0.14],
   [0.5, -0.37],
   [0.53, -0.24],
