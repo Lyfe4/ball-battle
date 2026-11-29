@@ -2,7 +2,8 @@
 // actions, which it shares with the sign-in screen (account-step.ts): the username, Log out and
 // Delete account; for a guest, what signing in unlocks, Sign in and Forget me. It reads `/me` once
 // when it opens (who-source.ts, shared with the avatar), and for an account its record
-// (`/me/record`, ADR 0088, 0089: the record card, Last matches and All matches ›, profile-record.ts).
+// (`/me/record`, ADR 0088, 0089: the record card, Last matches and All matches ›, profile-record.ts);
+// for both, Your picks from this device's tally (picks-card.ts).
 import { callApi, failureKindOf, type ApiFailure, type Fetch } from '../app/api.ts';
 import { hasGuest, type DeviceStorage } from '../app/online-device.ts';
 import type { WhoSource } from '../app/who-source.ts';
@@ -10,6 +11,7 @@ import { element } from '../ui/dom.ts';
 import type { RecordResponse } from '../api/record.ts';
 import type { DefinitionLookup } from '../sim/types.ts';
 import { createNotice, type NoticeContent } from '../ui/notice.ts';
+import { createPicksCard } from '../ui/online/picks-card.ts';
 import { createProfileRecord } from '../ui/online/profile-record.ts';
 import { createSkeleton } from '../ui/skeleton.ts';
 import { askToDelete } from './account-delete.ts';
@@ -87,6 +89,8 @@ export function createProfile(
     open: host.openSeries,
     allMatches: host.allMatches,
   });
+  // Your picks (ADR 0024 addendum of 2026-11-29): this device's tally, for an account and a guest.
+  const picks = createPicksCard(host.storage);
 
   let visible = false;
   function show(content: NoticeContent): void {
@@ -134,11 +138,12 @@ export function createProfile(
   /** Who you are, then your record under it (ADR 0088). */
   function withRecord(identity: HTMLElement): HTMLElement {
     const part = element('div', 'profile-part');
-    part.append(identity, record.element);
+    part.append(identity, record.element, picks.element);
     return part;
   }
 
   async function open(): Promise<void> {
+    picks.refresh();
     // An account this visit already knows shows at once, then refreshes in place (ADR 0087).
     const known = host.who.known();
     if (known?.kind === 'account') {
@@ -169,7 +174,10 @@ export function createProfile(
           askToDelete(show, false, host.forget, showGuest);
         }
       : undefined;
-    show(guestProfile({ signIn: host.signIn, ...(forgetMe === undefined ? {} : { forgetMe }) }));
+    show({
+      ...guestProfile({ signIn: host.signIn, ...(forgetMe === undefined ? {} : { forgetMe }) }),
+      part: picks.element,
+    });
   }
 
   return {
