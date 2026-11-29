@@ -33,12 +33,12 @@ describe('the levels the bots read', () => {
     expect(standingOf('storm', 'storm')).toBe(0);
   });
 
-  it('give Hard the middle of each band: 78 / 64 / 50 / 36 / 22%', () => {
-    expect(mapOdds('frost', 'speedster')).toBe(0.78);
-    expect(mapOdds('venom', 'speedster')).toBe(0.64);
+  it('give Hard the middle of each band: 70 / 60 / 50 / 40 / 30%', () => {
+    expect(mapOdds('frost', 'speedster')).toBe(0.7);
+    expect(mapOdds('venom', 'speedster')).toBe(0.6);
     expect(mapOdds('brawler', 'storm')).toBe(0.5);
-    expect(mapOdds('speedster', 'venom')).toBeCloseTo(0.36, 12);
-    expect(mapOdds('speedster', 'frost')).toBeCloseTo(0.22, 12);
+    expect(mapOdds('speedster', 'venom')).toBeCloseTo(0.4, 12);
+    expect(mapOdds('speedster', 'frost')).toBeCloseTo(0.3, 12);
   });
 });
 
@@ -70,12 +70,16 @@ describe('Hard, by level', () => {
 });
 
 describe('older rulesets', () => {
-  it('replay here only when their fights are today’s: none since ruleset 21 (ADR 0074)', () => {
-    expect(SAME_FIGHTS_AS).toStrictEqual([]);
+  it('replay here only when their fights are today’s: ruleset 25, under ruleset 26 (ADR 0097)', () => {
+    expect(SAME_FIGHTS_AS).toStrictEqual([25]);
     expect(replaysHere(RULESET_VERSION)).toBe(true);
+    expect(replaysHere(25)).toBe(true);
+    expect(replaysHere(24)).toBe(false);
     expect(replaysHere(20)).toBe(false);
     expect(replaysHere(19)).toBe(false);
+    // Ruleset 25's bots are today's: nothing is kept apart for it.
     for (const id of ['easy', 'normal', 'hard', 'random']) {
+      expect(botNamed(id, 25), id).toBe(botNamed(id));
       expect(botNamed(id, 20), id).toBe(botNamed(id));
     }
     expect(botFor({ kind: 'bot', bot: 'hard', lineupSeed: 1 }, 19)).toBe(hardBot);
