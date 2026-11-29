@@ -5,6 +5,7 @@
 import { BALLOON_BANSHEE_KRAKEN } from './theme-balloon-banshee-kraken.ts';
 import { MIRAGE_JOUSTER } from './theme-mirage-jouster.ts';
 import { HUNTER_TORTOISE } from './theme-hunter-tortoise.ts';
+import { RA_POSEIDON_HYDRA } from './theme-ra-poseidon-hydra.ts';
 
 export const theme = {
   /**
@@ -153,6 +154,9 @@ export const theme = {
     jouster: '#422006',
     hunter: '#2a1708',
     tortoise: '#1a2e05',
+    ra: '#5a2a00',
+    poseidon: '#0b1f4d',
+    hydra: '#0d3b25',
   } as Readonly<Record<string, string>>,
   /** Accent for a ball without its own entry. */
   defaultAccent: '#111827',
@@ -173,6 +177,7 @@ export const theme = {
   /** The Speedster's gauge bars it has not filled. */
   speedsterEmptyAlpha: 0.22,
   ...BALLOON_BANSHEE_KRAKEN,
+  ...RA_POSEIDON_HYDRA,
   ...MIRAGE_JOUSTER,
   ...HUNTER_TORTOISE,
   /** The Battery's stored charge, and how strongly its empty inside is tinted with the casing. */
