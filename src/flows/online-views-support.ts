@@ -139,7 +139,7 @@ export const turnsSeries = (id: string, now: number): SeriesView => ({
  * first pick (ADR 0061).
  */
 export function liveRevealStart(id: string, now: number, started: boolean): SeriesView {
-  const first = firstToShowOf({ ...SETUP, format: 'reveal', seeds: { rounds: [] } });
+  const first = firstToShowOf({ seed: SETUP.seed, seeds: { rounds: [] } });
   return {
     ...turnsSeries(id, now),
     picks: [],

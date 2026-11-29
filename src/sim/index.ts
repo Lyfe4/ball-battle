@@ -20,6 +20,20 @@ import { createWorld as createWorldWith } from './world.ts';
 export { RULESET_VERSION } from './ruleset.ts';
 export { BOT_LEVELS, BOTS, botFor, botPick, botViewOf } from './bot.ts';
 export type { BotRole, BotView, LineupBot } from './bot.ts';
+export { botDraftPick, botDrafts, draftViewOf } from './bot-draft.ts';
+export type { DraftView } from './bot-draft.ts';
+export {
+  DRAFT_SIZES,
+  draftOrder,
+  draftSizeFor,
+  draftTurn,
+  firstDrafterOf,
+  lineupKindOf,
+  poolOf,
+  recordDraftPick,
+  startDraft,
+} from './draft.ts';
+export type { DraftSize, DraftState, LineupKind } from './draft.ts';
 export { decodeSeriesSetup, parseSeriesSetup } from './series-decode.ts';
 export type { DecodedSetup } from './series-decode.ts';
 export {
@@ -29,6 +43,7 @@ export {
   DEFAULT_BEST_OF,
   FORMATS,
   formatOf,
+  lineupSizeOf,
   nextBallOf,
   nextMatch,
   outcomeOf,
