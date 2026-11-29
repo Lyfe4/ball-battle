@@ -70,6 +70,8 @@ export interface FrameEffects {
   readonly intro: (index: number) => { readonly scale: number; readonly alpha: number };
   /** A hit just glanced off this ball's defence: 1 down to 0 (ADR 0045). */
   readonly glance: (ballId: string) => number;
+  /** How far through the Tortoise's duck: 0 to 1, or undefined (tortoise-duck.ts). */
+  readonly duck?: (ballId: string) => number | undefined;
   /** Rewinds being shown: the Chrono's trail back and its ghost (ADR 0034). */
   readonly rewinds: readonly RewindTrail[];
   /** Unseen damage just landed: who dealt it, beside the hit ball's bar (ADR 0036). */
@@ -199,6 +201,7 @@ export function drawWorld(
         flash: effects.flash(ball.id),
         heal,
         glance: effects.glance(ball.id),
+        duck: effects.duck?.(ball.id),
         design,
         cssPixelsPerUnit,
         phased,
@@ -275,6 +278,8 @@ export interface BallLook {
   readonly heal: number;
   /** A hit just glanced off its defence, 0 to 1 (the Tortoise ducks). */
   readonly glance?: number;
+  /** How far through the Tortoise's duck, 0 to 1 (undefined: none). */
+  readonly duck?: number | undefined;
   readonly design: BallDesign | undefined;
   /** How many CSS pixels one world unit covers, to pick the design's detail level. */
   readonly cssPixelsPerUnit: number;

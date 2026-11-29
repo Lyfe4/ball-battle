@@ -94,6 +94,7 @@ function drawTile(tile: Tile, radiusPx: number, detail?: 'full' | 'simple'): HTM
     isRepeat: tile.repeat === true,
     flash: tile.flash ?? 0,
     glance: tile.glance ?? 0,
+    duck: tile.duck,
     phased: definition.phasedOf?.(shown) ?? false,
     heal: tile.heal ?? 0,
     design: BALL_DESIGNS.get(tile.id),
