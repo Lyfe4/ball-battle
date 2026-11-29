@@ -1,5 +1,6 @@
 import type { StatusRequest } from '../status.ts';
 import type { BallState, SimEvent, Vec2, ZoneState } from '../types.ts';
+import { clamp } from '../vec2.ts';
 
 export interface ZoneRequest {
   readonly position: Vec2;
@@ -37,9 +38,6 @@ export interface ZoneSpawnResult {
   readonly zone: ZoneState;
   readonly event: SimEvent;
 }
-
-const clamp = (value: number, min: number, max: number): number =>
-  Math.min(max, Math.max(min, value));
 
 function assertValid(owner: BallState, request: ZoneRequest, arenaSize: number): void {
   const { position, radius, damage, delayTicks } = request;

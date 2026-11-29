@@ -1,9 +1,7 @@
 import { isAlive } from './combat.ts';
 import { getDefinition } from './definitions.ts';
 import type { BallState, DefinitionLookup } from './types.ts';
-
-const clamp = (value: number, min: number, max: number): number =>
-  Math.min(max, Math.max(min, value));
+import { clamp } from './vec2.ts';
 
 /**
  * Sets every live ball that declares `radiusOf` to its radius for `tick`, and moves it back inside
