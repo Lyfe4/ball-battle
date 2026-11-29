@@ -149,3 +149,37 @@ Recorded here when the autorun report that first listed them was retired.
   balance change: every seed replays differently, speed-dependent counters (the Speedster
   outrunning the Storm and the Sniper, the Quake's warning, the Frost's slow) change shape, and
   fewer, larger hits steepen the ±5% sensitivity (ADR 0004). It would need its own ADR.
+
+## Addendum (2026-11-30): a finishing ability plays out before the knockout
+
+**Seen:** a knockout froze the court on the tick of the last hit. A finished match never steps
+again (rule 8), and the effects drawn from sim state read `world.tick`, so they stopped on their
+first frame: Ra's charge showed but never the flare, and the Banshee's victim dropped with no wail
+to see. Effects drawn on effect time (strikes, sparks, shards) were not cut off; they only paused
+in the hit-stop.
+
+**Decided (presentation only, no change to the sim, a result or a ruleset):**
+
+- **A lead before the knockout's moment** (`src/render/finish.ts`). When the hit that knocks a ball
+  out comes from a ring sweeping out from its owner after the sim has already dealt it (the
+  Banshee's wail, Ra's flare: `SWEEPS`, read from the drawing's own radius functions), the
+  presentation clock plays a new first phase, the lead, at normal speed: the ring travels until
+  it reaches the ball's edge (at most `MAX_LEAD_TICKS`, 18 ticks, 300 ms: the wail sweeps out in 11 ticks;
+  at the cap the flare has 94% of its reach, so a ball at the very edge of it waits no longer),
+  the ball still standing on its health before the hit. Then the tick's effects and its
+  knockout sound are applied (`finish-play.ts`, `arena-ticks.ts`), and the hit-stop, shards,
+  slow-mo and result play exactly as before. With reduced motion the rings show at full reach
+  at once, so there is no lead.
+- **The court runs on.** After any knockout the finished world is drawn on a tick that keeps
+  counting with effect time (held in the hit-stop, slowed in the slow-mo) for `RUN_TICKS` (50,
+  the longest finishing effect drawn from sim state, Ra's scorch), then holds still. Positions
+  never move: only the effects drawn from the tick do.
+- **Every ball is named.** `finish.slow.test.ts` sorts the roster: `ring` (the Banshee, Ra),
+  `seen` (the hit lands where it is drawn: shots, minions, strikes, bursts and hooks on contact),
+  `none` (it finishes by bumps). It finds a real knockout by each ball's ability, draws it through
+  a recording canvas and checks the ring has reached the ball at the knockout's moment and not
+  before, that reduced motion needs no lead, and that the court runs on and draws throughout. A
+  new ball fails it until named.
+- **The live watch** (`live-watch.test.ts`) plays the lead too: a live fight's presentation is at
+  most 300 ms longer, inside `attemptWatchMs`. Replays use the same arena; "How it was won" is
+  told from events, unchanged.

@@ -4,6 +4,7 @@ import {
   advancePresentation,
   startClock,
   withHitStop,
+  withLead,
   withSlowMo,
   type PresentationClock,
 } from './presentation-clock.ts';
@@ -31,6 +32,8 @@ export interface PlayedTick {
 
 /** What a tick asks of the clock. Decided by the renderer from the tick's events. */
 export interface TickFeel {
+  /** A knockout's finishing ability plays this long before its hit-stop (finish.ts); absent: 0. */
+  readonly leadMs?: number;
   readonly hitStopMs: number;
   readonly slowMo?: { readonly ms: number; readonly scale: number };
 }
@@ -105,6 +108,7 @@ export function advanceFrame(
     world = result.world;
 
     const feel = feelFor(played);
+    if ((feel.leadMs ?? 0) > 0) clock = withLead(clock, feel.leadMs ?? 0);
     if (feel.slowMo !== undefined) clock = withSlowMo(clock, feel.slowMo.ms, feel.slowMo.scale);
     if (feel.hitStopMs > 0) {
       clock = withHitStop(clock, feel.hitStopMs);
