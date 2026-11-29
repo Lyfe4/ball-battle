@@ -50,7 +50,8 @@ const CASES: readonly (readonly [
 ])[] = [
   ['Hunter', hunterDesign, hunter, { abilityState: { nextSnareTick: FIRST_SNARE_TICK } }, {}],
   ['Tortoise, out', tortoiseDesign, tortoise, {}, {}],
-  ['Tortoise, ducking', tortoiseDesign, tortoise, {}, { glance: 0.6 }],
+  ['Tortoise, ducking', tortoiseDesign, tortoise, {}, { duck: 0.4 }],
+  ['Tortoise, ducking (reduced motion)', tortoiseDesign, tortoise, {}, { duck: 0.4, still: true }],
   ['Tortoise, held', tortoiseDesign, tortoise, held, {}],
 ];
 
@@ -117,18 +118,18 @@ describe('the Hunter and the Tortoise show their state (ADR 0091)', () => {
     const [ball] = createWorld(1, [tortoise, tortoise]).balls;
     if (ball === undefined) throw new Error('expected a ball');
     const moving = { ...ball, velocity: { x: 0, y: tortoise.speed } };
-    expect(peekOf(moving, 0)).toBe(1);
-    expect(peekOf(moving, 1)).toBe(0);
-    expect(peekOf(moving, 0.25)).toBe(0.75);
-    expect(peekOf({ ...moving, velocity: { x: 0, y: 0 } }, 0)).toBe(0);
-    expect(peekOf({ ...moving, ...held }, 0)).toBe(0);
+    expect(peekOf(moving, undefined)).toBe(1);
+    expect(peekOf(moving, 0.4)).toBe(0);
+    expect(peekOf(moving, 0.4, true)).toBe(0);
+    expect(peekOf({ ...moving, velocity: { x: 0, y: 0 } }, undefined)).toBe(0);
+    expect(peekOf({ ...moving, ...held }, undefined)).toBe(0);
   });
 
   it('Tortoise: its head and feet break its edge only when out, within an icon’s padding', () => {
     const out = outlineReach(tortoiseDesign, view(tortoise, 50, false));
     expect(out).toBeGreaterThan(1.05);
     expect(out).toBeLessThanOrEqual(1.12);
-    expect(outlineReach(tortoiseDesign, view(tortoise, 50, false, {}, { glance: 1 }))).toBe(1);
+    expect(outlineReach(tortoiseDesign, view(tortoise, 50, false, {}, { duck: 0.3 }))).toBe(1);
     expect(outlineReach(tortoiseDesign, view(tortoise, 50, false, held))).toBe(1);
   });
 });

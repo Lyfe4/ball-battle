@@ -1,9 +1,10 @@
 import { hasStatus } from '../../sim/status.ts';
 import type { BallState } from '../../sim/types.ts';
 import { theme } from '../theme.ts';
+import { duckPose } from '../tortoise-duck.ts';
 import type { BallDesign, DesignView, Painter } from './types.ts';
 
-/** The carapace (the shell's top) and its centre plate, as fractions of r. */
+/** The carapace (the shell's dome) and its centre plate, as fractions of r. */
 const CARAPACE = 0.76;
 const PLATE = 0.3;
 /**
@@ -42,14 +43,14 @@ const RIM_SEAMS: readonly (readonly [number, number])[] = Array.from({ length: 1
 });
 
 /**
- * How far its head and feet are out, 0 (ducked into the shell) to 1: out while it moves, in while a
- * snare or tentacle holds it or it stands still, and in for a moment as its shell cuts a hit (the
- * glance, 1 just cut down to 0).
+ * How far its head and feet are out, 0 (ducked into the shell) to 1: in while a snare or tentacle
+ * holds it or it stands still; otherwise out, except through a duck (`duck`, tortoise-duck.ts),
+ * when they snap in, hold and pop back out (and stay in, without moving, under reduced motion).
  */
-export function peekOf(ball: BallState, glance: number): number {
+export function peekOf(ball: BallState, duck: number | undefined, still = false): number {
   const moving = ball.velocity.x !== 0 || ball.velocity.y !== 0;
   if (!moving || hasStatus(ball, 'held')) return 0;
-  return Math.min(1, Math.max(0, 1 - glance));
+  return duckPose(duck, still).peek;
 }
 
 /** Where a part's centre sits, and how far its front reaches, at `peek`, as fractions of r. */
@@ -64,7 +65,7 @@ function partAt(part: Lobe, peek: number): { readonly centre: number; readonly f
  */
 function outline(p: Painter, view: DesignView): void {
   const r = view.radius;
-  const peek = peekOf(view.ball, view.glance ?? 0);
+  const peek = peekOf(view.ball, view.duck, view.still === true);
   // Each part out past the edge: its angle, and the half-angles where its circle meets the ball's.
   const bumps = PARTS.map((part) => {
     const { centre, front } = partAt(part, peek);
@@ -92,7 +93,24 @@ function outline(p: Painter, view: DesignView): void {
   p.closePath();
 }
 
-/** The head and feet, in its skin with a dark edge, at `peek`; the carapace is drawn over them. */
+/** The rim of marginal plates between the dome and the ball's edge: darker, seams across it. */
+function drawMarginals(p: Painter, r: number, accent: string): void {
+  p.fillStyle = theme.tortoiseMarginal;
+  p.beginPath();
+  p.arc(0, 0, r, 0, Math.PI * 2);
+  p.arc(0, 0, CARAPACE * r, 0, Math.PI * 2, true);
+  p.fill();
+  p.strokeStyle = accent;
+  p.lineWidth = theme.tortoiseSeam * 0.8 * r;
+  p.beginPath();
+  for (const [x, y] of RIM_SEAMS) {
+    p.moveTo(x * CARAPACE * r, y * CARAPACE * r);
+    p.lineTo(x * r, y * r);
+  }
+  p.stroke();
+}
+
+/** The head and feet in its skin with a dark edge, at `peek`, claws on the feet that show. */
 function drawParts(p: Painter, r: number, accent: string, peek: number): void {
   p.fillStyle = theme.tortoiseSkin;
   p.strokeStyle = accent;
@@ -107,64 +125,156 @@ function drawParts(p: Painter, r: number, accent: string, peek: number): void {
   }
   p.fill();
   p.stroke();
+  p.lineWidth = theme.tortoiseSeam * 0.6 * r;
+  p.lineCap = 'round';
+  p.beginPath();
+  for (const foot of FEET) {
+    const { centre, front } = partAt(foot, peek);
+    if (front - 0.08 < CARAPACE) continue;
+    const cx = centre * foot.cos;
+    const cy = centre * foot.sin;
+    for (const spread of [-0.45, 0, 0.45]) {
+      const ux = Math.cos(foot.angle + spread) * foot.radius;
+      const uy = Math.sin(foot.angle + spread) * foot.radius;
+      p.moveTo((cx + ux * 0.45) * r, (cy + uy * 0.45) * r);
+      p.lineTo((cx + ux * 0.95) * r, (cy + uy * 0.95) * r);
+    }
+  }
+  p.stroke();
 }
 
-/** The carapace: plain shell over the parts, a lighter centre plate and seams out to its rim. */
+/** A growth ring inside one outer scute, between corners `a` and `b` of the centre plate. */
+function growthRing(
+  p: Painter,
+  r: number,
+  a: readonly [number, number],
+  b: readonly [number, number],
+): void {
+  const mx = (a[0] + b[0]) / 2;
+  const my = (a[1] + b[1]) / 2;
+  p.moveTo(a[0] * 0.42 * r, a[1] * 0.42 * r);
+  p.lineTo(a[0] * 0.66 * r, a[1] * 0.66 * r);
+  p.lineTo(mx * 0.76 * r, my * 0.76 * r);
+  p.lineTo(b[0] * 0.66 * r, b[1] * 0.66 * r);
+  p.lineTo(b[0] * 0.42 * r, b[1] * 0.42 * r);
+  p.closePath();
+}
+
+/**
+ * The dome: hex scutes over the parts, a lighter centre scute, seams out to its rim, a growth ring
+ * in each outer scute and a soft light across it.
+ */
 function drawCarapace(p: Painter, r: number, base: string, accent: string): void {
   p.fillStyle = base;
+  p.beginPath();
+  p.arc(0, 0, CARAPACE * r, 0, Math.PI * 2);
+  p.fill();
+  {
+    p.save();
+    p.globalAlpha *= theme.tortoiseShineAlpha;
+    p.fillStyle = theme.tortoiseShine;
+    p.beginPath();
+    p.arc(-0.14 * r, -0.18 * r, 0.4 * r, 0, Math.PI * 2);
+    p.fill();
+    p.restore();
+  }
   p.strokeStyle = accent;
   p.lineWidth = theme.tortoiseSeam * r;
   p.beginPath();
   p.arc(0, 0, CARAPACE * r, 0, Math.PI * 2);
-  p.fill();
   p.stroke();
   p.beginPath();
   for (const [x, y] of HEX) p.lineTo(x * PLATE * r, y * PLATE * r);
   p.closePath();
   p.fillStyle = theme.tortoiseScute;
   p.fill();
-  // Spokes from the plate's corners to the carapace's rim: six plates round the centre one.
+  // Spokes from the plate's corners to the dome's rim: six scutes round the centre one.
   for (const [x, y] of HEX) {
     p.moveTo(x * PLATE * r, y * PLATE * r);
     p.lineTo(x * CARAPACE * r, y * CARAPACE * r);
   }
   p.stroke();
+  p.lineWidth = theme.tortoiseSeam * 0.45 * r;
+  p.beginPath();
+  HEX.forEach((corner, k) => {
+    growthRing(p, r, corner, HEX[(k + 1) % 6] ?? corner);
+  });
+  p.stroke();
+}
+
+/** Its face, once the head is out past the dome: two eyes (with a glint), two nostrils. */
+function drawFace(p: Painter, r: number, accent: string, peek: number): void {
+  const { centre } = partAt(HEAD, peek);
+  const eye = centre + 0.07;
+  if (eye - 0.06 <= CARAPACE) return;
+  const size = 0.065;
+  p.fillStyle = accent;
+  p.beginPath();
+  for (const side of [-1, 1]) {
+    p.moveTo((eye + size) * r, side * 0.13 * r);
+    p.arc(eye * r, side * 0.13 * r, size * r, 0, Math.PI * 2);
+  }
+  p.fill();
+  p.fillStyle = theme.tortoiseEyeShine;
+  p.beginPath();
+  for (const side of [-1, 1]) {
+    p.moveTo((eye + 0.035) * r, side * 0.115 * r);
+    p.arc((eye + 0.015) * r, side * 0.115 * r, 0.02 * r, 0, Math.PI * 2);
+  }
+  p.fill();
+  p.fillStyle = accent;
+  p.beginPath();
+  for (const side of [-1, 1]) {
+    p.moveTo((centre + 0.23) * r, side * 0.045 * r);
+    p.arc((centre + 0.21) * r, side * 0.045 * r, 0.02 * r, 0, Math.PI * 2);
+  }
+  p.fill();
 }
 
 /**
- * A tortoise from above (ADR 0091): the carapace of plates over a rim of shell, with its head and
- * four feet in its skin peeking out from under it, the head along its heading. While it moves they
- * are out; when its shell cuts a hit they duck in for a moment (as the glance ring flashes round
- * it), and they stay in while it is held. Drawn alike at every size, in fractions of r.
+ * The duck's flash as the shell cuts a hit: the dome washes with its own pale olive tint and a
+ * bright rim lights round its edge, both fading over --motion-quick. Under reduced motion the rim
+ * stays, steady, through the duck, with no wash.
+ */
+function drawDuckFlash(p: Painter, r: number, flash: number, still: boolean): void {
+  if (flash <= 0) return;
+  p.save();
+  if (!still) {
+    p.globalAlpha *= theme.tortoiseTintAlpha * flash;
+    p.fillStyle = theme.tortoiseTint;
+    p.beginPath();
+    p.arc(0, 0, CARAPACE * r, 0, Math.PI * 2);
+    p.fill();
+    p.globalAlpha /= theme.tortoiseTintAlpha;
+  }
+  p.strokeStyle = theme.tortoiseRim;
+  p.lineWidth = theme.tortoiseRimWidth * r;
+  p.beginPath();
+  p.arc(0, 0, (1 - theme.tortoiseRimWidth / 2) * r, 0, Math.PI * 2);
+  p.stroke();
+  p.restore();
+}
+
+/**
+ * A tortoise from above (ADR 0091): a domed shell of hex scutes over a darker rim of marginal
+ * plates, its head (eyes, nostrils) and four clawed feet in its skin peeking out from under it, the
+ * head along its heading. While it moves they are out; when its shell cuts a hit it ducks
+ * (tortoise-duck.ts): they snap in, the shell flashes its tint and rim, and they pop back out; a
+ * stream of hits holds it in. They stay in while it is held. One drawing at every size, in fractions
+ * of r (ADR 0091).
  */
 export const tortoiseDesign: BallDesign = {
   facing: 'velocity',
   outline,
   draw(p, view) {
     const { radius: r, accent, base } = view;
-    const peek = peekOf(view.ball, view.glance ?? 0);
-    // Seams across the rim, under the parts.
-    p.strokeStyle = accent;
-    p.lineWidth = theme.tortoiseSeam * 0.8 * r;
-    p.beginPath();
-    for (const [x, y] of RIM_SEAMS) {
-      p.moveTo(x * CARAPACE * r, y * CARAPACE * r);
-      p.lineTo(x * r, y * r);
-    }
-    p.stroke();
+    const still = view.still === true;
+    const peek = peekOf(view.ball, view.duck, still);
+    drawMarginals(p, r, accent);
     drawParts(p, r, accent, peek);
     drawCarapace(p, r, base, accent);
-    // Its eyes, once the head is out far enough to show them past the carapace.
-    const { centre } = partAt(HEAD, peek);
-    const eye = centre + 0.1;
-    if (eye - 0.05 > CARAPACE) {
-      p.fillStyle = accent;
-      p.beginPath();
-      for (const side of [-1, 1]) {
-        p.moveTo((eye + 0.055) * r, side * 0.11 * r);
-        p.arc(eye * r, side * 0.11 * r, 0.055 * r, 0, Math.PI * 2);
-      }
-      p.fill();
-    }
+    drawFace(p, r, accent, peek);
+    const moving = view.ball.velocity.x !== 0 || view.ball.velocity.y !== 0;
+    if (moving) drawDuckFlash(p, r, duckPose(view.duck, still).flash, still);
   },
 };

@@ -197,6 +197,7 @@ export function createArena(
       winner: effects.winner(now),
       intro: (index) => introLook(index, now, reduced),
       glance: (ballId) => effects.glance(ballId, now),
+      duck: (ballId) => effects.duck(ballId, now),
       rewinds: rewinds.trails(now),
       splits: moments.splits(now),
       snaps: moments.snaps(now),

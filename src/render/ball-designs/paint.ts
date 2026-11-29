@@ -12,6 +12,8 @@ export interface ViewLook {
   readonly heal: number;
   /** A hit just glanced off its defence: 1 down to 0. */
   readonly glance?: number;
+  /** How far through the Tortoise's duck, 0 to 1 (undefined: none). */
+  readonly duck?: number | undefined;
   readonly cssPixelsPerUnit: number;
   readonly detail?: 'full' | 'simple';
   /** How a floating ball drifts (drift.ts). */
@@ -51,6 +53,7 @@ export function designView(
     ...(look.drift === undefined ? {} : { drift: look.drift }),
     ...(look.still === true ? { still: true } : {}),
     ...(look.glance === undefined || ball.health <= 0 ? {} : { glance: look.glance }),
+    ...(look.duck === undefined || ball.health <= 0 ? {} : { duck: look.duck }),
   };
 }
 
