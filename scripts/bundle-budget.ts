@@ -6,14 +6,17 @@
 // raising the budget, in the pull request that needs it, saying why) is a decision, not a drift.
 // The first script (what index.html loads, before any chunk) has a budget of its own since online
 // play became a chunk (online-lazy.ts, 2026-11-28): about 168 kB before, 132.4 kB after in the online
-// build, so online code that creeps back into it fails the build.
+// build, so online code that creeps back into it fails the build. Raised (2026-11-29, ruleset 25,
+// ADR 0096) from 180 and 140 kB: Ra, Poseidon and the Hydra (their looks, court effects, sounds and
+// 99 matchup reasons) took the online build to 186.2 kB, its first script to 143.7 kB (production's
+// 137.2 of 140); every ball is drawn on the home screen's fight, so their looks can't be a chunk.
 import { gzipSync } from 'node:zlib';
 
 /**
  * Gzipped bytes allowed for all of a build's scripts, for its first script alone, and for all of
  * its stylesheets.
  */
-export const BUDGET = { scripts: 180 * 1024, firstScript: 140 * 1024, styles: 28 * 1024 } as const;
+export const BUDGET = { scripts: 192 * 1024, firstScript: 150 * 1024, styles: 28 * 1024 } as const;
 
 export interface BundledFile {
   readonly name: string;
