@@ -7,6 +7,7 @@ import { expect } from 'vitest';
 import { attemptWatchMs, LEAD_MS, roundWatchMs, TOSS_LEAD_MS } from '../api/live.ts';
 import { MATCH_TIME_LIMIT_TICKS } from '../sim/constants.ts';
 import { MAX_ATTEMPTS } from '../sim/series.ts';
+import { draftTogether } from './draft-online-support.ts';
 import { asOnlineFlowDevice } from './online-device-support.ts';
 import { allowLocalRealtime, blockRealtime, watchPage } from './realtime-support.ts';
 
@@ -169,17 +170,13 @@ export async function buildLineup(
 }
 
 /**
- * Both phones pick their lineups together (ADR 0080): each on the shared lineup screen, its own
- * balls first, locked in; then both go into the match. Returns the series id.
+ * Both phones draft their lineups (ADR 0095 phase 2, after ADR 0080's lineups picked together):
+ * each on the shared draft, its own balls first while in the pool; then both go into the match.
+ * Returns the series id.
  */
-export async function pickTogether(
+export const pickTogether = (
   sides: readonly { readonly page: Page; readonly balls?: readonly string[] }[],
-): Promise<string> {
-  for (const { page } of sides) await page.waitForURL(/[?&]start=/, { timeout: 20_000 });
-  for (const { page, balls } of sides) await buildLineup(page, 'Lock in', balls);
-  for (const { page } of sides) await page.waitForURL(/[?&]online=/, { timeout: 20_000 });
-  return new URL(sides[0]?.page.url() ?? '').searchParams.get('online') ?? '';
-}
+): Promise<string> => draftTogether(sides);
 
 /**
  * "Who do you want to play?"'s one button (ADR 0089 addendum of 2026-11-27: a friend's Challenge

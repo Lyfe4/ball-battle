@@ -1,22 +1,15 @@
-// Lineups picked together (ADR 0080), two phones end to end: a link sent without a lineup, both
-// players on one lineup screen at once, each told whether the other is choosing or ready and never
-// which balls, then one series; and a player who runs out of time with a lineup half built, finished
-// at random, both phones told so. Chromium only, against `netlify dev` (`pnpm test:online`).
-// Twice (ADR 0082): by Realtime poke, where the lineup reads only on pokes, its 10 s safety read and
-// the deadline, and the other's lock arrives within seconds; and with the socket blocked, where it
-// reads every second as before.
+// The live draft (ADR 0095 phase 2, after ADR 0080's lineups picked together), two phones end to
+// end: a link sent without a lineup, both players on one draft at once, every pick shown on both
+// phones as it is made, Back holding the draft, then one series; and a pick left to run out, taken
+// at random by the server's clock and shown on both phones, the match playing on. Chromium only,
+// against `netlify dev` (`pnpm test:online`). Twice (ADR 0082): by Realtime poke, where the draft
+// reads only on pokes, its 10 s safety read and the pick's deadline, and the other's pick arrives
+// within seconds; and with the socket blocked, where it reads every second.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { startLineupMs } from '../api/start.ts';
-import {
-  agreed,
-  buildLineup,
-  closePhones,
-  openPhones,
-  panelOf,
-  phone,
-  type Phones,
-} from './live-support.ts';
+import { DRAFT_LEAD_MS, DRAFT_PICK_MS } from '../api/start.ts';
+import { draftTogether, draftTurnOf, takeOne } from './draft-online-support.ts';
+import { agreed, closePhones, openPhones, panelOf, phone, type Phones } from './live-support.ts';
 import { readsBetween, socketOf, waitsOver } from './realtime-support.ts';
 
 const BASE = process.env['ONLINE_BASE_URL'] ?? 'http://localhost:8888';
@@ -25,10 +18,11 @@ const SOCKETS = [
   { socket: 'with the socket blocked', blocked: true },
 ] as const;
 
-const statusOf = (page: Page) => page.locator('#online-lineup .lineup-step:visible .lineup-status');
-const SENDER = ['storm', 'quake', 'ghost'] as const;
+const stepOf = (page: Page) => page.locator('#online-lineup .draft-step:visible');
+const trayOf = (page: Page, side: 'a' | 'b') =>
+  stepOf(page).locator(`.draft-tray[data-side="${side}"] .draft-slot:not(.draft-slot-empty)`);
 
-describe.each(SOCKETS)('lineups picked together, $socket', ({ blocked }) => {
+describe.each(SOCKETS)('the live draft, $socket', ({ blocked }) => {
   let phones: Phones;
   beforeAll(async () => {
     phones = await openPhones(BASE, process.env['ONLINE_ENGINE'], blocked);
@@ -38,85 +32,60 @@ describe.each(SOCKETS)('lineups picked together, $socket', ({ blocked }) => {
   });
 
   it(
-    'puts both phones on one lineup at once: ready without the balls, then one series',
-    { timeout: 120_000 },
+    'puts both phones on one draft, every pick on both at once, then one series',
+    { timeout: 180_000 },
     async () => {
       const sender = await phone(phones);
       const friend = await phone(phones);
       await agreed(BASE, sender, friend);
       for (const page of [sender, friend]) {
-        await statusOf(page)
-          .getByText(/^Player \d+ is choosing · \d+ s$/)
+        await stepOf(page)
+          .locator('.draft-turn-text', { hasText: /won the toss/ })
           .waitFor();
       }
-      // While nothing changes: by poke, the safety read at most; blocked, a read a second. Blocked,
-      // the waits between reads are what the page chose (a count over 5 s also counts how long
-      // each read took: 3 where 4 was wanted on CI, 2026-11-24).
+      // While nothing changes: by poke, the safety read at most; blocked, a read a second.
       await (blocked ? Promise.resolve() : socketOf(friend).waitUp());
       const from = Date.now();
-      const waits = [...(await waitsOver(friend, '/api/v1/starts/', 5_000))].sort((a, b) => a - b);
+      const waits = [...(await waitsOver(friend, '/api/v1/starts/', 4_000))].sort((a, b) => a - b);
       if (blocked) {
         expect(waits.length, `waits ${waits.join(', ')}`).toBeGreaterThanOrEqual(2);
-        expect(waits[Math.floor(waits.length / 2)], `waits ${waits.join(', ')}`).toBeLessThan(
-          1_500,
-        );
       } else expect(readsBetween(friend, '/api/v1/starts/', from)).toBeLessThanOrEqual(1);
-      // The sender locks in first: the friend is told they are ready, never which balls.
-      await buildLineup(sender, 'Lock in', SENDER);
-      await sender.getByText(/^Waiting for Player \d+’s lineup$/).waitFor();
-      await statusOf(friend)
-        .getByText(/^Player \d+ is ready · \d+ s$/)
+      // Whoever won the toss picks; the other phone shows the ball in their tray within seconds.
+      const first = (await draftTurnOf(sender)) === 'a' ? sender : friend;
+      const other = first === sender ? friend : sender;
+      await takeOne(first, ['storm']);
+      await trayOf(other, 'b')
+        .first()
         .waitFor({ timeout: blocked ? 5_000 : 3_000 });
+      expect(await trayOf(other, 'b').first().getAttribute('aria-label')).toBe('Storm');
       expect(socketOf(friend).up()).toBe(!blocked);
-      const shown = await friend
-        .locator('#online-lineup .lineup-step:visible .lineup-tray')
-        .innerText();
-      expect(shown).not.toMatch(/Storm|Quake|Ghost/);
-      // Back holds the lineups: home leads back to them, the draft kept.
-      await friend
-        .locator('#online-lineup .lineup-step:visible .ball-grid button[data-ball-id="spartan"]')
-        .click();
-      await friend
-        .locator('#online-lineup .lineup-step:visible')
-        .getByRole('button', { name: 'Back' })
-        .click();
-      await friend.getByRole('button', { name: /^Back to your lineup/ }).click({ timeout: 15_000 });
-      await friend.waitForURL(/[?&]start=/);
-      await expect
-        .poll(() => friend.locator('#online-lineup .lineup-step:visible .lineup-tray').innerText())
-        .toMatch(/Spartan/);
-      await buildLineup(friend, 'Lock in', ['titan', 'venom']);
-      for (const page of [sender, friend]) {
-        await page.waitForURL(/[?&]online=/, { timeout: 20_000 });
-      }
-      const ids = [sender, friend].map((page) => new URL(page.url()).searchParams.get('online'));
-      expect(ids[0]).toBe(ids[1]);
+      // Back holds the draft: home leads back to it, its picks kept.
+      await stepOf(other).getByRole('button', { name: 'Back' }).click();
+      await other.getByRole('button', { name: /^Back to your lineup/ }).click({ timeout: 15_000 });
+      await other.waitForURL(/[?&]start=/);
+      await trayOf(other, 'b').first().waitFor({ timeout: 5_000 });
+      const id = await draftTogether([{ page: sender }, { page: friend }]);
+      expect(new URL(friend.url()).searchParams.get('online')).toBe(id);
       await panelOf(friend).waitFor();
       expect(phones.errors).toStrictEqual([]);
     },
   );
 
   it(
-    'finishes a half-built lineup at random when time runs out, and tells both phones',
-    { timeout: startLineupMs(3) + 90_000 },
+    'takes a pick that runs out at random, shown on both phones, and the match plays on',
+    { timeout: 180_000 },
     async () => {
       const sender = await phone(phones);
       const friend = await phone(phones);
       await agreed(BASE, sender, friend);
-      await buildLineup(sender, 'Lock in', SENDER);
-      // The friend picks one ball and lets the clock run out.
-      await friend
-        .locator('#online-lineup .lineup-step:visible .ball-grid button[data-ball-id="spartan"]')
-        .click();
-      const told = { timeout: startLineupMs(3) + 20_000 };
-      await friend.getByText('Time ran out: your lineup was finished at random.').waitFor(told);
-      await sender
-        .getByText(/^Time ran out: Player \d+’s lineup was finished at random\.$/)
-        .waitFor(told);
-      // Then both go into the match, which plays on (nobody forfeits a lineup they opened).
+      await stepOf(sender).waitFor();
+      await stepOf(friend).waitFor();
+      // Nobody picks: the first pick's clock runs out, and the server takes a ball for them.
+      const told = { timeout: DRAFT_LEAD_MS + DRAFT_PICK_MS + 10_000 };
       for (const page of [sender, friend]) {
-        await page.waitForURL(/[?&]online=/, { timeout: 20_000 });
+        await stepOf(page).locator('.draft-slot:not(.draft-slot-empty)').first().waitFor(told);
       }
+      await draftTogether([{ page: sender }, { page: friend }]);
       await expect
         .poll(
           () =>

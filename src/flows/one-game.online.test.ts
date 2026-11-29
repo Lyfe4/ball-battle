@@ -55,7 +55,9 @@ const SAMPLE_PLAY = `
 const offered = (page: Page) => page.evaluate('window.playOffered');
 const backToLineup = (page: Page) =>
   page.getByRole('button', { name: /^Back to your lineup/ }).waitFor();
-const lineupShown = (page: Page) => page.locator('#online-lineup .lineup-step:visible').waitFor();
+/** A live start's draft (ADR 0095 phase 2), or a lineup by turns. */
+const lineupShown = (page: Page) =>
+  page.locator('#online-lineup :is(.lineup-step, .draft-step):visible').first().waitFor();
 
 /** A send straight to the API from `page`, as any page (stale or forged) could: its status and code. */
 const sendFrom = (page: Page, body: Record<string, unknown>) =>

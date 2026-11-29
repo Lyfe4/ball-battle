@@ -8,7 +8,6 @@
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  buildLineup,
   closePhones,
   openPhones,
   panelOf,
@@ -16,6 +15,7 @@ import {
   startLiveMatch,
   type Phones,
 } from './live-support.ts';
+import { draftTogether } from './draft-online-support.ts';
 
 const BASE = process.env['ONLINE_BASE_URL'] ?? 'http://localhost:8888';
 let phones: Phones;
@@ -62,8 +62,8 @@ describe('a rematch asked, then the asker goes home', () => {
       const asked = cardOf(friend);
       await asked.getByRole('button', { name: 'Accept' }).click({ timeout: 10_000 });
       await friend.waitForURL(/[?&]start=/, { timeout: 15_000 });
-      await buildLineup(friend, 'Lock in');
-      await friend.getByText(/^Waiting for .+’s lineup$/).waitFor({ timeout: 10_000 });
+      // The rematch's draft (ADR 0095 phase 2) is open on the friend's phone.
+      await friend.locator('#online-lineup .draft-step:visible').waitFor({ timeout: 10_000 });
 
       // The asker, home all along: the card says the friend accepted, with the seconds to choose.
       const told = cardOf(asker);
@@ -75,7 +75,7 @@ describe('a rematch asked, then the asker goes home', () => {
       await asker.getByRole('button', { name: /^Back to your rematch/ }).waitFor();
       await told.getByRole('button', { name: 'Choose lineup' }).click();
       await asker.waitForURL(/[?&]start=/, { timeout: 15_000 });
-      await buildLineup(asker, 'Lock in');
+      await draftTogether([{ page: asker }, { page: friend }]);
 
       for (const page of [asker, friend]) {
         await page.waitForURL(
