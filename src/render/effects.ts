@@ -11,6 +11,7 @@ import {
 } from './motion.ts';
 import { burst, burstSeed, particleAt, type Dot, type Particle } from './particles.ts';
 import { theme } from './theme.ts';
+import { duckProgress, duckStartOnHit } from './tortoise-duck.ts';
 
 /** How long a damage flash lasts, in effect-time milliseconds. */
 export const FLASH_MS = 200;
@@ -81,6 +82,8 @@ export interface Effects {
   healAmount(ballId: string): number;
   /** A hit just glanced off the ball's defence (ADR 0045): 1 down to 0 over theme.glanceMs. */
   glance(ballId: string, nowMs: number): number;
+  /** How far through the Tortoise's duck the ball is (tortoise-duck.ts): 0 to 1, or undefined. */
+  duck(ballId: string, nowMs: number): number | undefined;
   sparks(nowMs: number): readonly Spark[];
   strikes(nowMs: number): readonly Strike[];
   squash(ballId: string, nowMs: number): Squash | undefined;
@@ -127,6 +130,7 @@ export function createEffects(): Effects {
   const healStarts = new Map<string, number>();
   const healAmounts = new Map<string, number>();
   const glanceStarts = new Map<string, number>();
+  const duckStarts = new Map<string, number>();
   const squashes = new Map<string, { normal: Vec2; amount: number; startMs: number }>();
   const ghosts = new Map<string, GhostEntry>();
   let sparkStarts: { readonly point: Vec2; readonly start: number }[] = [];
@@ -183,7 +187,10 @@ export function createEffects(): Effects {
           healStarts.set(event.ballId, nowMs);
           healAmounts.set(event.ballId, before + event.amount);
         }
-        if (event.type === 'hitReduced') glanceStarts.set(event.ballId, nowMs);
+        if (event.type === 'hitReduced') {
+          glanceStarts.set(event.ballId, nowMs);
+          duckStarts.set(event.ballId, duckStartOnHit(duckStarts.get(event.ballId), nowMs));
+        }
         if (event.type === 'projectileHit' || event.type === 'minionHit') {
           sparkStarts.push({ point: event.point, start: nowMs });
         }
@@ -228,6 +235,7 @@ export function createEffects(): Effects {
     heal,
     healAmount: (ballId) => healAmounts.get(ballId) ?? 0,
     glance,
+    duck: (ballId, nowMs) => duckProgress(duckStarts.get(ballId), nowMs),
     sparks(nowMs) {
       // Drop finished sparks so the list never grows over a long match.
       sparkStarts = sparkStarts.filter(({ start }) => fade(start, nowMs, SPARK_MS) > 0);
@@ -307,6 +315,7 @@ export function createEffects(): Effects {
       healStarts.clear();
       healAmounts.clear();
       glanceStarts.clear();
+      duckStarts.clear();
       squashes.clear();
       ghosts.clear();
       sparkStarts = [];

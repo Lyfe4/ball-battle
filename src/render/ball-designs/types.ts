@@ -47,6 +47,8 @@ export interface DesignView {
   readonly heal: number;
   /** A hit just glanced off its defence (the glance ring, glance-ring.ts): 1 down to 0; 0 when absent. */
   readonly glance?: number;
+  /** How far through the Tortoise's duck into its shell (tortoise-duck.ts): 0 to 1; absent when none. */
+  readonly duck?: number;
   /**
    * True when the ball is small on screen (see useSimpleDesign): drop fine detail and thicken the
    * main shape so it still reads at phone size.

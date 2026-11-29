@@ -23,11 +23,12 @@ export const BATCH_NINE: readonly (readonly [string, readonly Tile[]])[] = [
     ],
   ],
   [
-    'Tortoise: a shell of plates (a lighter centre plate, seams out to the rim) with its head and four feet peeking out while it moves; when its shell cuts a hit they duck in as the glance ring flashes, and they stay in while it is held',
+    'Tortoise: a domed shell of hex scutes (growth rings, a soft light, a darker rim of marginal plates) with its head (eyes, nostrils) and four clawed feet peeking out while it moves; when its shell cuts a hit it ducks: the shell flashes its own olive tint and a bright rim as the glance ring breaks, the parts snap in, hold, and pop back out; they stay in while it is held',
     [
       { label: 'moving', id: 'tortoise' },
-      { label: 'ducking', id: 'tortoise', glance: 0.5 },
-      { label: 'just hit', id: 'tortoise', glance: 1 },
+      { label: 'just hit', id: 'tortoise', glance: 1, duck: 0.04 },
+      { label: 'ducked', id: 'tortoise', glance: 0.5, duck: 0.4 },
+      { label: 'popping out', id: 'tortoise', duck: 0.75 },
       { label: 'held', id: 'tortoise', statuses: ['held'] },
       { label: 'hit flash', id: 'tortoise', flash: 0.6 },
       { label: 'mirror B', id: 'tortoise', repeat: true },

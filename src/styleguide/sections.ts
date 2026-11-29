@@ -31,8 +31,10 @@ export interface Tile {
   /** The heal's size as a share of max health (ADR 0028); 0.15 or more is a full-size pulse. */
   readonly healShare?: number;
   readonly flash?: number;
-  /** A hit just glanced off its defence (the glance ring; the Tortoise ducks), 1 down to 0. */
+  /** A hit just glanced off its defence (the glance ring), 1 down to 0. */
   readonly glance?: number;
+  /** How far through the Tortoise's duck into its shell (tortoise-duck.ts), 0 to 1. */
+  readonly duck?: number;
   /** Statuses (ADR 0009, 0012), drawn with their rings, as in a match. */
   readonly statuses?: readonly StatusKind[];
   /** One of its own minions in play, off the tile (a Necromancer whose skull is out). */
