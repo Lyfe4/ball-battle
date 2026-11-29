@@ -136,19 +136,32 @@ You should see: the provider on in Supabase. Undo: Google off in Supabase, remov
 Netlify > `battle-ball` > Project configuration > Environment variables. For each, "Different value
 for each deploy context", Production only:
 
-| Key                    | Production value                                                                | Scope (Pro)       |
-| ---------------------- | ------------------------------------------------------------------------------- | ----------------- |
-| `GOOGLE_CLIENT_ID`     | `<GOOGLE_CLIENT_ID>`                                                            | Functions         |
-| `GOOGLE_CLIENT_SECRET` | `<GOOGLE_CLIENT_SECRET>`                                                        | Functions, secret |
-| `SUPABASE_BROWSER_KEY` | `<BROWSER_POKE_KEY>` (already set: check it is production's `browser_poke` key) | Functions         |
-| `BALLBATTLE_POKE`      | `1`                                                                             | Builds, Functions |
-| `BALLBATTLE_TURNS`     | `1`                                                                             | Builds, Functions |
+| Key                    | Production value                                              | Scope (Pro)       |
+| ---------------------- | ------------------------------------------------------------- | ----------------- |
+| `GOOGLE_CLIENT_ID`     | `<GOOGLE_CLIENT_ID>`                                          | Functions         |
+| `GOOGLE_CLIENT_SECRET` | `<GOOGLE_CLIENT_SECRET>`                                      | Functions, secret |
+| `SUPABASE_BROWSER_KEY` | `<BROWSER_POKE_KEY>`, production's `browser_poke` key (below) | Functions         |
+| `BALLBATTLE_POKE`      | `1`                                                           | Builds, Functions |
+| `BALLBATTLE_TURNS`     | `1`                                                           | Builds, Functions |
 
 `VITE_POKE` and `VITE_TURNS` are no longer set by hand: production builds them from these two.
 Nothing changes until the next deploy (step 9 makes it).
 
+**`SUPABASE_BROWSER_KEY` must have a Production value before step 9.** With `BALLBATTLE_POKE=1` the
+functions refuse to start without it (`src/server/config.ts`), so every API route answers 500
+(`config: SUPABASE_BROWSER_KEY is not set` in the function log); launch day lost 87 minutes to
+this: it had values only for the branch-deploy and deploy-preview contexts (staging's key). To
+make the key: Supabase > **production** project > Project Settings > API Keys > Publishable keys >
+New publishable key, name `browser_poke` (description "Poke sockets in the browser"), Create; copy
+it. In Netlify, `SUPABASE_BROWSER_KEY` > Edit > Production: paste it. Never staging's key: a key of
+the other project is refused by Realtime before any join (the socket closes, code 1006).
+
 You should see: `netlify env:list --context production` lists each key (it prints values: run it
-alone). Undo: delete each for Production, then a deploy.
+alone), `SUPABASE_BROWSER_KEY` among them with the same `sb_publishable_` value as Supabase >
+production > API Keys > `browser_poke` (Copy). If a key is missing after step 9 has deployed,
+`friend-switch.ts` can't redeploy (it reads the 500 as vs Friend off): set the value, then
+Netlify > `battle-ball` > Deploys > Trigger deploy > Deploy project. Undo: delete each for
+Production, then a deploy.
 
 ## 9. Accounts and friends on (one deploy carries steps 8 and 9)
 
