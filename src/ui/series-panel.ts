@@ -1,4 +1,5 @@
 import { BESIDE_LAYOUT } from '../app/layout-query.ts';
+import { roundCounter } from '../app/pick-tally.ts';
 import {
   awaitingPick,
   bestOfOf,
@@ -12,7 +13,6 @@ import {
 import { matchWorld } from '../sim/series-verify.ts';
 import type { DefinitionLookup, WorldState } from '../sim/types.ts';
 import { cue } from '../sound/sound.ts';
-import { createSticker } from './sticker.ts';
 import { createWaiting } from './waiting.ts';
 import { busyOnClick } from './busy-button.ts';
 import { createEndButtons } from './series/end-buttons.ts';
@@ -42,8 +42,10 @@ import {
   linkPickLine,
   playingLine,
   pickLine,
-  resultWords,
+  UPSET,
 } from './series-text.ts';
+import { createSeriesResult } from './series/series-result.ts';
+import { roundUpset } from './series/upsets.ts';
 
 export interface SeriesActions {
   /** Plays the next match: the next round, or a drawn round again. */
@@ -140,9 +142,7 @@ export function createSeriesPanel(
   const bar = createSeriesBar({ id: track.element.id, onToggle: toggleTrack });
 
   // The result as a sticker (ADR 0055): who won, and the score from the player's side.
-  const result = element('div', 'series-result');
-  const sticker = createSticker();
-  result.append(sticker.element);
+  const result = createSeriesResult();
 
   // Reveal's coin toss before round 1's pick (ADR 0061): offline it flips as the pick opens here
   // (a rematch), once per series; live at the server's time on both phones.
@@ -182,7 +182,7 @@ export function createSeriesPanel(
     bar.element,
     bar.legend,
     status,
-    result,
+    result.element,
     firstSeries.newWays,
     note,
     waiting,
@@ -213,6 +213,8 @@ export function createSeriesPanel(
     return told.world;
   }
 
+  // Profile's "Your picks" (pick-tally.ts): a round seen to its end counts once on this device.
+  const countNew = roundCounter(() => localStorage);
   let phase: SeriesPhase = 'playing';
   /** The phase last drawn, none before the first: a series already over when opened is quiet. */
   let drawnPhase: SeriesPhase | undefined;
@@ -267,8 +269,11 @@ export function createSeriesPanel(
         );
       };
       drawBar();
+      // Rounds seen to their end count once on this device, whichever screen shows them.
+      if (!playing) countNew(state, seats.you);
       // The match just played, a drawn play included (ADR 0038).
       const last = playing ? undefined : lastPlayOf(state);
+      const lastRound = last === undefined ? undefined : state.rounds[last.round];
       story.show(
         last === undefined ? undefined : startOf(last),
         last === undefined ? undefined : `Round ${String(last.round + 1)}`,
@@ -280,6 +285,7 @@ export function createSeriesPanel(
                 ? `your ${nameOf(last[side])}`
                 : `${seats.their} ${nameOf(last[side])}`,
             ),
+        lastRound !== undefined && roundUpset(state.setup, lastRound) ? UPSET : undefined,
       );
       track.update(state, trackOf(state, playing ? current : undefined, seats.you), seats);
 
@@ -289,18 +295,11 @@ export function createSeriesPanel(
       const roundsPlayed = state.rounds.length;
 
       // The result, at the end only.
-      const totals = scoreOf(state);
-      const won = state.winner === seats.you;
-      const words = resultWords(state.winner, seats, totals);
-      setHidden(result, !finished);
-      // Styled by who won from the player's side: `a` is always the player's colour.
-      setAttr(result, 'data-winner', state.winner === undefined ? '' : won ? 'a' : 'b');
-      if (finished) sticker.show(words);
+      result.update(state, seats, finished);
       // Heard as the series ends on this screen; a finished series opened later is quiet.
       if (finished && phaseBefore !== undefined && phaseBefore !== 'finished') {
-        cue(won ? 'seriesWin' : 'seriesLoss');
+        cue(state.winner === seats.you ? 'seriesWin' : 'seriesLoss');
       }
-      setAttr(result, 'aria-label', words.spoken);
 
       // Your pick: the banner names what is answered, the rows are the options.
       const reveal = formatOf(state.setup) === 'reveal';

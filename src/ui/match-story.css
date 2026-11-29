@@ -27,6 +27,16 @@
   font-weight: 700;
 }
 
+/* "Upset!" (upsets.ts): the less favoured ball won this one. */
+.match-story-flag {
+  color: var(--color-accent);
+  font-weight: 800;
+}
+
+.match-story-flag[hidden] {
+  display: none;
+}
+
 .match-story-label {
   color: var(--color-text-muted);
   font-weight: 700;
