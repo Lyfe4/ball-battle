@@ -10,7 +10,7 @@
 // page, not with its element: its loop is offset by the page's clock when it is made, and a ball
 // made at any moment is where every other ball is. Under reduced motion it is still.
 import { element } from './dom.ts';
-import { personDisc } from './online/friend-sheet.ts';
+import { personDisc } from './online/person-disc.ts';
 import type { WaitingContent } from './waiting-content.ts';
 
 export type { WaitingContent } from './waiting-content.ts';

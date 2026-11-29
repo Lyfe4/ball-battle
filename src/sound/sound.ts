@@ -1,17 +1,15 @@
 // The game's sound, installed once by main.ts (like the settings menu). Anything may ask for a sound
-// by name; before install, with sound off, or before the first tap, nothing plays. A fight's ticks
-// are heard through `fightTick`, which reads the arena's events (cues.ts) and lets through only what
-// the gate allows on real time, so 2x speed and streams of small hits stay calm.
+// by name; before install, with sound off, before the first tap, or before the sound's own chunk
+// (kit.ts) has come, nothing plays. A fight's ticks are heard through `fightTick`, which reads the
+// arena's events (cues.ts) and lets through only what the gate allows on real time, so 2x speed and
+// streams of small hits stay calm. This file is in the first script and holds only the choices and
+// which control makes which sound; everything that makes a sound is the chunk, asked for at install.
 import { gainOf, loadSound, saveSound, type SoundSettings } from '../app/sound-settings.ts';
 import type { SimEvent, WorldState } from '../sim/types.ts';
-import { BALL_SOUNDS } from './ball-sounds.ts';
-import { cuesOf, type Cue, type FightCue } from './cues.ts';
-import { createSoundEngine, type SoundEngine } from './engine.ts';
-import { createGate } from './gate.ts';
-import { FIGHT_RULES, MENU_RULES } from './rules.ts';
+import type { Cue } from './cues.ts';
+import type { SoundKit } from './kit.ts';
 import { PRESSABLE } from '../ui/press.ts';
-import type { Play, SoundName, UiCue } from './voices.ts';
-import { VARIETY } from './variety.ts';
+import type { SoundName, UiCue } from './voices.ts';
 
 /**
  * What a control says when pressed, by its `data-sound`: the key moments (Play, Send challenge,
@@ -35,46 +33,46 @@ export function pressSoundOf(target: EventTarget | null): PressSound {
 }
 
 interface Installed {
-  readonly engine: SoundEngine;
   readonly storage: () => Storage;
   settings: SoundSettings;
+  /** The sound itself, once its chunk has come. */
+  kit?: SoundKit;
 }
 
 let installed: Installed | undefined;
-const gate = createGate(FIGHT_RULES);
-const menuGate = createGate(MENU_RULES);
-let turn = 0;
 
-const nextDetune = (): number => {
-  turn = (turn + 1) % VARIETY.length;
-  return VARIETY[turn] ?? 0;
-};
+/** The kit, when sound is on and its chunk has come; else nothing plays. */
+const playing = (): SoundKit | undefined =>
+  installed?.settings.on === true ? installed.kit : undefined;
 
 /**
- * Starts sound for the page, with the remembered choice. Controls sound from now on: a click (a tap,
- * a mouse, or Enter or Space on a focused control) is heard once, before its handler runs. Only a
- * person's click: a page passing a click on, or the home demo, makes none.
+ * Starts sound for the page, with the remembered choice, and asks for the sound's chunk at once.
+ * Controls sound from now on: a click (a tap, a mouse, or Enter or Space on a focused control) is
+ * heard once, before its handler runs. Only a person's click: a page passing a click on, or the
+ * home demo, makes none. Resolves when the chunk has come (a test's wait; the page never waits).
  */
-export function installSound(storage: () => Storage): void {
+export function installSound(storage: () => Storage): Promise<void> {
   const settings = loadSound(storage);
-  installed = { engine: createSoundEngine(gainOf(settings)), storage, settings };
+  const own: Installed = { storage, settings };
+  installed = own;
   document.addEventListener(
     'click',
     (event) => {
       const sound = pressSoundOf(event.target);
       // Key moments too (ADR 0070): a person's click only, through the gate, so a click passed on
       // or a double tap on Play is one sound.
-      if (sound !== undefined && event.isTrusted) menuCue(sound);
+      if (sound !== undefined && event.isTrusted) playing()?.menuCue(sound);
     },
     { capture: true },
   );
-}
-
-/** A control's soft tick, through its own gate: one per tap, quieter in a quick run. */
-function menuCue(name: 'tap' | 'press' | 'back'): void {
-  if (installed?.settings.on !== true) return;
-  const [share = 0] = menuGate.pass([{ kind: name, strength: 1 }], performance.now());
-  if (share > 0) installed.engine.play(name, { gain: share, detune: nextDetune() });
+  return import('./kit.ts').then(
+    ({ createSoundKit }) => {
+      own.kit = createSoundKit(gainOf(own.settings));
+    },
+    () => {
+      // A chunk that never came (offline, a deploy since): the game plays on in silence.
+    },
+  );
 }
 
 export function soundSettings(): SoundSettings | undefined {
@@ -84,14 +82,13 @@ export function soundSettings(): SoundSettings | undefined {
 export function setSoundSettings(next: SoundSettings): void {
   if (installed === undefined) return;
   installed.settings = next;
-  installed.engine.setVolume(gainOf(next));
+  installed.kit?.setVolume(gainOf(next));
   saveSound(installed.storage, next);
 }
 
 /** A sound outside a fight (the countdown, the coin, a pick, the series' end). */
 export function cue(name: UiCue): void {
-  if (installed?.settings.on !== true) return;
-  installed.engine.play(name, { gain: 1, detune: 0 });
+  playing()?.cue(name);
 }
 
 /**
@@ -99,43 +96,12 @@ export function cue(name: UiCue): void {
  * for fight sounds, so a burst there sounds as a burst in a fight would.
  */
 export function boardPlay(name: SoundName, strength = 1): void {
-  if (installed?.settings.on !== true) return;
-  if (!(name in FIGHT_RULES)) {
-    installed.engine.play(name, { gain: 1, detune: 0 });
-    return;
-  }
-  const kind = name as FightCue;
-  const [share = 0] = gate.pass([{ kind, strength }], performance.now());
-  if (share > 0) {
-    installed.engine.play(kind, { gain: share * (0.45 + 0.55 * strength), detune: nextDetune() });
-  }
-}
-
-/** Fight sounds chosen during a frame, made after it (`flush`). */
-interface Pending {
-  readonly name: FightCue;
-  readonly play: Play;
-  readonly pan: number;
-}
-let pending: Pending[] = [];
-let flushing = false;
-
-/**
- * Makes the frame's sounds once the frame is done: a timer runs after the browser has drawn, so
- * building audio nodes never lengthens a frame (iPhone Low Power Mode gives each 33 ms, ADR 0063).
- * Each sound is scheduled a few ms ahead on the audio clock anyway (engine.ts), so the wait is
- * not heard.
- */
-function flush(): void {
-  flushing = false;
-  const due = pending;
-  pending = [];
-  for (const one of due) installed?.engine.play(one.name, one.play, one.pan);
+  playing()?.boardPlay(name, strength);
 }
 
 /**
  * One tick of a fight on screen, at real time `nowMs`: which sounds it makes, through the gate.
- * Pure reading and a little arithmetic here; the sounds themselves are made after the frame.
+ * Pure reading and a little arithmetic; the sounds themselves are made after the frame.
  */
 export function fightTick(
   events: readonly SimEvent[],
@@ -143,42 +109,17 @@ export function fightTick(
   world: WorldState,
   nowMs: number,
 ): void {
-  if (installed?.settings.on !== true || !installed.engine.ready()) return;
-  const cues = cuesOf(events, previous, world);
-  if (cues.length === 0) return;
-  const gains = gate.pass(cues, nowMs);
-  cues.forEach((one, index) => {
-    const share = gains[index] ?? 0;
-    if (share <= 0) return;
-    // Light hits are still heard: strength sets the level from 45% up.
-    const gain = share * (0.45 + 0.55 * one.strength);
-    pending.push({ name: one.kind, play: { gain, detune: nextDetune() }, pan: one.pan });
-  });
-  if (pending.length > 0 && !flushing) {
-    flushing = true;
-    setTimeout(flush, 0);
-  }
+  playing()?.fightTick(events, previous, world, nowMs);
 }
 
 /** The sound board: one tick's cues of a fight played as sound alone, through the fight's gate. */
 export function boardCues(cues: readonly Cue[]): void {
-  if (installed?.settings.on !== true) return;
-  const gains = gate.pass(cues, performance.now());
-  cues.forEach((one, index) => {
-    const share = gains[index] ?? 0;
-    if (share > 0) {
-      const play = { gain: share * (0.45 + 0.55 * one.strength), detune: nextDetune() };
-      installed?.engine.play(one.kind, play, one.pan);
-    }
-  });
+  playing()?.boardCues(cues);
 }
 
-/** Time between a ball's sounds when the manual plays them. */
-const HEAR_GAP_MS = 550;
-
-/** Whether a sound played now would be heard: installed, on, and audio running (after a tap). */
+/** Whether a sound played now would be heard: installed, on, its chunk come, audio running. */
 export function soundReady(): boolean {
-  return installed?.settings.on === true && installed.engine.ready();
+  return playing()?.ready() === true;
 }
 
 /** Whether sound is on: the manual offers "Hear it" only then. */
@@ -191,16 +132,10 @@ export function soundOn(): boolean {
  * ability sounds like in a fight, at full strength.
  */
 export function hearBall(id: string): void {
-  if (installed?.settings.on !== true) return;
-  (BALL_SOUNDS[id] ?? []).forEach((name, index) => {
-    setTimeout(() => {
-      installed?.engine.play(name, { gain: 0.9, detune: 0 });
-    }, index * HEAR_GAP_MS);
-  });
+  playing()?.hearBall(id);
 }
 
 /** A new match on screen: the gate starts over. */
 export function fightReset(): void {
-  gate.reset();
-  pending = [];
+  installed?.kit?.fightReset();
 }

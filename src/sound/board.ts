@@ -18,7 +18,7 @@ import { cuesOf } from './cues.ts';
 import { boardCues, boardPlay, hearBall, installSound } from './sound.ts';
 import type { SoundName } from './voices.ts';
 
-installSound(browserStorage);
+void installSound(browserStorage);
 const board = document.getElementById('board');
 if (board === null) throw new Error('No board');
 board.className = 'board';

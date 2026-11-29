@@ -42,7 +42,7 @@ import { createFrameTip } from './ui/frame-tip.ts';
 
 // Sound waits for the first tap (sound.ts); a finger's tap shows on what it presses, and never as
 // a focus ring (press.ts).
-installSound(storage);
+void installSound(storage);
 installPressFeedback();
 const stage = getElement('stage', HTMLElement);
 // What each symbol means, on hover with a mouse or on keyboard focus (never on touch).

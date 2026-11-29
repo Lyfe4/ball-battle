@@ -35,7 +35,7 @@ import { shapeIcon } from '../icons.ts';
 import { element, setHidden, setText } from '../dom.ts';
 import { BACK_TO_IT, inGameLine, type InGame } from '../../screens/friends-text.ts';
 import { createSheet } from '../sheet.ts';
-import { personDisc } from './friend-sheet.ts';
+import { personDisc } from './person-disc.ts';
 import { createWhoMode, createWhoNote, whoRow } from './who-parts.ts';
 import { DEFAULT_SKELETON_ROWS, skeletonRows } from './friends-loading.ts';
 

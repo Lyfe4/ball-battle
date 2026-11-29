@@ -6,7 +6,7 @@ import type { FriendEntry } from '../../api/friends.ts';
 import { personStatus, type FriendGroup } from '../../screens/friends-text.ts';
 import { busyOnClick } from '../busy-button.ts';
 import { element } from '../dom.ts';
-import { personDisc } from './friend-sheet.ts';
+import { personDisc } from './person-disc.ts';
 
 export interface PersonRowHost {
   /** A friend whose lobby waits for this player (their status says so). */
