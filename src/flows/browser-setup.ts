@@ -13,6 +13,7 @@
 // frames, so no player meets it. Every file starts on an entry of its own, as a tab opened afresh.
 import { FIRST_SERIES_STORAGE_KEY } from '../app/first-series.ts';
 import { DEFAULT_TEST_SEED, pinSeed } from './fixed-seed.ts';
+import { PICKING_KEY } from './picking-key.ts';
 
 const ours = (key: string | null): key is string => key?.startsWith('ballbattle.') === true;
 const keys = Array.from({ length: window.localStorage.length }, (_, at) =>
@@ -20,5 +21,8 @@ const keys = Array.from({ length: window.localStorage.length }, (_, at) =>
 ).filter(ours);
 for (const key of keys) window.localStorage.removeItem(key);
 window.localStorage.setItem(FIRST_SERIES_STORAGE_KEY, 'done');
+// Play drafts by default (ADR 0095): the flows written before the draft pick their lineups blind,
+// as they always did; the draft's own flows (draft-flow.ts) take this away.
+window.localStorage.setItem(PICKING_KEY, 'blind');
 pinSeed(DEFAULT_TEST_SEED);
 history.pushState(null, '', location.href);
