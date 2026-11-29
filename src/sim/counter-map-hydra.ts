@@ -1,0 +1,222 @@
+// Counter-map entries for the Hydra (ADR 0095): every pair of it with another ball, labelled from
+// the full 500-seed `pnpm balance` run of ruleset 25 by the one rule (ADR 0073).
+// Its pairs with Ra and Poseidon are in counter-map-ra.ts and counter-map-poseidon.ts.
+import type { CounterEntry } from './counter-map.ts';
+
+/**
+ * Every big hit it takes (10 or more) grows a head that bites harder and slows it. Hard hitters
+ * feed it heads; small hits (poison, burns, shockwaves, light shots) grow nothing and win.
+ */
+export const HYDRA_ENTRIES: readonly CounterEntry[] = [
+  {
+    x: 'hydra',
+    y: 'tortoise',
+    intended: 'x',
+    level: 'strong',
+    reason: 'Every 21 bump the Tortoise lands grows the Hydra another head.',
+  },
+  {
+    x: 'hydra',
+    y: 'necromancer',
+    intended: 'x',
+    level: 'strong',
+    reason: 'Each of the Necromancer’s skulls hits for 11 and grows the Hydra a head.',
+  },
+  {
+    x: 'hydra',
+    y: 'battery',
+    intended: 'x',
+    level: 'strong',
+    reason: 'The Battery’s stored strikes are big hits, and each grows the Hydra a head.',
+  },
+  {
+    x: 'hydra',
+    y: 'mirage',
+    intended: 'x',
+    level: 'strong',
+    reason: 'The Mirage hits only by bumping, and every bump grows the Hydra a head.',
+  },
+  {
+    x: 'hydra',
+    y: 'berserker',
+    intended: 'x',
+    level: 'strong',
+    reason: 'Rage makes every Berserker bump a big hit, and every big hit a Hydra head.',
+  },
+  {
+    x: 'hydra',
+    y: 'magnet',
+    intended: 'x',
+    level: 'edge',
+    reason: 'The Magnet pulls the Hydra in for bumps that grow it heads.',
+  },
+  {
+    x: 'hydra',
+    y: 'brawler',
+    intended: 'x',
+    level: 'edge',
+    reason: 'Each of the Brawler’s 26 bumps grows the Hydra a head.',
+  },
+  {
+    x: 'hydra',
+    y: 'ghost',
+    intended: 'x',
+    level: 'edge',
+    reason: 'The Ghost’s spectral hits are big enough to grow the Hydra heads.',
+  },
+  {
+    x: 'hydra',
+    y: 'balloon',
+    intended: 'x',
+    level: 'edge',
+    reason: 'The Balloon’s bumps grow the Hydra heads, and it can’t keep away from the bites.',
+  },
+  {
+    x: 'hydra',
+    y: 'vampire',
+    intended: 'x',
+    level: 'edge',
+    reason: 'Each Vampire bump grows the Hydra a head, and five heads out-bite its healing.',
+  },
+  {
+    x: 'hydra',
+    y: 'chrono',
+    intended: 'x',
+    level: 'edge',
+    reason: 'The Chrono’s bumps grow the Hydra heads, and a rewind doesn’t take one back.',
+  },
+  {
+    x: 'hydra',
+    y: 'speedster',
+    intended: 'x',
+    level: 'edge',
+    reason: 'The Speedster’s stacked bumps are big hits: the Hydra grows heads.',
+  },
+  {
+    x: 'hydra',
+    y: 'titan',
+    intended: 'even',
+    reason: 'The Titan’s hits grow the Hydra heads, and the Titan’s size soaks the bites.',
+  },
+  {
+    x: 'hydra',
+    y: 'archer',
+    intended: 'even',
+    reason: 'The Archer’s 11 arrows grow the Hydra heads, but from afar.',
+  },
+  {
+    x: 'hydra',
+    y: 'slime',
+    intended: 'even',
+    reason: 'The Slime and the Hydra both change as they take hits.',
+  },
+  {
+    x: 'hydra',
+    y: 'hex',
+    intended: 'even',
+    reason: 'The Hex’s curse grows the Hydra a head.',
+  },
+  {
+    x: 'hydra',
+    y: 'frost',
+    intended: 'even',
+    reason: 'The Frost’s bumps grow the Hydra heads, and its slows add to their weight.',
+  },
+  {
+    x: 'hydra',
+    y: 'bloom',
+    intended: 'even',
+    reason: 'The Bloom’s bumps grow the Hydra heads, and it regrows between them.',
+  },
+  {
+    x: 'hydra',
+    y: 'kraken',
+    intended: 'even',
+    reason: 'The Kraken’s crush ticks are small, its bumps grow the Hydra heads.',
+  },
+  {
+    x: 'hydra',
+    y: 'spider',
+    intended: 'even',
+    reason: 'The Spider’s web nips grow the Hydra nothing, its bumps do.',
+  },
+  {
+    x: 'hydra',
+    y: 'spartan',
+    intended: 'even',
+    reason: 'The Spartan’s spears grow the Hydra heads, its shield halves the bites.',
+  },
+  {
+    x: 'hydra',
+    y: 'storm',
+    intended: 'even',
+    reason: 'The Storm’s strikes grow the Hydra heads, but from afar.',
+  },
+  {
+    x: 'hydra',
+    y: 'bomber',
+    intended: 'even',
+    reason: 'The Bomber’s blasts grow heads, and its bombs find the slowing Hydra.',
+  },
+  {
+    x: 'hydra',
+    y: 'jouster',
+    intended: 'even',
+    reason: 'The Jouster’s lance grows the Hydra heads, but lands first.',
+  },
+  {
+    x: 'hydra',
+    y: 'sniper',
+    intended: 'even',
+    reason: 'The Sniper’s shots grow the Hydra heads, but from afar.',
+  },
+  {
+    x: 'hydra',
+    y: 'banshee',
+    intended: 'y',
+    level: 'edge',
+    reason: 'The Banshee’s wail grows the Hydra a head, but hurts more than a bite gives back.',
+  },
+  {
+    x: 'hydra',
+    y: 'quake',
+    intended: 'y',
+    level: 'edge',
+    reason: 'The Quake’s shockwaves of 7 never grow the Hydra a head.',
+  },
+  {
+    x: 'hydra',
+    y: 'thorns',
+    intended: 'y',
+    level: 'edge',
+    reason: 'Thorns’ spikes reflect every Hydra bite, and the bites keep growing.',
+  },
+  {
+    x: 'hydra',
+    y: 'hunter',
+    intended: 'y',
+    level: 'strong',
+    reason: 'Every head slows the Hydra, and the Hunter hits slow prey hardest.',
+  },
+  {
+    x: 'hydra',
+    y: 'boomerang',
+    intended: 'y',
+    level: 'strong',
+    reason: 'The Boomerang’s small hits from afar never grow the Hydra a head.',
+  },
+  {
+    x: 'hydra',
+    y: 'inferno',
+    intended: 'y',
+    level: 'strong',
+    reason: 'The Inferno’s burns are small hits: the Hydra never grows a head.',
+  },
+  {
+    x: 'hydra',
+    y: 'venom',
+    intended: 'y',
+    level: 'strong',
+    reason: 'The Venom’s poison ticks are small hits: the Hydra never grows a head.',
+  },
+];

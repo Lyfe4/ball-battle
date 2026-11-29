@@ -1,0 +1,236 @@
+// Counter-map entries for Ra (ADR 0095): every pair of it with another ball, labelled from
+// the full 500-seed `pnpm balance` run of ruleset 25 by the one rule (ADR 0073).
+import type { CounterEntry } from './counter-map.ts';
+
+/**
+ * It flares after 5.5 s unhurt, burning every ball near it for 38; any hit starts the charge again.
+ * Balls that hit it often, even lightly (shots, burns, webs, shockwaves), keep it from ever
+ * flaring; slow, sturdy or healing balls that bump it seldom let it charge and eat the flare.
+ */
+export const RA_ENTRIES: readonly CounterEntry[] = [
+  {
+    x: 'ra',
+    y: 'bloom',
+    intended: 'x',
+    level: 'strong',
+    reason: 'The Bloom bumps seldom, so Ra charges; a 38 flare is most of the Bloom’s 52.',
+  },
+  {
+    x: 'ra',
+    y: 'vampire',
+    intended: 'x',
+    level: 'strong',
+    reason:
+      'The Vampire heals only by bumping, too seldom to stop Ra charging; a flare out-burns it.',
+  },
+  {
+    x: 'ra',
+    y: 'frost',
+    intended: 'x',
+    level: 'strong',
+    reason: 'The Frost’s long, slow fights give Ra the quiet it needs to charge.',
+  },
+  {
+    x: 'ra',
+    y: 'tortoise',
+    intended: 'x',
+    level: 'strong',
+    reason: 'The slow Tortoise bumps Ra seldom, and its shell takes only 3 off a 38 flare.',
+  },
+  {
+    x: 'ra',
+    y: 'mirage',
+    intended: 'x',
+    level: 'strong',
+    reason: 'The Mirage only bumps, leaving Ra alone to charge; the flare finds it, not its copy.',
+  },
+  {
+    x: 'ra',
+    y: 'brawler',
+    intended: 'x',
+    level: 'edge',
+    reason: 'The Brawler only bumps; between bumps Ra charges, and a flare outweighs a bump.',
+  },
+  {
+    x: 'ra',
+    y: 'berserker',
+    intended: 'x',
+    level: 'edge',
+    reason: 'The Berserker’s rage takes time to build; Ra’s flare lands 38 from out of reach.',
+  },
+  {
+    x: 'ra',
+    y: 'balloon',
+    intended: 'x',
+    level: 'edge',
+    reason: 'The floating Balloon drifts and bumps seldom, letting Ra charge.',
+  },
+  {
+    x: 'ra',
+    y: 'magnet',
+    intended: 'x',
+    level: 'edge',
+    reason: 'The Magnet pulls Ra in, but its plain bumps come seldom enough for a flare.',
+  },
+  {
+    x: 'ra',
+    y: 'ghost',
+    intended: 'x',
+    level: 'edge',
+    reason: 'A phased Ghost can’t hurt Ra, so Ra charges; the flare lands when it is solid.',
+  },
+  {
+    x: 'ra',
+    y: 'slime',
+    intended: 'x',
+    level: 'edge',
+    reason: 'Ra’s flare hits both of the Slime’s halves at once.',
+  },
+  {
+    x: 'ra',
+    y: 'hydra',
+    intended: 'x',
+    level: 'edge',
+    reason: 'Ra charges between the Hydra’s bumps; its flares grow heads, but land first.',
+  },
+  {
+    x: 'ra',
+    y: 'banshee',
+    intended: 'even',
+    reason: 'The Banshee’s wail resets Ra’s charge, but its bump is light.',
+  },
+  {
+    x: 'ra',
+    y: 'thorns',
+    intended: 'even',
+    reason: 'Thorns’ spikes punish Ra’s bumps, but a flare is no bump.',
+  },
+  {
+    x: 'ra',
+    y: 'hex',
+    intended: 'even',
+    reason: 'The Hex’s curse resets Ra’s charge now and then; flares and curses trade evenly.',
+  },
+  {
+    x: 'ra',
+    y: 'spartan',
+    intended: 'even',
+    reason: 'The Spartan’s shield halves Ra’s flare, and its spear comes once a rhythm.',
+  },
+  {
+    x: 'ra',
+    y: 'hunter',
+    intended: 'even',
+    reason: 'The Hunter’s snares reset Ra’s charge, but it comes close and meets the flare.',
+  },
+  {
+    x: 'ra',
+    y: 'speedster',
+    intended: 'even',
+    reason: 'The Speedster resets Ra’s charge often, but runs into the flare as often.',
+  },
+  {
+    x: 'ra',
+    y: 'battery',
+    intended: 'even',
+    reason: 'The Battery stores a third of Ra’s flare and bumps it back: an even trade.',
+  },
+  {
+    x: 'ra',
+    y: 'chrono',
+    intended: 'even',
+    reason: 'The Chrono rewinds Ra’s flare, and Ra charges between its bumps.',
+  },
+  {
+    x: 'ra',
+    y: 'necromancer',
+    intended: 'even',
+    reason: 'The Necromancer’s skulls chip Ra’s charge; a flare clears them and hits it.',
+  },
+  {
+    x: 'ra',
+    y: 'sniper',
+    intended: 'even',
+    reason: 'The Sniper’s shots reset Ra’s charge, but come slowly enough for some flares.',
+  },
+  {
+    x: 'ra',
+    y: 'storm',
+    intended: 'even',
+    reason: 'The Storm’s strikes reset Ra’s charge; Ra’s flares reach it wherever it waits.',
+  },
+  {
+    x: 'ra',
+    y: 'titan',
+    intended: 'even',
+    reason: 'The grown Titan bumps hard but seldom; its bumps and Ra’s flares trade evenly.',
+  },
+  {
+    x: 'ra',
+    y: 'bomber',
+    intended: 'even',
+    reason: 'The Bomber’s blasts reset Ra’s charge; bombs and flares trade evenly.',
+  },
+  {
+    x: 'ra',
+    y: 'venom',
+    intended: 'even',
+    reason: 'The Venom’s poison resets Ra’s charge, but only after a bump lands.',
+  },
+  {
+    x: 'ra',
+    y: 'spider',
+    intended: 'y',
+    level: 'edge',
+    reason: 'The Spider’s webs nip Ra again and again, so its charge keeps starting over.',
+  },
+  {
+    x: 'ra',
+    y: 'kraken',
+    intended: 'y',
+    level: 'edge',
+    reason: 'The Kraken’s grip ticks on Ra and keeps its charge from filling.',
+  },
+  {
+    x: 'ra',
+    y: 'quake',
+    intended: 'y',
+    level: 'edge',
+    reason: 'The Quake’s shockwaves land on Ra over and over, resetting its charge.',
+  },
+  {
+    x: 'ra',
+    y: 'jouster',
+    intended: 'y',
+    level: 'edge',
+    reason: 'The Jouster’s lance ends most fights before Ra’s first flare.',
+  },
+  {
+    x: 'ra',
+    y: 'poseidon',
+    intended: 'y',
+    level: 'edge',
+    reason: 'Every wall Poseidon’s wave throws Ra into resets its charge before it can flare.',
+  },
+  {
+    x: 'ra',
+    y: 'inferno',
+    intended: 'y',
+    level: 'strong',
+    reason: 'The Inferno’s burns tick on Ra and reset its charge, so it never flares.',
+  },
+  {
+    x: 'ra',
+    y: 'boomerang',
+    intended: 'y',
+    level: 'strong',
+    reason: 'The Boomerang hits Ra from out of reach on every throw: Ra never charges.',
+  },
+  {
+    x: 'ra',
+    y: 'archer',
+    intended: 'y',
+    level: 'strong',
+    reason: 'The Archer’s arrows reach Ra every second: its charge never fills.',
+  },
+];

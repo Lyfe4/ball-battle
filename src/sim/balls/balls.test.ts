@@ -22,6 +22,9 @@ import { MAX_STACKS, speedForStacks, speedster } from './speedster.ts';
 import { storm } from './storm.ts';
 import { hunter } from './hunter.ts';
 import { tortoise } from './tortoise.ts';
+import { ra } from './ra.ts';
+import { poseidon } from './poseidon.ts';
+import { hydra } from './hydra.ts';
 import { thorns } from './thorns.ts';
 import { THIRST_SPEED, vampire } from './vampire.ts';
 import { venom } from './venom.ts';
@@ -114,6 +117,12 @@ describe('the ball roster', () => {
       mirage: mirage.speed,
       // A charge is the roster's fastest burst short of the Speedster's stacks (ADR 0077).
       jouster: jouster.speed * CHARGE_SPEED,
+      // Its flare throws other balls; it never speeds itself (ADR 0095).
+      ra: ra.speed,
+      // Its wave turns balls, never speeds them.
+      poseidon: poseidon.speed,
+      // Each head slows it.
+      hydra: hydra.speed,
     };
     // The smallest a ball gets: only the Slime's halves are smaller than it starts.
     const smallest = (ball: BallDefinition) => (ball.id === slime.id ? HALF_RADIUS : ball.radius);
