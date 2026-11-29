@@ -108,7 +108,7 @@ Spartan. Ruleset 23 (ADR 0077) fixed the Vampire (2/7 to 3/4, its Thirst) and th
 4/4), and its two new balls are on it, but their counters took others off: eleven balls were off
 it. Ruleset 24's Hunter and Tortoise (ADR 0091) are on it themselves, fixed the Necromancer (2/2)
 and the Banshee (2/3) and gave the Frost its predator, but took the Bloom off (5/5): ten balls
-were off it. Ruleset 25's Ra, Poseidon and Hydra (ADR 0095) gave the Frost a fourth predator (Ra;
+were off it. Ruleset 25's Ra, Poseidon and Hydra (ADR 0096) gave the Frost a fourth predator (Ra;
 4/4, on the shape) and the Speedster its boost, but their rows took nineteen balls off it: their
 counters gain wins (the Inferno and Hunter 4/2, the Archer 5/4, the Boomerang 4/6) and their prey
 losses (the Vampire 2/5, the Spider 1/4, the Mirage 2/4, the Tortoise and Bloom at six). A warning
@@ -123,7 +123,7 @@ changes move a ball's whole row:
   The next ball that beats either breaks a hard rule, so before it ships the Speedster needs a
   small boost (or an ability tweak that takes a loss away), and the Boomerang likewise: no new
   ball can take a loss away. Ruleset 25 gave the Speedster 0.13 speed per stack (ADR 0091
-  addendum, ADR 0095): 4/5, one loss under the limit.
+  addendum, ADR 0096): 4/5, one loss under the limit.
 - **Bloom (5/6):** its regrowth outlasts the slow Tortoise, a fifth win, and Ra's flare is its sixth
   loss. One fewer slow plain bumper would close its wins.
 

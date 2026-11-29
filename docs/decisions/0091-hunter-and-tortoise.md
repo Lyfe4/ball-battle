@@ -223,8 +223,8 @@ it at four strengths, both ways. Render only: no fight changes.
 
 ## Addendum (2026-11-28): the Speedster's speed per stack, 0.12 → 0.13 (ruleset 25)
 
-Status: **Accepted (2026-11-29), shipped in ruleset 25 with Ra, Poseidon and the Hydra (ADR 0095)**, which supersedes the draft pull request it was built on (#270). The numbers below are
-that draft's, before the three new balls; ADR 0095 has the shipped run.
+Status: **Accepted (2026-11-29), shipped in ruleset 25 with Ra, Poseidon and the Hydra (ADR 0096)**, which supersedes the draft pull request it was built on (#270). The numbers below are
+that draft's, before the three new balls; ADR 0096 has the shipped run.
 
 Section 3 left the Speedster at six strong losses, the hard limit, so any new ball that beats it
 breaks a rule. This takes one loss away with the smallest change that does, `SPEED_PER_STACK`

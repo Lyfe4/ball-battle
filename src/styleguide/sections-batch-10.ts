@@ -1,4 +1,4 @@
-// The style guide's tiles for Ra, Poseidon and the Hydra (ADR 0095), in each state their look shows.
+// The style guide's tiles for Ra, Poseidon and the Hydra (ADR 0096), in each state their look shows.
 // sections.ts lists them with the rest; the flare, the wave and a new head's burst are on the court.
 import { CHARGE_TICKS } from '../sim/balls/ra.ts';
 import { WAVE_EVERY_TICKS } from '../sim/balls/poseidon.ts';

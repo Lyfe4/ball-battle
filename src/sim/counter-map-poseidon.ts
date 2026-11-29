@@ -1,4 +1,4 @@
-// Counter-map entries for Poseidon (ADR 0095): every pair of it with another ball, labelled from
+// Counter-map entries for Poseidon (ADR 0096): every pair of it with another ball, labelled from
 // the full 500-seed `pnpm balance` run of ruleset 25 by the one rule (ADR 0073).
 // Its pairs with Ra are in counter-map-ra.ts.
 import type { CounterEntry } from './counter-map.ts';

@@ -1,4 +1,4 @@
-// Ra, Poseidon and the Hydra (ADR 0095, 0064): Ra's flare and the fizzle of a charge a hit cut
+// Ra, Poseidon and the Hydra (ADR 0096, 0064): Ra's flare and the fizzle of a charge a hit cut
 // short, Poseidon's wave rushing in and the splash as it throws a ball into the wall, and the
 // Hydra's hiss as a new head bursts out.
 import { noise, tone } from '../synth.ts';

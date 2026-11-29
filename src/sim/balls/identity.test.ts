@@ -104,7 +104,7 @@ describe('the ball roster: identity rules', () => {
     expect(PATCH_RADIUS).toBeLessThan(STORM_ZONE_RADIUS);
     expect(PATCH_TICKS).toBeLessThanOrEqual(150);
     // Of the balls that hit by bumping: the Banshee's bump is weaker, its hit is the wail (ADR 0075),
-    // and Poseidon's as light, its hit is the wall its wave throws a ball into (ADR 0095).
+    // and Poseidon's as light, its hit is the wall its wave throws a ball into (ADR 0096).
     const lighter = [archer.id, banshee.id, poseidon.id];
     for (const ball of others(inferno.id).filter((other) => !lighter.includes(other.id))) {
       expect(inferno.contactDamage).toBeLessThan(ball.contactDamage);
@@ -233,7 +233,7 @@ describe('the ball roster: identity rules', () => {
       // Its copy deals nothing; the lance is a bump (ADR 0077).
       mirage: 0,
       jouster: 0,
-      // Its flare, once per charge (ADR 0095).
+      // Its flare, once per charge (ADR 0096).
       ra: FLARE_DAMAGE,
       // A crash into the wall its wave carried a ball to.
       poseidon: CRASH_DAMAGE,

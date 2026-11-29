@@ -1,4 +1,4 @@
-// Ra's Solar Flare (ADR 0095) on the court. Wind-up: sparks drawing in during
+// Ra's Solar Flare (ADR 0096) on the court. Wind-up: sparks drawing in during
 // the last second of its charge. Impact: the flare, a white-hot ring sweeping out to its reach with
 // ray spikes, heat shimmer and sparks, its enemies scorched. Recovery: smoke off the scorched, and a
 // puff when a hit cuts a charge short. Read from sim state only (ADR 0007); the arena's own

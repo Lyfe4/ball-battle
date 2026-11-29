@@ -86,7 +86,7 @@ function drawEye(p: Painter, r: number, simple: boolean): void {
 
 /**
  * Ra, the sun god: a gold sun disc ringed with sharp rays, long and short, its white-hot core
- * holding a kohl-lined eye (ADR 0095).
+ * holding a kohl-lined eye (ADR 0096).
  *
  * Its rays are its charge meter. Dim at the start, they light white-hot one by one
  * round the disc, clockwise from the top, a twelfth of the charge each, while its halo pulses faster

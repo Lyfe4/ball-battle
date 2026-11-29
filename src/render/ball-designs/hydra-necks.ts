@@ -1,7 +1,7 @@
 import { theme } from '../theme.ts';
 import type { Painter } from './types.ts';
 
-// The Hydra's necks, and the collar where each meets its head (ADR 0095).
+// The Hydra's necks, and the collar where each meets its head (ADR 0096).
 
 type Point = readonly [number, number];
 

@@ -1,4 +1,4 @@
-// A Hydra's new head on the court (ADR 0095): three hissing slash strokes by
+// A Hydra's new head on the court (ADR 0096): three hissing slash strokes by
 // the head as it bursts out, and scales shaken off the body flying out and falling. Read from sim
 // state only (ADR 0007). Reduced motion: none (the head is simply there).
 import type { WorldState } from '../sim/types.ts';

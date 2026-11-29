@@ -1,4 +1,4 @@
-// Poseidon's wave (ADR 0095) on the court. Wind-up: a swell rises along the wall
+// Poseidon's wave (ADR 0096) on the court. Wind-up: a swell rises along the wall
 // it will come from over the last half second (and the sea in Poseidon is at its brim). Impact: a
 // curling crest with white foam caps rolls across, a translucent body of water behind it with a
 // moving texture and spray ahead; each enemy it carries rides in foam; at the far wall a splash.

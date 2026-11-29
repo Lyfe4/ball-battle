@@ -117,7 +117,7 @@ describe('the ball roster', () => {
       mirage: mirage.speed,
       // A charge is the roster's fastest burst short of the Speedster's stacks (ADR 0077).
       jouster: jouster.speed * CHARGE_SPEED,
-      // Its flare throws other balls; it never speeds itself (ADR 0095).
+      // Its flare throws other balls; it never speeds itself (ADR 0096).
       ra: ra.speed,
       // Its wave turns balls, never speeds them.
       poseidon: poseidon.speed,

@@ -1,4 +1,4 @@
-/** Renderer tokens for Ra, Poseidon and the Hydra (ADR 0095), spread into `theme`. */
+/** Renderer tokens for Ra, Poseidon and the Hydra (ADR 0096), spread into `theme`. */
 export const RA_POSEIDON_HYDRA = {
   /** Ra: its sun's white-hot core, the pale gold of its rays, the eye's kohl. */
   raCore: '#fff4c2',

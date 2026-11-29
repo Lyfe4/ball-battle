@@ -107,7 +107,7 @@ describe('the counter map', () => {
   });
 
   it('names exactly the ruleset 22 roster as added before the floor', () => {
-    // Every ball added since (ADR 0077, 0091, 0095), wherever it sits in the picker.
+    // Every ball added since (ADR 0077, 0091, 0096), wherever it sits in the picker.
     const addedSince = ['mirage', 'jouster', 'hunter', 'tortoise', 'ra', 'poseidon', 'hydra'];
     const roster = BALLS.map((ball) => ball.id);
     expect(addedSince.every((id) => roster.includes(id))).toBe(true);

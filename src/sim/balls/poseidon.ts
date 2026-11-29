@@ -80,7 +80,7 @@ export function waveDirection(self: BallState, enemies: readonly BallState[]): V
 }
 
 /**
- * Poseidon (ADR 0095): from FIRST_WAVE_TICK, then every WAVE_EVERY_TICKS, a wave sweeps the whole
+ * Poseidon (ADR 0096): from FIRST_WAVE_TICK, then every WAVE_EVERY_TICKS, a wave sweeps the whole
  * court in WAVE_TICKS, from the wall behind it toward its nearest enemy. An enemy inside the wave
  * (WAVE_DEPTH deep) is turned toward the far wall every tick (a `steer` of WAVE_PUSH, a heavier
  * ball less: lightnessOf), and one that hits that wall within CRASH_BY_TICKS crashes for

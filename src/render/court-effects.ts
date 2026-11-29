@@ -1,4 +1,4 @@
-// The court-wide parts of Ra's flare, Poseidon's sea and a Hydra's new head (ADR 0095). They read
+// The court-wide parts of Ra's flare, Poseidon's sea and a Hydra's new head (ADR 0096). They read
 // sim state only, so they move only as the sim's clock does (ADR 0007).
 import type { WorldState } from '../sim/types.ts';
 import { drawHydraGrowth } from './hydra-effects.ts';

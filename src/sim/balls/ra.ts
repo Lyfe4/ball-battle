@@ -32,7 +32,7 @@ export const CHARGE_JITTER_TICKS = 30;
 const LOOK = { struck: [], lostAt: -1, lost: 0 } as const;
 
 /**
- * Ra (ADR 0095): it charges while nothing hurts it; after CHARGE_TICKS unhurt it flares, and every
+ * Ra (ADR 0096): it charges while nothing hurts it; after CHARGE_TICKS unhurt it flares, and every
  * enemy ball whose edge is within FLARE_REACH of its edge takes FLARE_DAMAGE and is turned
  * straight away from it. Any hit it takes (bump, shot, poison) starts the charge again. Each start
  * comes up to CHARGE_JITTER_TICKS late, drawn from the match's seed (ADR 0003), so two Ras never

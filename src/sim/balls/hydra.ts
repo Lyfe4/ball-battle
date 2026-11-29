@@ -19,7 +19,7 @@ export const BITE = 5;
 export const SLOW_PER_HEAD = 0.03;
 
 /**
- * The Hydra (ADR 0095): every hit it takes that lands BIG_HIT or more at once grows a head, up to
+ * The Hydra (ADR 0096): every hit it takes that lands BIG_HIT or more at once grows a head, up to
  * MOST_HEADS: each adds BITE to its bump and takes SLOW_PER_HEAD of its speed (`cruiseSpeed`).
  * Small hits (poison, burns, chip shots) grow nothing.
  */

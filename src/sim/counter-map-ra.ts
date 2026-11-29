@@ -1,4 +1,4 @@
-// Counter-map entries for Ra (ADR 0095): every pair of it with another ball, labelled from
+// Counter-map entries for Ra (ADR 0096): every pair of it with another ball, labelled from
 // the full 500-seed `pnpm balance` run of ruleset 25 by the one rule (ADR 0073).
 import type { CounterEntry } from './counter-map.ts';
 

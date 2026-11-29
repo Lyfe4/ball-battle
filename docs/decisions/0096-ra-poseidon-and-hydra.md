@@ -1,4 +1,4 @@
-# 0095: Ra, Poseidon and the Hydra (ruleset 25)
+# 0096: Ra, Poseidon and the Hydra (ruleset 25)
 
 - Status: Accepted
 - Date: 2026-11-29

@@ -1,4 +1,4 @@
-// Counter-map entries for the Hydra (ADR 0095): every pair of it with another ball, labelled from
+// Counter-map entries for the Hydra (ADR 0096): every pair of it with another ball, labelled from
 // the full 500-seed `pnpm balance` run of ruleset 25 by the one rule (ADR 0073).
 // Its pairs with Ra and Poseidon are in counter-map-ra.ts and counter-map-poseidon.ts.
 import type { CounterEntry } from './counter-map.ts';

@@ -19,7 +19,7 @@ export const RULESET_VERSION = 25;
  * fights, roster, series rules, seeds and salts are today's, and only their bots differ, which
  * are kept (`botFor`). `golden.test.ts` checks each one's frozen known results are today's. A
  * bump that changes anything but a bot empties this list (and its retired bots go): ruleset 25
- * changed fights (Ra, Poseidon and the Hydra, and the Speedster's speed per stack, ADR 0095), so
+ * changed fights (Ra, Poseidon and the Hydra, and the Speedster's speed per stack, ADR 0096), so
  * ruleset 24 links show the older-link notice.
  */
 export const SAME_FIGHTS_AS: readonly number[] = [];
