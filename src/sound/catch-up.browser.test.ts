@@ -54,7 +54,7 @@ function balls(...ids: string[]): BallDefinition[] {
 
 describe.skipIf(noAudio)('a live fight caught up headlessly', () => {
   it('makes no sound for what it skipped', async (context) => {
-    installSound(storage);
+    await installSound(storage);
     // A real tap, so the page may start audio (as a player's first tap would).
     const tap = document.createElement('div');
     tap.textContent = 'tap';

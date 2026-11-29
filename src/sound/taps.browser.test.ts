@@ -86,7 +86,7 @@ async function audioRuns(): Promise<boolean> {
 let running = false;
 beforeAll(async () => {
   if (noAudio) return;
-  installSound(storage);
+  await installSound(storage);
   // The first tap starts audio.
   await userEvent.click(control('Start'));
   running = await audioRuns();

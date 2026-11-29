@@ -11,6 +11,7 @@ import type { FriendEntry, ReportReason } from '../../api/friends.ts';
 import { busyOnClick } from '../busy-button.ts';
 import { element } from '../dom.ts';
 import { createSheet } from '../sheet.ts';
+import { personDisc } from './person-disc.ts';
 import {
   BLOCK_STEP,
   handleOf,
@@ -56,14 +57,6 @@ export interface FriendSheet {
   readonly element: HTMLDialogElement;
   /** Opens `person`'s sheet; `waiting` when they wait on you in a lobby (not "In a match"). */
   open(person: FriendEntry, kind: PersonKind, waiting?: boolean): void;
-}
-
-/** The person's disc: their initial, ringed in their status's colour (friends-section.css). */
-export function personDisc(person: FriendEntry, size: 'row' | 'sheet'): HTMLElement {
-  const disc = element('span', `friends-disc friends-disc-${size}`, person.name.slice(0, 1));
-  disc.setAttribute('aria-hidden', 'true');
-  if (person.status !== undefined) disc.dataset['status'] = person.status;
-  return disc;
 }
 
 function row(text: string, label: string, danger = false): HTMLButtonElement {

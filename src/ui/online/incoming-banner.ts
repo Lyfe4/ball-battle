@@ -14,7 +14,7 @@ import { busyOnClick, whileBusy } from '../busy-button.ts';
 import { createCloseButton } from '../close-button.ts';
 import { element, setAttr, setHidden, setText } from '../dom.ts';
 import type { Incoming } from '../../screens/incoming-text.ts';
-import { personDisc } from './friend-sheet.ts';
+import { personDisc } from './person-disc.ts';
 import { reducedMotion } from '../../app/motion.ts';
 
 export interface IncomingActions {
