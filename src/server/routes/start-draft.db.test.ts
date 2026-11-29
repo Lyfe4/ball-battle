@@ -19,7 +19,7 @@ import {
   travelDraft,
 } from '../test/draft-support.ts';
 import { acceptLink, sendLive, tokenOf } from '../test/live-support.ts';
-import { newPlayer, read } from '../test/series-support.ts';
+import { newPlayer, read, type Player } from '../test/series-support.ts';
 import { adminSql, testDeps } from '../test/support.ts';
 import { startOne } from './starts.ts';
 
@@ -250,5 +250,41 @@ describe('leaving the draft', () => {
     expect(series.live?.endReason).toBe('left');
     // Both are free again.
     expect((await sendLive(players.a)).status).toBe(201);
+  });
+
+  const leave = (player: Player, id: string) =>
+    player.browser.call(startOne, 'POST', `/api/v1/starts/${id}`, { leave: true });
+
+  it('loses it however early: before the other has opened it, and without opening it', async () => {
+    for (const opened of [true, false]) {
+      const { players, id } = await agreed();
+      if (opened) await startView(players.b, id);
+      const view = (await leave(players.b, id)).body as StartView;
+      const series = await read(players.a, view.seriesId ?? '');
+      expect(series, `B opened: ${String(opened)}`).toMatchObject({
+        status: 'forfeit',
+        winner: 'a',
+      });
+      expect(series.live?.endReason).toBe('left');
+    }
+  });
+
+  it('loses the match when the last pick made it just before the Leave', async () => {
+    const { players, id } = await agreed();
+    const done = await draftAll(players, id);
+    await leave(players.a, id);
+    const series = await read(players.b, done.seriesId ?? '');
+    expect(series).toMatchObject({ status: 'forfeit', winner: 'b' });
+    expect(series.live?.endReason).toBe('left');
+  });
+});
+
+describe('the series a draft makes', () => {
+  it('has both players present: both were on the draft', async () => {
+    const { players, id } = await agreed();
+    const done = await draftAll(players, id);
+    const rows = await admin<{ side: string }[]>`
+      select side from game.presence where series_id = ${done.seriesId ?? ''} order by side`;
+    expect(rows.map((row) => row.side)).toStrictEqual(['a', 'b']);
   });
 });

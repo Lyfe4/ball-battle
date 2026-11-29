@@ -20,10 +20,8 @@ import type { TransactionSql } from './db.ts';
 import { insertStart, markOpened, startRow, writeDraft, type StartRow } from './db/starts.ts';
 import { ApiError, type Deps } from './http.ts';
 import { CURRENT_RULESET, rulesetSim } from './rulesets.ts';
-import { loadSeries } from './db/series-record.ts';
-import { forfeitSeries } from './db/series-write.ts';
 import { draftPlanFor, settleDraftIn, takeDraftPick } from './start-draft.ts';
-import { makeSeries, settleStart, startDue } from './start-settle.ts';
+import { forfeitAsLeft, makeSeries, settleStart, startDue } from './start-settle.ts';
 import { other, sideOf } from './view.ts';
 
 /**
@@ -91,16 +89,17 @@ function playerOf(row: StartRow | undefined, userId: string) {
 }
 
 /**
- * `side` leaves the draft of `row` (held, not made): the clock takes every pick left, the series is
- * made, and `side` loses it by forfeit (`left`), unless it already ended by `start_missed`.
+ * `side` leaves the draft of `row` (held): the clock takes every pick left, the series is made, and
+ * `side` loses it by forfeit (`left`); a series the last pick already made is lost the same way.
  */
 async function leaveDraft(db: TransactionSql, config: Config, row: StartRow, side: Side) {
-  const { row: finished } = await settleDraftIn(db, config, row, true);
-  const seriesId = await makeSeries(db, config, finished);
-  const series = await loadSeries(db, seriesId);
-  if (series?.status === 'open') {
-    await forfeitSeries(db, seriesId, series.version, other(side), 'left');
+  if (row.seriesId !== null) {
+    // The last pick made the match just before the Leave: leaving it loses it all the same.
+    await forfeitAsLeft(db, row.seriesId, side);
+    return;
   }
+  const { row: finished } = await settleDraftIn(db, config, row, true);
+  await makeSeries(db, config, finished, undefined, side);
 }
 
 /** A lineup so far: at most `bestOf` different balls of today's roster. */
@@ -140,7 +139,7 @@ export async function moveStart(
       throw new ApiError(409, 'conflict', 'This start picks its lineups the other way');
     }
     if ('leave' in move) {
-      if (before.seriesId === null) await leaveDraft(db, deps.config, before, side);
+      await leaveDraft(db, deps.config, before, side);
       return viewOfStart(playerOf(await startRow(db, id), userId).row, side);
     }
     if ('pick' in move) {

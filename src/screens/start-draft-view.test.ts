@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StartView } from '../api/start.ts';
-import { draftStepViewOf, nextPickOf, seatedDraft } from './start-draft-view.ts';
+import { draftStepViewOf, isOlderDraft, nextPickOf, seatedDraft } from './start-draft-view.ts';
 
 const T = 1_700_000_000_000;
 const ROSTER = ['archer', 'brawler', 'frost', 'venom', 'titan', 'slime', 'thorns', 'vampire'];
@@ -52,5 +52,18 @@ describe('the live draft from the player’s seat (ADR 0095 phase 2)', () => {
     });
     expect(ROSTER).toContain(shown?.suggestion);
     expect(draftStepViewOf(start({ you: 'a' }), 9, ROSTER)?.suggestion).toBeUndefined();
+  });
+});
+
+describe('a read of the draft that lands late', () => {
+  it('is older than the answer in hand when it has fewer picks of the same start', () => {
+    const now = start();
+    const behind = start({
+      drafted: { size: 4, first: 'a', picks: ['archer'], auto: [], pickBy: T + 9_000 },
+    });
+    expect(isOlderDraft(now, behind)).toBe(true);
+    expect(isOlderDraft(behind, now)).toBe(false);
+    expect(isOlderDraft(now, start({ id: 'another' }))).toBe(false);
+    expect(isOlderDraft(undefined, behind)).toBe(false);
   });
 });

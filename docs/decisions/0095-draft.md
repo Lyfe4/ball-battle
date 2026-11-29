@@ -171,12 +171,17 @@ lineups at once. Play by turns stays blind (decision 1).
   it is forfeited (nobody wins when neither opened it). Otherwise the clock finishes it pick by
   pick and the match plays.
 - **Leave match** during the draft (`{leave: true}`) forfeits it: every pick left is taken, the
-  series made and lost by `left`. Back only leaves the screen: the draft goes on, home leads back.
+  series made and lost by `left` by the leaver, whoever had opened the draft by then (never a
+  `start_missed` win for the leaver); a Leave just after the last pick loses the match it made. Back only leaves the screen: the draft goes on, home leads back.
 - **The last pick makes the series**, with `lineup: 'draft'`, its `draftSize` (`game.series.
 draft_size`) and each side's picks in order, both players marked present (they were on the
   draft), so its first pick phase opens at once.
 - **Pokes**: a new trigger on `draft_picks` pokes both players' `match` channel, as the start's
   other moves do.
+- **The draft's order and pool are today's ruleset's**, read from its bundle on each read and
+  pick, not stored on the start: a deploy that changes the ruleset mid-draft (a draft lasts at
+  most about 2.5 min) would play the rest under the new one. The series records its ruleset as
+  every series does. Storing the ruleset on the start is the fix if that ever matters.
 - **One live match per player and one game per pair** are unchanged: a drafted start is the
   players' live match from the Accept, as before.
 

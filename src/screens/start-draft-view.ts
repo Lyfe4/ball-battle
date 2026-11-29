@@ -58,3 +58,13 @@ export function draftStepViewOf(
     ...(seconds === undefined ? {} : { seconds }),
   };
 }
+
+/**
+ * Whether `next` is older than the view in hand (`held`): the same drafted start with fewer picks
+ * (a read sent before the player's pick went in, answered after it). It is dropped, never drawn,
+ * so the draft never goes a pick back with Take live again.
+ */
+export function isOlderDraft(held: StartView | undefined, next: StartView): boolean {
+  if (held?.id !== next.id || held.drafted === null || next.drafted === null) return false;
+  return next.drafted.picks.length < held.drafted.picks.length;
+}

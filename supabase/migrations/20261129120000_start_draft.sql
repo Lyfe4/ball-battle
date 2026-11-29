@@ -34,7 +34,12 @@ create index starts_pick_due on game.starts (pick_deadline_at)
 -- A drafted series names its draft size; its lineups are each side's picks in order (ADR 0095).
 alter table game.series add column draft_size integer check (draft_size in (4, 6, 8));
 
--- Both phones hear every pick at once: the same poke as the start's other moves (ADR 0082).
+-- Both phones hear every pick at once: the same poke as the start's other moves (ADR 0082), once
+-- a write: a first pick that also opens the start is poked by `poke_start_changed` already.
 create trigger poke_start_drafted after update on game.starts
-  for each row when (old.draft_picks is distinct from new.draft_picks)
+  for each row when (
+    old.draft_picks is distinct from new.draft_picks
+    and old.opened_a is not distinct from new.opened_a
+    and old.opened_b is not distinct from new.opened_b
+  )
   execute function game.poke_start();

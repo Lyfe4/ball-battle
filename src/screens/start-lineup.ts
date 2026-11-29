@@ -25,6 +25,7 @@ import type { NoticeContent } from '../ui/notice-content.ts';
 import type { BallDefinition } from '../sim/types.ts';
 import type { LineupStep } from '../ui/series/lineup-step.ts';
 import { createDraftMoves } from './start-draft-moves.ts';
+import { isOlderDraft } from './start-draft-view.ts';
 import { startLine, startMadeLine, startWaiting } from './start-text.ts';
 
 /** How often the screen asks while the lineups are being picked. */
@@ -141,6 +142,8 @@ export function createStartLineup(
   }
 
   function take(next: StartView): void {
+    // A read that left before a pick and came back after it is older than what is shown.
+    if (isOlderDraft(view, next)) return;
     if (view?.id !== next.id) seq = 0;
     view = next;
     heardAt = Date.now();

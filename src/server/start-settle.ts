@@ -63,13 +63,15 @@ async function lineupsFor(row: StartRow): Promise<Readonly<Record<Side, readonly
 /**
  * Makes `row`'s series, the row locked by the caller and due (`startDue`; a draft, done). `here` is
  * a side known to be on the lineup now (the one who locked in last), marked as arrived; after a
- * draft both players were on it, so both are. Returns the series id.
+ * draft both players were on it, so both are. `left`: the side that left the draft, who loses it by
+ * `left` (never by `start_missed`, whoever had opened it). Returns the series id.
  */
 export async function makeSeries(
   db: TransactionSql,
   config: Config,
   row: StartRow,
   here?: Side,
+  left?: Side,
 ): Promise<string> {
   const lineups = await lineupsFor(row);
   const draft = row.draft;
@@ -88,18 +90,30 @@ export async function makeSeries(
   await db`update game.challenges set series_id = ${id} where start_id = ${row.id}
     and series_id is null`;
   const missed = SIDES.filter((side) => !row.opened[side]);
-  if (missed.length > 0) {
+  if (left !== undefined) {
+    // A player who left the draft loses it, whoever had opened it by then.
+    await forfeitAsLeft(db, id, left);
+  } else if (missed.length > 0) {
     const series = await loadSeries(db, id);
     const winner = missed.length === 1 ? (SIDES.find((side) => row.opened[side]) ?? null) : null;
     if (series !== undefined) {
       await forfeitSeries(db, id, series.version, winner, 'start_missed');
     }
   } else if (draft !== null) {
+    // Both were on the draft: B is marked by createSeries (the live series' acceptor), A here.
     await markPresent(db, id, 'a');
   } else if (here !== undefined) {
     await markPresent(db, id, here);
   }
   return id;
+}
+
+/** Series `id`, still open, lost by `side` for leaving (`left`). */
+export async function forfeitAsLeft(db: TransactionSql, id: string, side: Side): Promise<void> {
+  const series = await loadSeries(db, id);
+  if (series?.status === 'open') {
+    await forfeitSeries(db, id, series.version, side === 'a' ? 'b' : 'a', 'left');
+  }
 }
 
 /** Start `id` made into its series, inside `db`'s transaction, if it is due. True when made. */
