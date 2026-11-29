@@ -1,0 +1,8 @@
+/*
+ * A reason on its way (reason-slot.ts, ADR 0098): one line's height in the skeleton's look
+ * (skeleton.css), as wide as a short reason, so the text takes its place where it will sit.
+ */
+.reason-pending {
+  width: min(100%, 16rem);
+  min-height: 1.25em;
+}

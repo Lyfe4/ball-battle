@@ -17,13 +17,17 @@
 // for as the page starts (sound/kit.ts), and the waiting card no longer brings a friend's sheet
 // (person-disc.ts): the online build's first script 148.8 to 139.3 kB, its scripts 191.8 to 192.1
 // kB (a chunk's own wrapping). Both budgets down to about 3 kB over that: 143 and 195 kB.
+// The counter map's 595 reasons (about 45 kB of text) became a chunk of their own, asked for the
+// first time a screen needs one (ADR 0098, 2026-11-30): the online build's first script 139.7 to
+// 129.2 kB, its scripts 193.4 to 195.8 kB (the reasons gzip less well apart, 12.7 kB, and the
+// chunk's wrapping). The first script's budget down to 132 kB; the scripts' total up to 198 kB.
 import { gzipSync } from 'node:zlib';
 
 /**
  * Gzipped bytes allowed for all of a build's scripts, for its first script alone, and for all of
  * its stylesheets.
  */
-export const BUDGET = { scripts: 195 * 1024, firstScript: 143 * 1024, styles: 28 * 1024 } as const;
+export const BUDGET = { scripts: 198 * 1024, firstScript: 132 * 1024, styles: 28 * 1024 } as const;
 
 export interface BundledFile {
   readonly name: string;

@@ -361,8 +361,9 @@ Each line is a rule; its ADR has the reasoning.
 - The bots read the levels (Normal ranks by them, Hard plays 70 / 60 / 50 / 40 / 30%). An older
   ruleset whose fights are today's (`SAME_FIGHTS_AS`) keeps its bots (`botFor(opponent, ruleset)`)
   so its series still verify; the first ruleset that changes a fight empties it (ADR 0073).
-- Counters come from mechanics (ADR 0010): a new ball adds an entry with a mechanical reason for
-  every pair (`src/sim/counter-map-*.ts`); measure what its mechanic moves before choosing its
+- Counters come from mechanics (ADR 0010): a new ball adds an entry for every pair
+  (`src/sim/counter-map-*.ts`) and its mechanical reason, keyed "x|y", in
+  `src/ui/balls/reasons/` (a chunk of its own, ADR 0098); measure what its mechanic moves before choosing its
   counters. Stats tune how strong a counter is, never whether it
   exists; a planned counter that never appears is replaced, not forced (ADR 0015). Identity rules
   are pinned in `identity.test.ts` and `ability-share.slow.test.ts`; breaking one is a design

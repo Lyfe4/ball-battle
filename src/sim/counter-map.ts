@@ -1,8 +1,9 @@
 // The intended counter map (ADR 0010, 0073, docs/vision.md): for every pair of balls, which side
-// is favoured and by how much (a strong counter or an edge), or that it is even, and why. Plain data in the sim, because a bot reads it
+// is favoured and by how much (a strong counter or an edge), or that it is even. Plain data in the sim, because a bot reads it
 // to counter-pick (ADR 0019); `pnpm balance` checks each pair against its band
-// (scripts/counter-map.ts). A new ball adds one entry per existing ball in the file for its batch;
-// a test checks the map covers every pair.
+// (scripts/counter-map.ts). A new ball adds one entry per existing ball in the file for its batch,
+// and the reason for each in its file under src/ui/balls/reasons/ (ADR 0098: the words are the
+// UI's, a chunk of their own); tests check both cover every pair.
 import { BATCH_THREE_ENTRIES } from './counter-map-batch-3.ts';
 import { BATCH_FOUR_ENTRIES } from './counter-map-batch-4.ts';
 import { BATCH_FIVE_ENTRIES } from './counter-map-batch-5.ts';
@@ -42,8 +43,6 @@ export type Level = 'strong' | 'edge';
 interface EntryBase {
   readonly x: string;
   readonly y: string;
-  /** Why, in one line, from the two balls' identities. */
-  readonly reason: string;
 }
 
 export type CounterEntry = EntryBase &

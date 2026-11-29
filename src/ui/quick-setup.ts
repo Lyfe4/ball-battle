@@ -7,6 +7,8 @@ import { createMatchupLegend } from './balls/matchup-legend.ts';
 import { leanOf, leanWordsOf, levelOf, matchupTip, setMark, symbolOf } from './balls/matchups.ts';
 import { verdictOf } from './balls/verdict.ts';
 import { element, setText } from './dom.ts';
+import { showReason } from './balls/reason-slot.ts';
+import { onReasons, reasonsReady } from './balls/reasons.ts';
 import { markSymbol } from './symbol-tooltip.ts';
 import { createScreenHeader } from './screen-header.ts';
 
@@ -156,7 +158,9 @@ export function createQuickSetup(
     const otherBall = byId.get(other);
     if (otherBall !== undefined) legend.show(otherBall);
     setText(whySummary, headline);
-    setText(whyReason, reason);
+    showReason(whyReason, reason);
+    // The reasons' chunk on its way (ADR 0098): drawn again when it comes.
+    if (!reasonsReady()) onReasons(render);
   }
 
   return {

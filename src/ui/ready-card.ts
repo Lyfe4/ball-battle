@@ -6,10 +6,11 @@
 // pairing, so a run of matches is never slowed by a tap. The home demo never waits.
 import { readyFor, type ReadyMoment } from '../app/ready-moment.ts';
 import type { Tips } from '../app/tips.ts';
-import { counterFor } from '../sim/counter-map.ts';
 import type { Side } from '../sim/series.ts';
 import type { BallDefinition, DefinitionLookup, WorldState } from '../sim/types.ts';
 import { favouredOf, leanOf, levelOf, setMark } from './balls/matchups.ts';
+import { showReason } from './balls/reason-slot.ts';
+import { onReasons, reasonOf } from './balls/reasons.ts';
 import { createPairing } from './balls/pairing.ts';
 import { element } from './dom.ts';
 import { reducedMotion as motionQuery } from '../app/motion.ts';
@@ -93,6 +94,9 @@ export function createReadyCard(
   // Escape only closes things (ADR 0038): it never starts a fight. The card isn't modal (Tab moves
   // on), so it is never a trap; Fight! (a click, Enter or Space) is the one way to start.
 
+  /** The pair the card shows, so a reason that comes late fills only its own card. */
+  let shown = '';
+
   function fill(
     first: BallDefinition,
     second: BallDefinition,
@@ -100,6 +104,7 @@ export function createReadyCard(
     yours: Side | undefined,
   ): void {
     const mirror = first.id === second.id;
+    shown = `${first.id}|${second.id}`;
     head.show(first, second);
     edge.hidden = !withCard;
     reason.hidden = !withCard;
@@ -123,9 +128,17 @@ export function createReadyCard(
       : favoured === undefined
         ? 'Even matchup'
         : `${favouredName} is ${how} favoured`;
-    reason.textContent = mirror
-      ? 'Same ball, same tricks.'
-      : `What to watch: ${counterFor(first.id, second.id)?.reason ?? ''}`;
+    // The reason once its chunk is here (ADR 0098); until then its line's placeholder, filled when
+    // it comes if the card still shows this pair.
+    const why = mirror ? 'Same ball, same tricks.' : reasonOf(first.id, second.id);
+    showReason(reason, why, mirror ? '' : 'What to watch: ');
+    if (why === undefined) {
+      onReasons(() => {
+        if (shown === `${first.id}|${second.id}`) {
+          showReason(reason, reasonOf(first.id, second.id), 'What to watch: ');
+        }
+      });
+    }
   }
 
   return {

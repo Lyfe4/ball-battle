@@ -2,7 +2,8 @@
 // the definitions, so the text can never drift from what the balance checks hold the game to.
 // It names the level ("strongly" or "slightly favoured", ADR 0073) and that level's odds in words,
 // never a measured win rate, which moves with tuning.
-import { counterFor, matchupOf, type Level } from '../../sim/counter-map.ts';
+import { matchupOf, type Level } from '../../sim/counter-map.ts';
+import { reasonOf } from './reasons.ts';
 import type { BallDefinition } from '../../sim/types.ts';
 import { MARKS, STRONG_MARKS } from './marks.ts';
 
@@ -15,7 +16,8 @@ export interface MatchupLine {
   /** How far the favoured side is ahead; undefined when even. */
   readonly level: Level | undefined;
   /** Why, in one line from the counter map; empty for a mirror. */
-  readonly reason: string;
+  /** Why, from the reasons' chunk; undefined while it is on its way (reasons.ts). */
+  readonly reason: string | undefined;
 }
 
 export interface Matchups {
@@ -86,7 +88,7 @@ export function matchupLine(ball: string, opponent: string): MatchupLine {
     opponent,
     lean: leanOf(ball, opponent),
     level: levelOf(ball, opponent),
-    reason: counterFor(ball, opponent)?.reason ?? '',
+    reason: reasonOf(ball, opponent),
   };
 }
 
@@ -148,7 +150,7 @@ export type TipFraming = 'yours' | 'neutral';
  * A matchup mark's tooltip, naming both balls and saying plainly who has the edge and how much
  * (ADR 0037, 0073): "Your Chrono vs the bot's Storm: you're strongly favoured, about 7 in 10",
  * "Speedster vs Storm: Storm is slightly favoured, about 6 in 10". The counter map's one-line
- * reason follows as a second line, so a tap shows what to watch.
+ * reason follows as a second line, so a tap shows what to watch (once the reasons have come).
  */
 export function matchupTip(
   ball: string,
@@ -168,6 +170,7 @@ export function matchupTip(
     lean === 'even'
       ? 'even, about 1 in 2 each'
       : `${who} ${how} favoured, ${oddsWordsOf(ball, opponent)}`;
-  const reason = counterFor(ball, opponent)?.reason ?? '';
+  // The reason once its chunk is here (asked for now if not); the screen draws again when it comes.
+  const reason = reasonOf(ball, opponent) ?? '';
   return reason === '' ? [`${pair}: ${edge}`] : [`${pair}: ${edge}`, reason];
 }
