@@ -12,7 +12,10 @@ import type { Navigation } from '../app/navigation.ts';
 import { createSeriesController, type SeriesController } from './series-play.ts';
 import { createSeriesSetup, type SeriesSetupFlow } from './series-setup.ts';
 import type { SeriesPanelRoots } from '../ui/series-panel.ts';
-import { bestOfOf, formatOf } from '../sim/series.ts';
+import { bestOfOf, formatOf, type SeriesSetup } from '../sim/series.ts';
+
+/** The setup step a series came from: its draft (ADR 0095), else its lineup. */
+const stepBefore = (setup: SeriesSetup) => (setup.lineup === 'draft' ? 'draft' : 'lineup');
 import type { BallDefinition, DefinitionLookup, WorldState } from '../sim/types.ts';
 
 export interface SeriesScreensHost {
@@ -109,9 +112,9 @@ export function createSeriesScreens(
     },
     newSeries: (last) => {
       setup.keep(last);
-      // Back to the lineup this series came from, when it did (ADR 0025).
+      // Back to the lineup (or a new draft, ADR 0095) this series came from, when it did (ADR 0025).
       host.go((url) => {
-        writeSeriesModeParams(url, last.format, 'lineup', last.bestOf);
+        writeSeriesModeParams(url, last.format, stepBefore(last), last.bestOf);
       });
     },
     home: () => {
@@ -130,7 +133,12 @@ export function createSeriesScreens(
     leave: (left) => {
       navigation.back(() => {
         host.replaceWith((url) => {
-          writeSeriesModeParams(url, left?.format, 'lineup', left?.bestOf);
+          writeSeriesModeParams(
+            url,
+            left?.format,
+            left === undefined ? 'lineup' : stepBefore(left),
+            left?.bestOf,
+          );
         });
       });
     },

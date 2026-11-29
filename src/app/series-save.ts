@@ -1,5 +1,6 @@
 // Best of 3 survives a reload (ADR 0042): the series being played or held, and the setup in
-// progress (the lineup tray, and in Reveal and Showdown the series revealed for round 1's pick),
+// progress (the lineup tray or a draft under way, ADR 0095, and in Reveal and Showdown the series
+// revealed for round 1's pick),
 // are kept in the browser's storage on this device. Never in the URL: the bot's lineup and its
 // choices stay out of the address bar until the series is decided (ADR 0017).
 //
@@ -7,10 +8,12 @@
 // shape is dropped, and a series is only put back if `restoreSeries` accepts it. Storage can be
 // missing or throw (private windows, blocked site data); then the series simply isn't kept across
 // a reload, as before.
+import { BOT_LEVELS } from '../sim/bot.ts';
 import { BEST_OF, type SeriesSetup } from '../sim/series.ts';
 import { decodeSeriesSetup, isUint32 } from '../sim/series-decode.ts';
 import type { DefinitionLookup } from '../sim/types.ts';
 import type { Draft } from '../ui/lineup-draft.ts';
+import { restoreDraft, savedDraftOf, type DraftSession } from './draft-session.ts';
 import { restoreSeries, savedOf, type SavedSeries } from './series-restore.ts';
 import { beginSession, botOf, resolvePicks, type SeriesSession } from './series-session.ts';
 
@@ -28,6 +31,8 @@ export interface SavedSetup {
   readonly draft: Draft;
   /** Reveal and Showdown: the series about to start, while round 1's pick is being made. */
   readonly revealed?: SeriesSetup;
+  /** A draft against the bot under way (ADR 0095), until its series starts. */
+  readonly drafting?: DraftSession;
 }
 
 /** What is saved under `key`: undefined when nothing is (or storage can't be read), null when it isn't JSON. */
@@ -86,6 +91,7 @@ export function saveSetup(storage: SaveStorage, setup: SavedSetup): void {
     // JSON has no undefined: an empty slot is saved as null.
     draft: setup.draft.map((slot) => slot ?? null),
     ...(setup.revealed === undefined ? {} : { revealed: setup.revealed }),
+    ...(setup.drafting === undefined ? {} : { drafting: savedDraftOf(setup.drafting) }),
   });
 }
 
@@ -106,7 +112,13 @@ export function loadSetup(storage: SaveStorage, definitions: DefinitionLookup): 
     // As the series would start: in Reveal the bot may show its ball before the player picks.
     restoreSeries(savedOf(resolvePicks(beginSession(setup), botOf(setup))), definitions) !==
       undefined;
-  return startable ? { draft, revealed: setup } : { draft };
+  const levels = BOT_LEVELS.map((bot) => bot.id);
+  const drafting = restoreDraft(raw['drafting'], roster, levels);
+  return {
+    draft,
+    ...(startable ? { revealed: setup } : {}),
+    ...(drafting === undefined ? {} : { drafting }),
+  };
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

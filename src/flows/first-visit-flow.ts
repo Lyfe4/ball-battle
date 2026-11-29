@@ -14,6 +14,8 @@ import { FIRST_SERIES_STORAGE_KEY, PLAYED_KEYS } from '../app/first-series.ts';
 import { STARTER_TRIO } from '../app/first-series-setup.ts';
 import { SPEED_STORAGE_KEY } from '../app/speed.ts';
 import { BALL_LOOKUP } from '../sim/balls/index.ts';
+import { DRAFT_NEW_WAY } from '../ui/draft-text.ts';
+import { PICKING_KEY } from './picking-key.ts';
 import { FIRST_VISIT } from '../ui/first-series-text.ts';
 import { FORMAT_LINES } from '../ui/series-text.ts';
 import { check, linesOf, serious } from './a11y-flow.ts';
@@ -45,6 +47,8 @@ async function checkState(where: string): Promise<void> {
 /** Starts the page as a brand-new device: no BallBattle key at all, fights at 2x. */
 export async function openAsNewDevice(search = ''): Promise<void> {
   localStorage.removeItem(FIRST_SERIES_STORAGE_KEY);
+  // A brand-new device has chosen nothing: after its first series, Play drafts (ADR 0095).
+  localStorage.removeItem(PICKING_KEY);
   localStorage.setItem(SPEED_STORAGE_KEY, '2');
   await openAs({ online: true, accounts: true }, search);
 }
@@ -145,6 +149,8 @@ async function playFirstSeries(): Promise<void> {
   checkFoldShape('.unlock-card', '.unlock-summary');
   expect(textsOf('.unlock-card li')).toContain('Play a friend with a link.');
   expect(textsOf('.unlock-card li')[0]).toBe('From now on a series is Best of 5: first to 3 wins.');
+  // The draft comes after the first series (ADR 0095).
+  expect(textsOf('.unlock-card li')).toContain(DRAFT_NEW_WAY);
   expect(visible('.series-share')).toHaveLength(0);
   expect(stored()).toBe('graduated');
   await checkState('the first series’ result');
@@ -153,6 +159,11 @@ async function playFirstSeries(): Promise<void> {
 /** A format's row in the open sheet, by its name, with any tag. */
 const formatChoice = (name: string) =>
   visible('dialog.play-sheet .play-sheet-format .segmented-button').find((node) =>
+    node.querySelector('.segmented-text')?.textContent.startsWith(name),
+  );
+/** A way of picking in the open sheet (ADR 0095), by its name. */
+const pickingChoice = (name: string) =>
+  visible('dialog.play-sheet .play-sheet-picking .segmented-button').find((node) =>
     node.querySelector('.segmented-text')?.textContent.startsWith(name),
   );
 const tagged = () =>
@@ -164,13 +175,16 @@ const tagged = () =>
 /** The sheet after the first series: each format in a sentence, the two new ones tagged. */
 async function sheetAfter(): Promise<void> {
   await openSheet();
-  expect(tagged()).toStrictEqual(['Showdown', 'Blind']);
+  expect(tagged()).toStrictEqual(['Showdown', 'Blind', 'Draft']);
   expect(formatChoice('Showdown')?.getAttribute('aria-label')).toBe('Showdown, winner shows, new');
   expect(textOf('.play-sheet-rule')).toBe(FORMAT_LINES.reveal);
   await checkState('What to play, after the first series');
   await click(formatChoice('Showdown') ?? document.body);
   expect(textOf('.play-sheet-rule')).toBe(FORMAT_LINES.showdown);
-  expect(tagged()).toStrictEqual(['Blind']);
+  expect(tagged()).toStrictEqual(['Blind', 'Draft']);
+  // Play drafts by default (ADR 0095, draft-flow.ts); this walk teaches the formats' boxes, on a
+  // lineup picked blind.
+  await click(pickingChoice('Blind') ?? document.body);
   await closeSheet();
 }
 
@@ -194,6 +208,7 @@ async function firstFormats(): Promise<void> {
   await onScreen('home');
   await openSheet();
   await click(formatChoice('Blind') ?? document.body);
+  // Blind's format never drafts: the Picking row, and its New tag, are gone.
   expect(tagged()).toStrictEqual([]);
   await closeSheet();
   await click(visible('.home-play')[0] ?? document.body);
@@ -228,7 +243,8 @@ export async function runFirstVisitFlow(): Promise<void> {
   await click(button('Home'));
   await onScreen('home');
   // A new series is Best of 5 from now on (ADR 0090 addendum).
-  expect(playMeta()).toBe('vs Normal bot · Best of 5 · Reveal');
+  // Drafted from now on (ADR 0095).
+  expect(playMeta()).toBe('vs Normal bot · Best of 5 · Reveal · Draft');
   expect(textsOf('.home-link')).toStrictEqual(['Free play']);
   // The first visit's header row is the whole tab's (ADR 0087).
   const after = headerAnchors('Play, after the first series', 'skip');

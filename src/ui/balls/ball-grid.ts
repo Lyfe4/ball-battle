@@ -20,9 +20,14 @@ export interface BallGridState {
    * lineup's "Slot 2 ✕": a tap takes the ball out). `spoken` is the note in words.
    */
   readonly notes?: ReadonlyMap<string, { readonly shown: string; readonly spoken: string }>;
-  /** ▲ or ▼ on each tile for how it fares against `against` (quick match only). */
+  /**
+   * ▲ or ▼ on each tile for how it fares against `against` (quick match), or against a ball of its
+   * own (`againstOf`: the draft's hint against the bot's picks, ADR 0095).
+   */
   readonly marks?: {
     readonly against: string;
+    /** Each tile's own opponent, by name, where tiles differ. */
+    readonly againstOf?: ReadonlyMap<string, string>;
     readonly leans: ReadonlyMap<string, Lean>;
     /** Each tile's level against the other ball, when not even (ADR 0073). */
     readonly levels?: ReadonlyMap<string, Level | undefined>;
@@ -142,7 +147,7 @@ export function createBallGrid(
       const against =
         next.marks === undefined || lean === 'even'
           ? ''
-          : `, ${next.marks.levels === undefined ? '' : `${how} `}${lean} against ${next.marks.against}`;
+          : `, ${next.marks.levels === undefined ? '' : `${how} `}${lean} against ${next.marks.againstOf?.get(ball.id) ?? next.marks.against}`;
       tile.setAttribute(
         'aria-label',
         `${ball.name}${against}${spoken === undefined ? '' : `, ${spoken}`}`,

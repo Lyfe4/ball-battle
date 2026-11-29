@@ -175,7 +175,7 @@ async function sheetRules(): Promise<void> {
   checkStop('the sheet');
   expect(
     visible('dialog.play-sheet .segmented-label').map((label) => label.textContent),
-  ).toStrictEqual(['Length', 'Format', 'Bot']);
+  ).toStrictEqual(['Length', 'Format', 'Picking', 'Bot']);
   expect(
     visible('dialog.play-sheet .play-sheet-format .segmented-text').map((t) => t.textContent),
   ).toStrictEqual(['Reveal', 'Showdown', 'Blind']);
@@ -206,6 +206,9 @@ async function sheetRules(): Promise<void> {
   expect(playMeta()).toBe('vs Easy bot · Best of 3 · Reveal');
 }
 
+/** The setup's Picking row as pressed (ADR 0095): Blind, as the flows' device picks (browser-setup.ts). */
+const BLIND_PICKING = 'Blindunseen';
+
 /** The bot's setup, from an old link: its choices kept through the lineup and Back, then Play's. */
 async function botSetup(): Promise<void> {
   await open('?mode=bo3&fmt=reveal');
@@ -213,7 +216,7 @@ async function botSetup(): Promise<void> {
   expect(visible('.rules-step .screen-title')[0]?.textContent).toBe('vs Bot');
   expect(document.title).toBe('vs Bot · BallBattle');
   checkStop('vs Bot setup');
-  expect(pressed()).toStrictEqual(['Best of 3', 'Reveal', 'Easy']);
+  expect(pressed()).toStrictEqual(['Best of 3', 'Reveal', BLIND_PICKING, 'Easy']);
   expect(visible('.rules-card-name').map((name) => name.textContent)).toStrictEqual([
     'Reveal',
     'Showdown',
@@ -231,7 +234,7 @@ async function botSetup(): Promise<void> {
   await card('Showdown');
   expect(search()).toBe('?mode=bo5&fmt=showdown');
   await click(button('Hard bot'));
-  expect(pressed()).toStrictEqual(['Best of 5', 'Showdown', 'Hard']);
+  expect(pressed()).toStrictEqual(['Best of 5', 'Showdown', BLIND_PICKING, 'Hard']);
   // Escape only ever closes things: it leaves the setup where it is.
   await userEvent.keyboard('{Escape}');
   expect(search()).toBe('?mode=bo5&fmt=showdown');
@@ -244,7 +247,7 @@ async function botSetup(): Promise<void> {
   // Back to the setup finds it as it was left; one more Back is home.
   await back();
   expect(search()).toBe('?mode=bo5&fmt=showdown');
-  expect(pressed()).toStrictEqual(['Best of 5', 'Showdown', 'Hard']);
+  expect(pressed()).toStrictEqual(['Best of 5', 'Showdown', BLIND_PICKING, 'Hard']);
   await click(button('Choose lineup'));
   await settle();
   await inAppBack();
@@ -288,7 +291,7 @@ async function oldLinks(): Promise<void> {
   expect(pressed()).toStrictEqual(['Best of 3', 'Blind']);
   checkStop('setup from a link');
   await open('?mode=bo3&fmt=loser');
-  expect(pressed()).toStrictEqual(['Best of 3', 'Showdown', 'Hard']);
+  expect(pressed()).toStrictEqual(['Best of 3', 'Showdown', BLIND_PICKING, 'Hard']);
   await open('?mode=bo3&fmt=reveal');
   await click(button('Choose lineup'));
   await settle();
@@ -301,7 +304,7 @@ async function oldLinks(): Promise<void> {
   await arrive('?mode=bo5&fmt=showdown&step=lineup');
   await inAppBack();
   expect(search()).toBe('?mode=bo5&fmt=showdown');
-  expect(pressed()).toStrictEqual(['Best of 5', 'Showdown', 'Hard']);
+  expect(pressed()).toStrictEqual(['Best of 5', 'Showdown', BLIND_PICKING, 'Hard']);
   await inAppBack();
   expect(search()).toBe('');
 

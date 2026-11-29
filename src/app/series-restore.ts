@@ -61,7 +61,7 @@ export function savedOf(session: SeriesSession): SavedSeries {
 
 /** The setup without its picks: a live series' own setup, before any were made. */
 function withoutPicks(setup: SeriesSetup): SeriesSetup {
-  const { ruleset, seed, a, b, opponent, format, bestOf } = setup;
+  const { ruleset, seed, a, b, opponent, format, bestOf, lineup, draftSize } = setup;
   return {
     ruleset,
     seed,
@@ -70,6 +70,9 @@ function withoutPicks(setup: SeriesSetup): SeriesSetup {
     opponent,
     ...(format === undefined ? {} : { format }),
     ...(bestOf === undefined ? {} : { bestOf }),
+    // A drafted series' lineups are its draft (ADR 0095).
+    ...(lineup === undefined ? {} : { lineup }),
+    ...(draftSize === undefined ? {} : { draftSize }),
   };
 }
 

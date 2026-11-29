@@ -197,6 +197,8 @@ describe('the Play tab’s mode box (ADR 0081, Option B)', () => {
       { name: 'Against', choices: ['vs Bot', 'vs Friend'], chosen: ['vs Bot'] },
       { name: 'Length', choices: ['Best of 3', 'Best of 5'], chosen: ['Best of 5'] },
       { name: 'Format', choices: ['Reveal', 'Showdown', 'Blind'], chosen: ['Reveal'] },
+      // How the lineups are picked (ADR 0095); the flows' device picks blind (browser-setup.ts).
+      { name: 'Picking', choices: ['Draft', 'Blind'], chosen: ['Blind'] },
       { name: 'Bot', choices: ['Easy', 'Normal', 'Hard'], chosen: ['Normal'] },
     ]);
     // A format is heard with how it plays.

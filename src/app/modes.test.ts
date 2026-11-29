@@ -42,7 +42,12 @@ function memory(entries: Record<string, string> = {}) {
 
 describe('home’s Play (ADR 0055)', () => {
   it('is Best of 5 · Reveal · vs Normal bot with nothing chosen (ADR 0090 addendum)', () => {
-    expect(FIRST_PLAY).toStrictEqual({ format: 'reveal', bestOf: 5, level: 'normal' });
+    expect(FIRST_PLAY).toStrictEqual({
+      format: 'reveal',
+      bestOf: 5,
+      level: 'normal',
+      picking: 'draft',
+    });
     expect(loadPlaySetup(memory().storage)).toStrictEqual(FIRST_PLAY);
   });
 
@@ -54,11 +59,16 @@ describe('home’s Play (ADR 0055)', () => {
 
   it('remembers the last series set up against the bot: length, format and level', () => {
     const { storage, store } = memory();
-    savePlaySetup(storage, { format: 'showdown', bestOf: 5, level: 'hard' });
+    savePlaySetup(storage, { format: 'showdown', bestOf: 5, level: 'hard', picking: 'blind' });
     expect(store.get(PLAY_FORMAT_STORAGE_KEY)).toBe('showdown');
     expect(store.get(SERIES_LENGTH_STORAGE_KEY)).toBe('5');
     expect(store.get(BOT_LEVEL_STORAGE_KEY)).toBe('hard');
-    expect(loadPlaySetup(storage)).toStrictEqual({ format: 'showdown', bestOf: 5, level: 'hard' });
+    expect(loadPlaySetup(storage)).toStrictEqual({
+      format: 'showdown',
+      bestOf: 5,
+      level: 'hard',
+      picking: 'blind',
+    });
   });
 
   it('reads anything it can’t use, or storage that throws, as a first visit', () => {
@@ -75,7 +85,7 @@ describe('home’s Play (ADR 0055)', () => {
 
   it('opens the remembered series’ lineup in one tap, with no setup step', () => {
     const params = new URLSearchParams('view=manual&ball=storm');
-    writePlayParams(params, { format: 'reveal', bestOf: 5, level: 'hard' });
+    writePlayParams(params, { format: 'reveal', bestOf: 5, level: 'hard', picking: 'blind' });
     expect(params.toString()).toBe('mode=bo5&fmt=reveal&step=lineup');
     expect(parseRoute(params, BALL_LOOKUP)).toMatchObject({
       screen: 'series',
@@ -111,7 +121,7 @@ describe('what the Play tab’s box starts (ADR 0081, Option B)', () => {
     const { storage, store } = memory();
     savePlayChoice(storage, {
       opponent: 'friend',
-      bot: { format: 'blind', bestOf: 5, level: 'hard' },
+      bot: { format: 'blind', bestOf: 5, level: 'hard', picking: 'blind' },
       friend: { format: 'showdown', bestOf: 5, turns: false },
     });
     expect(store.get(PLAY_OPPONENT_STORAGE_KEY)).toBe('friend');
@@ -121,7 +131,7 @@ describe('what the Play tab’s box starts (ADR 0081, Option B)', () => {
     expect(store.get(PLAY_FORMAT_STORAGE_KEY)).toBe('blind');
     expect(loadPlayChoice(storage, ['bot', 'friend'])).toStrictEqual({
       opponent: 'friend',
-      bot: { format: 'blind', bestOf: 5, level: 'hard' },
+      bot: { format: 'blind', bestOf: 5, level: 'hard', picking: 'blind' },
       friend: { format: 'showdown', bestOf: 5, turns: false },
     });
   });

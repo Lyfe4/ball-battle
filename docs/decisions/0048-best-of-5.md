@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-13
-- Amended by: ADR 0055 (the length is chosen on each opponent's setup screen), ADR 0090 addendum
+- Amended by: ADR 0055 (the length is chosen on each opponent's setup screen), ADR 0090 addendum, ADR 0095 addendum (a drafted lineup)
   (2026-11-27: Best of 5 is now the default length of a new series, after a device's guided first
   series, unless the player chose otherwise; a link with no length is still Best of 3)
 - Amends: ADR 0017 (a series' length is part of its setup), ADR 0035 (Hard plays any length),
@@ -183,3 +183,10 @@ Reveal against Hard:
 - Negative: Reveal now appears twice for Best of 3 (Play and its card on Other modes).
 - Negative: a Best of 5 pick screen on a short phone scrolls for its last rows; the browser suite
   takes a few minutes longer with whole Best of 5 series in three engines.
+
+## Addendum (2026-11-29): a drafted lineup is longer than its series (ADR 0095)
+
+A series' length still says how many rounds it can take and how many wins take it, and a blind
+lineup is still `bestOf` balls. A drafted lineup is `draftSize` balls (6 for a Best of 5, 4 for a
+Best of 3): one spare, so every round with more than one ball left a side is a pick, the last one
+too (`pickedRoundsOf`). `lineupSizeOf(setup)` is the one place a lineup's size is read.

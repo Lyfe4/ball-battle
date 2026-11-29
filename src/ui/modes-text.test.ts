@@ -27,22 +27,22 @@ import { FORMAT_LINES } from './series-text.ts';
 describe('the words for the ways to play (ADR 0046, 0055)', () => {
   it('says what home’s Play starts, in words, not only “Play”', () => {
     expect(PLAY_LABEL).toBe('Play');
-    expect(playLine({ format: 'reveal', bestOf: 3, level: 'normal' })).toBe(
+    expect(playLine({ format: 'reveal', bestOf: 3, level: 'normal', picking: 'blind' })).toBe(
       'Best of 3 · Reveal · vs Normal bot',
     );
-    expect(playLine({ format: 'reveal', bestOf: 5, level: 'hard' })).toBe(
+    expect(playLine({ format: 'reveal', bestOf: 5, level: 'hard', picking: 'blind' })).toBe(
       'Best of 5 · Reveal · vs Hard bot',
     );
-    expect(playSpoken({ format: 'showdown', bestOf: 5, level: 'easy' })).toBe(
+    expect(playSpoken({ format: 'showdown', bestOf: 5, level: 'easy', picking: 'blind' })).toBe(
       'Play Best of 5, Showdown, against the Easy bot',
     );
   });
 
   it('names no level for Blind, where the bot makes no choices', () => {
-    expect(playLine({ format: 'blind', bestOf: 3, level: 'hard' })).toBe(
+    expect(playLine({ format: 'blind', bestOf: 3, level: 'hard', picking: 'blind' })).toBe(
       'Best of 3 · Blind · vs bot',
     );
-    expect(playSpoken({ format: 'blind', bestOf: 3, level: 'hard' })).toBe(
+    expect(playSpoken({ format: 'blind', bestOf: 3, level: 'hard', picking: 'blind' })).toBe(
       'Play Best of 3, Blind, against the bot',
     );
   });
@@ -52,7 +52,7 @@ describe('the words for the ways to play (ADR 0046, 0055)', () => {
   });
 
   it('says in the box exactly what Play starts (ADR 0081, Option B)', () => {
-    const bot = { format: 'reveal', bestOf: 5, level: 'normal' } as const;
+    const bot = { format: 'reveal', bestOf: 5, level: 'normal', picking: 'blind' } as const;
     const friend = { format: 'reveal', bestOf: 3, turns: false } as const;
     const vsBot = { opponent: 'bot', bot, friend } as const;
     expect(boxWho(vsBot)).toBe('vs Normal bot');
@@ -90,6 +90,7 @@ describe('the words for the ways to play (ADR 0046, 0055)', () => {
       format: 'Format',
       how: 'How',
       level: 'Bot',
+      picking: 'Picking',
     });
     expect(FORMAT_HINTS).toStrictEqual({
       reveal: 'take turns',

@@ -96,12 +96,14 @@ export function createAnswerStep(lookup: DefinitionLookup, actions: AnswerAction
     const first = formatOf(state.setup) === 'reveal' ? firstToShowOf(state.setup) : undefined;
     const seed = state.setup.seed;
     let times = tossed.get(seed);
-    if (first !== undefined && times === undefined) {
+    // A draft's toss was its first pick (ADR 0095): round 1 shows who it left to show first.
+    const tossHere = first !== undefined && state.setup.lineup !== 'draft';
+    if (tossHere && times === undefined) {
       times = offlineToss(Date.now());
       tossed.set(seed, times);
     }
     const stage =
-      first === undefined || times === undefined
+      !tossHere || times === undefined
         ? undefined
         : toss.show({ first, key: String(seed), seats: BOT_SEATS, times, now: () => Date.now() });
     const tossing = stage !== undefined && stage !== 'done';

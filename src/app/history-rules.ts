@@ -23,6 +23,7 @@ export type ScreenKey =
   | 'manual-entry'
   | 'series-rules'
   | 'series-lineup'
+  | 'series-draft'
   | 'series'
   | 'outdated'
   | 'online'
@@ -48,6 +49,7 @@ export function screenKeyOf(route: Route): ScreenKey {
     case 'series':
       if (route.step === 'rules') return 'series-rules';
       if (route.step === 'lineup') return 'series-lineup';
+      if (route.step === 'draft') return 'series-draft';
       return 'series';
     default:
       return route.screen;

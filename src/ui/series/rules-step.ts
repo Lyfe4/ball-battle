@@ -7,6 +7,8 @@ import { lengthChoiceOf } from '../modes-text.ts';
 import { createScreenHeader } from '../screen-header.ts';
 import { createSegmented } from '../segmented.ts';
 import { FORMAT_LINES, FORMAT_SHORT, LEVEL_NAMES } from '../series-text.ts';
+import type { LineupKind } from '../../sim/draft.ts';
+import { PICKING_CHOICES, PICKING_LABEL, PICKING_RULES } from '../draft-text.ts';
 
 /** What the setup shows as chosen: the length, the format and (against the bot) its level. */
 export interface SetupChoices {
@@ -15,6 +17,8 @@ export interface SetupChoices {
   readonly level: string;
   /** Against a friend where the build offers it: played by turns, not live (ADR 0085). */
   readonly turns?: boolean;
+  /** Against the bot: a draft or blind lineups (ADR 0095); Blind's format always picks blind. */
+  readonly picking?: LineupKind;
 }
 
 export interface RulesStep {
@@ -30,6 +34,8 @@ export interface RulesOptions {
   readonly formats: readonly Format[];
   /** Against the bot: its level, shown where the bot makes choices (never for Blind). */
   readonly levels: boolean;
+  /** Against the bot: Picking, Draft or Blind (ADR 0095), shown for Reveal and Showdown. */
+  readonly picking?: boolean;
   /** One quiet line under the choices: what the match asks of the player (live play). */
   readonly note?: string;
   /** What the main button says (else Choose lineup): vs Friend sends the challenge from here. */
@@ -129,6 +135,26 @@ export function createRulesStep(options: RulesOptions, actions: RulesActions): R
   );
   levelRoot.hidden = !options.levels;
 
+  const pickingRoot = element('div', 'rules-picking segmented-rows');
+  const pickingKinds: readonly LineupKind[] = ['draft', 'blind'];
+  const pickingChoice = createSegmented(
+    pickingRoot,
+    `${id}-picking`,
+    PICKING_LABEL,
+    pickingKinds.map((kind) => ({
+      value: kind,
+      text: PICKING_CHOICES[kind].text,
+      hint: PICKING_CHOICES[kind].hint,
+    })),
+    'draft',
+    (picking) => {
+      choose({ picking });
+    },
+  );
+  const pickingRule = element('p', 'series-step-hint rules-rule');
+  const pickingGroup = element('div', 'rules-group rules-picking-group');
+  pickingGroup.append(pickingRoot, pickingRule);
+
   const paceRoot = element('div', 'rules-pace segmented-rows');
   const pace = createSegmented(
     paceRoot,
@@ -146,7 +172,7 @@ export function createRulesStep(options: RulesOptions, actions: RulesActions): R
   paceRoot.hidden = options.turns === undefined;
 
   const body = element('div', 'rules-body');
-  body.append(paceRoot, lengthGroup, formatGroup, levelRoot);
+  body.append(paceRoot, lengthGroup, formatGroup, pickingGroup, levelRoot);
   const note = element('p', 'rules-note', options.note ?? '');
   note.hidden = options.note === undefined && options.turns === undefined;
   body.append(note);
@@ -166,12 +192,20 @@ export function createRulesStep(options: RulesOptions, actions: RulesActions): R
       card.setAttribute('aria-pressed', String(format === choices.format));
     }
     levelRoot.hidden = !options.levels || !botChooses(choices.format);
+    const picking = choices.picking ?? 'draft';
+    pickingGroup.hidden = options.picking !== true || choices.format === 'blind';
+    pickingChoice.select(picking);
+    setText(pickingRule, PICKING_RULES[picking]);
+    const drafting = !pickingGroup.hidden && picking === 'draft';
     levels.select(choices.level);
     const turns = choices.turns === true ? options.turns : undefined;
     const byTurns = turns !== undefined;
     pace.select(byTurns ? 'turns' : 'live');
     setText(note, turns?.note ?? options.note ?? '');
-    setText(next, byTurns ? 'Choose lineup' : (options.next ?? 'Choose lineup'));
+    setText(
+      next,
+      byTurns ? 'Choose lineup' : (options.next ?? (drafting ? 'Start draft' : 'Choose lineup')),
+    );
   }
 
   return {

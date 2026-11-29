@@ -1,7 +1,8 @@
+import type { Way } from '../app/first-series.ts';
 import { drawBallIcon } from '../render/ball-icon.ts';
 import type { BallDefinition } from '../sim/types.ts';
 import { element, setHidden, setText } from './dom.ts';
-import type { Format, SeriesState } from '../sim/series.ts';
+import type { SeriesState } from '../sim/series.ts';
 import type { Opponent, PlayChoice } from '../app/modes.ts';
 import { busyOnClick } from './busy-button.ts';
 import { shapeIcon } from './icons.ts';
@@ -42,8 +43,8 @@ export interface HomeActions {
   readonly asksWho?: () => boolean;
   /** What to play offers Live or By turns against a friend (ADR 0085). */
   readonly turns?: boolean;
-  /** A format What to play tags "New" (ADR 0090): not tried since the first series. */
-  readonly isNew?: (format: Format) => boolean;
+  /** A format, or the draft, What to play tags "New" (ADR 0090, 0095): not tried since. */
+  readonly isNew?: (way: Way) => boolean;
 }
 
 export interface Home {

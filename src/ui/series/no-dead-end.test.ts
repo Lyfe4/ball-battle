@@ -191,6 +191,39 @@ describe('no dead ends in a Best of 5 (ADR 0048)', () => {
   }
 });
 
+describe('no dead ends in a drafted series (ADR 0095)', () => {
+  // Six balls each for a Best of 5: every round is a pick, the last one too.
+  const drafted = (format: 'reveal' | 'showdown'): SeriesSetup => ({
+    ...setupOf(format, ['thorns', 'speedster', 'frost', 'ghost', 'quake', 'hunter']),
+    a: ['brawler', 'archer', 'magnet', 'storm', 'venom', 'vampire'],
+    bestOf: 5,
+    lineup: 'draft',
+    draftSize: 6,
+  });
+  const breadth: Breadth = { draws: 1, picks: 2 };
+  for (const format of ['reveal', 'showdown'] as const) {
+    it(`${format}: every moment offers a way on, live and replayed from its link`, () => {
+      const live: Walked = { moments: 0, decided: [], deadEnds: [] };
+      const start = resolvePicks(beginSession(drafted(format)), randomBot);
+      const answers = start.current === undefined ? screenOf(start, false).choice : undefined;
+      for (const ball of (answers?.options ?? []).slice(0, breadth.picks)) {
+        walk(resolvePicks(pickInSession(start, ball), randomBot), live, [], undefined, breadth);
+      }
+      expect(live.deadEnds).toStrictEqual([]);
+      const rounds = live.decided.map(
+        ({ outcomes }) => outcomes.filter((outcome) => outcome !== 'draw').length,
+      );
+      expect(Math.max(...rounds)).toBe(5);
+      const replayed: Walked = { moments: 0, decided: [], deadEnds: [] };
+      for (const { setup, outcomes } of live.decided) {
+        walk(resolvePicks(beginSession(setup, true), randomBot), replayed, [], outcomes, breadth);
+      }
+      expect(replayed.deadEnds).toStrictEqual([]);
+      expect(replayed.decided).toHaveLength(live.decided.length);
+    });
+  }
+});
+
 describe('no dead ends in the guided first series (ADR 0090)', () => {
   it('offers a way on at every moment, from the bot’s first shown ball to the result', () => {
     guided = true;

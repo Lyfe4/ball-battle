@@ -2,6 +2,7 @@
 // Play, the setup screens, the bot level on the lineup step. Pure, so they are tested without a DOM.
 import {
   botChooses,
+  drafts,
   type FriendSetup,
   type Opponent,
   type PlayChoice,
@@ -18,6 +19,7 @@ import {
 } from '../sim/series.ts';
 import { bestOfName, FORMAT_SHORT, LEVEL_NAMES, seriesRule } from './series-text.ts';
 import { TURNS_BUILD } from '../app/turns-build.ts';
+import { PICKING_CHOICES } from './draft-text.ts';
 
 /** "vs Normal bot": the level a series is played against. */
 export function levelLine(level: string): string {
@@ -27,10 +29,16 @@ export function levelLine(level: string): string {
 /** Home's main button: one word, then what it plays. */
 export const PLAY_LABEL = 'Play';
 
-/** "Best of 5 · Reveal · vs Hard bot": what home's Play starts. Blind has no level to name. */
+/** "Best of 5 · Reveal · Draft · vs Hard bot": what home's Play starts. Blind has no level to name. */
 export function playLine(setup: PlaySetup): string {
   const against = botChooses(setup.format) ? levelLine(setup.level) : 'vs bot';
-  return `${setupLine(setup.format, setup.bestOf)} · ${against}`;
+  return `${botRulesLine(setup)} · ${against}`;
+}
+
+/** "Best of 5 · Reveal · Draft": a bot series' rules, naming the draft where it drafts (ADR 0095). */
+export function botRulesLine(setup: PlaySetup): string {
+  const line = setupLine(setup.format, setup.bestOf);
+  return drafts(setup) ? `${line} · ${PICKING_CHOICES.draft.text}` : line;
 }
 
 /** The same in words, for the button's accessible name. */
@@ -38,7 +46,8 @@ export function playSpoken(setup: PlaySetup): string {
   const against = botChooses(setup.format)
     ? `the ${LEVEL_NAMES[setup.level] ?? setup.level} bot`
     : 'the bot';
-  return `${PLAY_LABEL} ${bestOfName(setup.bestOf)}, ${FORMAT_SHORT[setup.format]}, against ${against}`;
+  const draft = drafts(setup) ? `, ${PICKING_CHOICES.draft.text}` : '';
+  return `${PLAY_LABEL} ${bestOfName(setup.bestOf)}, ${FORMAT_SHORT[setup.format]}${draft}, against ${against}`;
 }
 
 /** Each opponent as the sheet names it, and the heading of its setup screen. */
@@ -72,7 +81,7 @@ export function boxRules(choice: PlayChoice): string {
     const how = TURNS_BUILD && choice.friend.turns ? 'By turns' : 'Live';
     return `${how} · ${setupLine(choice.friend.format, choice.friend.bestOf)}`;
   }
-  return setupLine(choice.bot.format, choice.bot.bestOf);
+  return botRulesLine(choice.bot);
 }
 
 /**
@@ -91,6 +100,7 @@ export const SHEET_WORDS = {
   format: 'Format',
   how: 'How',
   level: 'Bot',
+  picking: 'Picking',
 } as const;
 
 /**
