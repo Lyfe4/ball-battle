@@ -2,7 +2,7 @@
 // change a player reads, to that player's own topic, only on commit, only with the flag on, and
 // never for a write that changes nothing they read. Read straight from `realtime.messages`, which
 // Realtime broadcasts from once the write commits.
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import type { Sql } from './db.ts';
 import { startedLive } from './test/live-support.ts';
 import {
@@ -223,9 +223,13 @@ describe('a drafted start (ADR 0095 phase 2)', () => {
       insert into game.starts (player_a, player_b, format, best_of, deadline_at, draft_size,
         draft_first, series_key, key_id, pick_deadline_at)
       values (${a.userId}, ${b.userId}, 'reveal', 3, now() + interval '30 seconds', 4, 'a',
-        gen_random_uuid(), 'k', now() + interval '17 seconds')
+        gen_random_uuid(), ${deps.config.currentSeedKey.id}, now() + interval '17 seconds')
       returning id`;
     const id = start?.id ?? '';
+    // Never left for another file's sweep to settle (its draft would run out meanwhile).
+    onTestFinished(async () => {
+      await admin`delete from game.starts where id = ${id}`;
+    });
     // A's first pick, never opened by a read: it opens the start and picks in one statement.
     const first = () => admin`
       update game.starts set draft_picks = draft_picks || 'archer'::text,
