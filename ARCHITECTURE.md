@@ -46,6 +46,13 @@ A one-page map of BallBattle, from the tick to the database. The rules behind ea
 renderer interpolates between the last two worlds, effects and sounds read the events. Nothing
 feeds back into the sim.
 
+**A series against the bot.** Play opens a draft (`screens/series-draft.ts`, ADR 0095): the sides
+pick in turns from one pool, the bot's picks from `sim/bot-draft.ts`; then the rounds
+(`screens/series-play.ts`), each round's bot pick from `sim/bot.ts`. The whole series is one
+record (`SeriesSetup`: its rules, both lineups in pick order, every pick, the seed) that
+`sim/series-verify.ts` replays, so a link, a reload (`app/series-save.ts`) and a server check
+it the same way. Nothing of it reaches a server.
+
 **A live friend match.** The page sends a challenge (`POST /challenges`); the friend accepts; both
 pick lineups at once (`/starts`); the server makes the series and its secret seeds. Each phone
 reads `GET /series/:id` (a heartbeat every ~2 s, faster while the other can move); a pick is
@@ -61,7 +68,7 @@ what nobody reads any more and deletes players away too long.
 | Site and functions       | `main--battle-ball.netlify.app`     | `battle-ball.netlify.app`                |
 | Database, Auth, Realtime | Supabase `ballbattle-staging`       | Supabase `ballbattle-production`         |
 | Migrations               | Migrate staging workflow, each push | Publish workflow, before `release` moves |
-| Switches                 | all on                              | see `docs/launch-checklist.md`           |
+| Switches                 | all on                              | all on since 29 November 2026            |
 
 Deploys: merging to `main` builds staging. Nothing reaches production until the Publish workflow
 fast-forwards `release` to a green `main` commit, after migrating production. Rollback: Netlify's

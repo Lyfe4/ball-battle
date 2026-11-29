@@ -22,7 +22,10 @@ arena until one wins, and every decision is made before the fight starts.
 - **Best of 5 against a bot** (five balls, first to three; Best of 3 in the vs Bot setup) at three
   levels (Easy, Normal, Hard) in three draft formats: Reveal (take turns showing first, after a
   coin toss; the main mode, one tap from home), Showdown and Blind
-  ([ADR 0048](docs/decisions/0048-best-of-5.md)). A brand-new device's first series is a guided
+  ([ADR 0048](docs/decisions/0048-best-of-5.md)). Against the bot, Reveal and Showdown lineups are
+  **drafted** by default: both sides pick in turns from one pool, six balls each for a Best of 5,
+  and a ball one side takes is gone for the other ([ADR 0095](docs/decisions/0095-draft.md)). A
+  brand-new device's first series is a guided
   Best of 3 against the Easy bot ([ADR 0090](docs/decisions/0090-first-five-minutes.md)).
 - **Live friend matches** (staging, and the live site while vs Friend is switched on, [ADR 0068](docs/decisions/0068-hosted-projects.md);
   [ADR 0053](docs/decisions/0053-live-friend-matches.md)): send a link, wait in the lobby, and play
@@ -125,13 +128,16 @@ they hit; the match ends by knockout or at a 60-second time limit.
 | Venom       | Light bumps that poison its enemy: a few small poison hits follow each bump.                           |
 | Berserker   | The most health. Every hit it takes builds rage (up to 3); its next bump lets it all out.              |
 | Sniper      | Locks onto its enemy with a laser, then fires one heavy shot down the line.                            |
+| Hunter      | Hits slow prey hardest, and leaves snares on the court that hold what runs into them.                  |
 | Quake       | Every wall it hits sends out a small, wide shockwave, as often as five times a second.                 |
 | Magnet      | Pulls its enemy in every 2 s, and at once when hit from range, forcing a brawl. Hits hard.             |
 | Ghost       | Phases 1 s in every 4: nothing touches it then, and it hits what it passes through.                    |
 | Necromancer | Keeps a skeleton out that bites its enemy and draws aimed attacks; a new one rises soon after.         |
 | Chrono      | Rewinds a big hit (a shot, a strike, a blast or a knockout), then recharges for 10 s.                  |
 | Titan       | Grows bigger as the match goes on, and its bumps grow with it. The one ball that changes size.         |
+| Tortoise    | Its shell takes 3 off every hit, so small hits land half.                                              |
 | Inferno     | Leaves a trail of fire that burns whoever crosses it, one burn at a time, and burns up skulls.         |
+| Ra          | Left unhurt for 5.5 s, it flares, burning every enemy near it; any hit restarts it.                    |
 | Boomerang   | Throws a boomerang that hits on the way out and on the way back, then catches it.                      |
 | Bomber      | Drops one big bomb every few seconds; it blows when an enemy runs into it, or its fuse runs out.       |
 | Spartan     | Plants its shield (half speed, every hit does half) for 2 s, then throws its spear.                    |
@@ -140,9 +146,11 @@ they hit; the match ends by knockout or at a 60-second time limit.
 | Spider      | Webs every wall it bounces off; a ball that bounces off a web is slowed and nipped.                    |
 | Battery     | Stores a third of every big strike or blast it takes; its next bump lets it all out.                   |
 | Slime       | At half health it splits in two smaller, faster halves; the enemy must finish both.                    |
+| Hydra       | Every big hit it takes grows a head (up to five): harder bites, a little slower.                       |
 | Balloon     | Floats: area hits (strikes, blasts, shockwaves) do half, but shots hit it harder.                      |
 | Banshee     | Every few seconds it wails all around it; nothing blocks or reduces the wail.                          |
 | Kraken      | Tentacles rise under its enemy, hold it and crush it; bigger balls take more.                          |
+| Poseidon    | Its waves sweep enemies toward the far wall; one that hits that wall within 2 s crashes.               |
 | Mirage      | Shows a shimmering copy beside it, and aimed shots and strikes go for the copy.                        |
 | Jouster     | Its lance hits triple when it bumps head-on, but a glancing bump only scratches.                       |
 
@@ -330,7 +338,8 @@ with its status and what superseded it; ADR 0001 to 0003 cover the rules above. 
 the whole system, client to database: [ARCHITECTURE.md](ARCHITECTURE.md). How to set up, test and
 ship a change: [CONTRIBUTING.md](CONTRIBUTING.md). Every rule in full: [CLAUDE.md](CLAUDE.md).
 
-Production bundle (28 November 2026, ruleset 24, 32 balls, vs Friend on as production builds it):
+Production bundle (28 November 2026, ruleset 24, 32 balls, vs Friend on as production builds it;
+the budget it is held to is in `scripts/bundle-budget.ts`):
 491.0 kB JS (154.4 kB gzipped), of which the Balls tab's manual (4.1 kB gzipped) is a chunk of its
 own; 132.5 kB CSS (22.0 kB gzipped); and the self-hosted font's Latin
 subset at 41.34 kB. First version baseline: 5.05 kB JS (2.41 kB gzipped).
