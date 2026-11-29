@@ -1,6 +1,8 @@
 // The draft against the bot, wired (ADR 0095): its session, the bot's picks on a readable beat,
 // the device's save after every pick (ADR 0042) and, once both sides have their balls, the series
-// it plays handed on to round 1's pick. The screen (ui/series/draft-step.ts) only draws.
+// it plays handed on to round 1's pick. The screen (ui/series/draft-step.ts) only draws. A fresh
+// draft opens with its coin toss (who picks first, 2026-11-30): the bot's first pick waits for it.
+import { offlineToss, type TossTimes } from '../app/coin-toss.ts';
 import {
   beginDraft,
   botPicks,
@@ -62,6 +64,17 @@ export function createDraftFlow(balls: readonly BallDefinition[], host: DraftHos
   let timer: number | undefined;
   /** The coach stays up through this device's first draft, Back and forth included. */
   let teaching = false;
+  /** Each draft's toss, by its seed: it plays once, as the draft first shows with no picks. */
+  const tossed = new Map<number, TossTimes>();
+  const tossOf = (current: DraftSession): TossTimes | undefined => {
+    if (current.draft.a.length + current.draft.b.length > 0) return undefined;
+    let times = tossed.get(current.seed);
+    if (times === undefined) {
+      times = offlineToss(Date.now());
+      tossed.set(current.seed, times);
+    }
+    return times;
+  };
 
   const step = createDraftStep(balls, {
     onBack: () => {
@@ -85,6 +98,7 @@ export function createDraftFlow(balls: readonly BallDefinition[], host: DraftHos
   const viewOf = (current: DraftSession) => {
     const tip: CoachTip | undefined = teaching ? { steps: FIRST_DRAFT_STEPS } : undefined;
     const suggestion = suggestionOf(current, roster);
+    const times = tossOf(current);
     return {
       draft: current.draft,
       rulesLine: `${setupLine(current.format, current.bestOf)} · ${PICKING_CHOICES.draft.text}`,
@@ -92,6 +106,9 @@ export function createDraftFlow(balls: readonly BallDefinition[], host: DraftHos
       level: { id: current.level, open: current.draft.a.length === 0 },
       ...(tip === undefined ? {} : { tip }),
       ...(suggestion === undefined ? {} : { suggestion }),
+      ...(times === undefined
+        ? {}
+        : { toss: { key: String(current.seed), times, now: () => Date.now() } }),
     };
   };
 
@@ -114,10 +131,12 @@ export function createDraftFlow(balls: readonly BallDefinition[], host: DraftHos
     const current = session;
     if (current === undefined) return;
     if (turnOf(current) === 'b') {
+      // Its first pick waits for the coin to land and be read.
+      const landed = Math.max(0, (tossOf(current)?.doneAt ?? 0) - Date.now());
       timer = window.setTimeout(() => {
         timer = undefined;
         changed(botPicks(current, roster));
-      }, BOT_PICK_MS);
+      }, landed + BOT_PICK_MS);
       return;
     }
     const setup = setupOf(current);

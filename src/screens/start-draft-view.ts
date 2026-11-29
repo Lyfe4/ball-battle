@@ -2,8 +2,10 @@
 // from the player's seat. The server holds every pick in the order made; with who drafted first
 // and the snake they say whose each is. The player's balls are side A of the screen's draft, the
 // friend's side B, so the screen reads the same against a friend as against the bot.
+import type { TossTimes } from '../app/coin-toss.ts';
 import { suggestionIn } from '../app/draft-session.ts';
-import type { StartView } from '../api/start.ts';
+import { DRAFT_LEAD_MS, DRAFT_PICK_MS, type StartView } from '../api/start.ts';
+import { TOSS_FLIP_MS, TOSS_HOLD_MS } from '../api/live.ts';
 import { draftOrder, type DraftState } from '../sim/draft.ts';
 import { PICKING_CHOICES } from '../ui/draft-text.ts';
 import { setupLine } from '../ui/modes-text.ts';
@@ -39,11 +41,31 @@ export function nextPickOf(view: StartView): number | undefined {
   return order[index] === view.you ? index : undefined;
 }
 
+/**
+ * After the start, "Get ready" for this long (the other phone hears of the start by a poke), then
+ * the coin: flip and hold end exactly as the first pick's extra time does (DRAFT_LEAD_MS), so the
+ * first drafter still has the whole DRAFT_PICK_MS once the coin is read.
+ */
+export const DRAFT_TOSS_READY_MS = DRAFT_LEAD_MS - TOSS_FLIP_MS - TOSS_HOLD_MS;
+
+/**
+ * The live draft's coin toss on the server's clock, from the first pick's deadline (the start plus
+ * DRAFT_LEAD_MS + DRAFT_PICK_MS), the same moments on both phones; none once a pick is in.
+ */
+export function draftTossOf(view: StartView): TossTimes | undefined {
+  const drafted = view.drafted;
+  if (drafted === null || drafted.picks.length > 0 || drafted.pickBy === null) return undefined;
+  const startedAt = drafted.pickBy - DRAFT_PICK_MS - DRAFT_LEAD_MS;
+  const flipAt = startedAt + DRAFT_TOSS_READY_MS;
+  return { flipAt, landAt: flipAt + TOSS_FLIP_MS, doneAt: flipAt + TOSS_FLIP_MS + TOSS_HOLD_MS };
+}
+
 /** What the draft screen shows for `view` with `seconds` left on the pick due. */
 export function draftStepViewOf(
   view: StartView,
   seconds: number | undefined,
   roster: readonly string[],
+  serverNow?: () => number,
 ): DraftStepView | undefined {
   const draft = seatedDraft(view);
   if (draft === undefined) return undefined;
@@ -51,6 +73,7 @@ export function draftStepViewOf(
   const rematch = view.rematchOf === null ? '' : 'Rematch, same rules · ';
   const suggestion = suggestionIn(draft, roster);
   const autoPick = autoPickOf(view);
+  const times = serverNow === undefined ? undefined : draftTossOf(view);
   return {
     draft,
     rulesLine: `${rematch}${setupLine(view.format, view.bestOf)} · ${PICKING_CHOICES.draft.text}`,
@@ -58,6 +81,9 @@ export function draftStepViewOf(
     ...(suggestion === undefined ? {} : { suggestion }),
     ...(seconds === undefined ? {} : { seconds }),
     ...(autoPick === undefined ? {} : { autoPick }),
+    ...(times === undefined || serverNow === undefined
+      ? {}
+      : { toss: { key: view.id, times, now: serverNow } }),
   };
 }
 

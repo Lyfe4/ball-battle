@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { StartView } from '../api/start.ts';
+import { TOSS_FLIP_MS } from '../api/live.ts';
+import { DRAFT_LEAD_MS, DRAFT_PICK_MS, type StartView } from '../api/start.ts';
 import {
   autoPickOf,
+  DRAFT_TOSS_READY_MS,
   draftStepViewOf,
+  draftTossOf,
   isOlderDraft,
   nextPickOf,
   seatedDraft,
@@ -88,5 +91,30 @@ describe('a read of the draft that lands late', () => {
     expect(isOlderDraft(behind, now)).toBe(false);
     expect(isOlderDraft(now, start({ id: 'another' }))).toBe(false);
     expect(isOlderDraft(undefined, behind)).toBe(false);
+  });
+});
+
+describe('the live draft’s coin toss', () => {
+  it('flips on the server’s clock before the first pick, read before its extra time is up', () => {
+    // The first pick is due DRAFT_LEAD_MS + DRAFT_PICK_MS after the start.
+    const startedAt = T;
+    const first = start({
+      drafted: {
+        size: 4,
+        first: 'a',
+        picks: [],
+        auto: [],
+        pickBy: startedAt + DRAFT_LEAD_MS + DRAFT_PICK_MS,
+      },
+    });
+    const times = draftTossOf(first);
+    expect(times?.flipAt).toBe(startedAt + DRAFT_TOSS_READY_MS);
+    expect(times?.landAt).toBe(startedAt + DRAFT_TOSS_READY_MS + TOSS_FLIP_MS);
+    expect(times?.doneAt).toBe(startedAt + DRAFT_LEAD_MS);
+    expect(DRAFT_TOSS_READY_MS).toBeGreaterThan(0);
+    expect(draftStepViewOf(first, 9, ROSTER, () => T)?.toss).toMatchObject({ key: 'start', times });
+    // Once a pick is in, there is no toss.
+    expect(draftTossOf(start())).toBeUndefined();
+    expect(draftStepViewOf(start(), 9, ROSTER, () => T)?.toss).toBeUndefined();
   });
 });

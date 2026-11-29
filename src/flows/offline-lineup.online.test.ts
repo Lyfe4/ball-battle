@@ -31,7 +31,9 @@ describe('a phone that goes offline mid-draft', () => {
       const start = new URL(friend.url()).searchParams.get('start');
       const step = (page: typeof friend) => page.locator('#online-lineup .draft-step:visible');
       await step(friend).waitFor();
-      // The sender takes their first pick if the toss gave it to them: then it is the friend's.
+      // The sender takes their first pick if the toss gave it to them (once the coin has landed and
+      // been read): then it is the friend's.
+      await step(sender).locator('.draft-turn:is([data-turn="a"], [data-turn="b"])').waitFor();
       if ((await draftTurnOf(sender)) === 'a') await takeOne(sender, ['storm']);
       await step(friend).locator('.draft-turn[data-turn="a"]').waitFor({ timeout: 10_000 });
       // Every pick the server answered (an offline tap never gets an answer).

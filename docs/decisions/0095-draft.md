@@ -209,3 +209,38 @@ lineups at once for a start made before the draft (`asBlindStart`). Online:
 `live-draft.online.test.ts` (both phones by poke and blocked, a pick running out),
 `offline-lineup.online.test.ts` (flight mode mid-draft), `coin-toss.online.test.ts` (no second
 toss), and every flow that played a live match now drafts (`draftTogether`).
+
+## Addendum (2026-11-30): the hints in full, the coin toss shown, a pick the clock took
+
+Calvin asked for the hints to say what they mean, for the toss to be seen, and for a pick the clock
+made to be told. Shared by the bot's and the online draft (`ui/series/draft-step.ts`).
+
+- **Every pool mark names its ball.** A pool ball's mark (its best against their picks so far,
+  else its worst) now has a small drawing of the ball it is against beside it
+  (`BallGridState.marks.againstBall`, `.ball-tile-vs`); the tile's name and tooltip already said
+  it in words.
+- **A chosen ball against each of theirs.** Choosing a ball (before Take) puts its mark under each
+  of their balls in their tray (▲▲ ▲ = ▼ ▼▼, the marks every screen uses), and a line under the
+  trays says it in words: "Frost beats 2 of theirs · loses to 1" (`app/draft-hints.ts`,
+  `ui/series/draft-hint-view.ts`, `versusLine`). Even shows "=" here, since the row is about every
+  one of theirs. The room for the marks and the line is kept when empty: a tap moves nothing.
+- **Threats.** Each of their balls that beats one of the player's picks wears a ring in the
+  unfavoured colour and a "!" (`danger` in `symbols.ts`, so the legend explains it), and is read
+  as "Kraken, beats your Frost and Titan".
+- **The coach** of the first draft is now a short legend: turns and the pool, what ▲ and ▼ mean,
+  and what a tap and "!" show.
+- **The coin toss, shown.** Before the first pick the series' own coin (`coin-toss.ts`, ADR 0061)
+  plays over the pool (an overlay, so the pool never moves when it goes), with the draft's words:
+  "You pick first", or "Bot picks first, so you show first in round 1" ("Jo picks first, …"
+  live). Nothing can be taken while it plays ("Wait for the toss"); the turn line asks "Who picks
+  first?". Against the bot it flips as the draft first shows (once per draft, by its seed) and the
+  bot's first pick waits for it; live it is timed from the first pick's deadline on the server's
+  clock (`draftTossOf`): "Get ready" for 1.5 s after the start, the 2 s flip, the 1.5 s hold, so it
+  ends exactly when the first pick's extra 5 s does (`DRAFT_LEAD_MS`), on both phones together. A
+  phone that arrives late joins the flip where it has got to, or sees it over. Reduced motion is
+  the coin's own: still, a "?", fading to the winner's face.
+- **A pick the clock took** is told to its player for 3 s in the turn line, a status read out:
+  "Time's up: picked Frost for you", with the seconds left when the next pick is theirs too.
+- **Fits** 390 × 664, the sideways 812 × 375 and 667 × 320, and 1920 × 1080 (`draft-flow.ts`
+  checks the trays, the turn and the pool's first row above the main action, and that neither the
+  coin going nor a choice moves the pool).
