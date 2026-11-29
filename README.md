@@ -13,11 +13,12 @@ arena until one wins, and every decision is made before the fight starts.
 
 ## Features
 
-- **32 balls, each with one mechanic you can watch:** lightning, poison, lifesteal, a sniper's
+- **35 balls, each with one mechanic you can watch:** lightning, poison, lifesteal, a sniper's
   laser, a magnet's pull, a ghost that phases, a necromancer's skull minions, a boomerang, bombs,
   a shield and spear, a curse, webs on the walls, a battery that stores big hits, a slime that
   splits in two, a floating balloon, a wail nothing blocks, a kraken's tentacles, a mirage's
-  decoy copy, a jouster's lance, a hunter's snares, a tortoise's shell, and more.
+  decoy copy, a jouster's lance, a hunter's snares, a tortoise's shell, a sun god's flare, a sea
+  god's wave, a hydra that grows heads, and more.
 - **Best of 5 against a bot** (five balls, first to three; Best of 3 in the vs Bot setup) at three
   levels (Easy, Normal, Hard) in three draft formats: Reveal (take turns showing first, after a
   coin toss; the main mode, one tap from home), Showdown and Blind
