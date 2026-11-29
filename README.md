@@ -185,12 +185,14 @@ summary as gaps for future balls ([ADR 0076](docs/decisions/0076-shape-as-a-warn
 [ADR 0077](docs/decisions/0077-mirage-jouster-thirst.md)). The even pick, the **Brawler**, beats
 nobody and loses only to Thorns.
 
-## Best of 3
+## A series
 
-Tap **Play** on the home screen to play a series against a bot (Showdown, Blind and Best of 5 are
-in the **vs Bot** setup): pick three different balls in order
-(round 1 is your first ball against the bot's first, and so on), and the first to win two rounds
-takes the series. A track shows every round at a glance, the winner ringed and the loser dimmed,
+Tap **Play** on the home screen to play a series against a bot: Best of 5 in Reveal, its lineups
+drafted (both sides pick in turns from one pool, six balls each, a ball one side takes gone for the
+other; [ADR 0095](docs/decisions/0095-draft.md)). The **vs Bot** setup has Best of 3, Showdown,
+Blind and blind lineups too. In the simplest form, Best of 3 with blind lineups, you pick three
+different balls in order (round 1 is your first ball against the bot's first, and so on), and the
+first to win two rounds takes the series. A track shows every round at a glance, the winner ringed and the loser dimmed,
 and a series left with Back (easy to do by accident on a phone) can be resumed where it was. A
 reload, a closed tab or Safari reloading it in the background puts the series back exactly where
 it was; a fight under way starts again from its Fight! moment as the same match. The series is kept
