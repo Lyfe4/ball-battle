@@ -12,6 +12,34 @@ export function startLineupMs(bestOf: BestOf): number {
   return bestOf === 5 ? 75_000 : 60_000;
 }
 
+/**
+ * The live draft (ADR 0095 phase 2): each pick has this long. Twelve picks (Best of 5) at most
+ * 2 min 24 s, and the offline draft's measured picks take 3 to 8 s with the hints to read: room
+ * to read the hints, short enough that a pick the other is waiting on never drags.
+ */
+export const DRAFT_PICK_MS = 12_000;
+/** The first pick has this long more: the other phone learns of the start, and the toss is read. */
+export const DRAFT_LEAD_MS = 5_000;
+/**
+ * From the agreement, both players must open the draft within this long: whoever hasn't loses by
+ * `start_missed` (the clock finishes the draft at random so the series exists, ADR 0080).
+ */
+export const DRAFT_ARRIVE_MS = 30_000;
+
+/** A drafted start as a player sees it: every pick is public, in the order made. */
+export interface DraftedView {
+  /** Balls each side drafts (4, 6 or 8). */
+  readonly size: number;
+  /** Who drafts first (the toss); the other side shows first in round 1. */
+  readonly first: Side;
+  /** Every ball taken, in the order picked (the snake order from `first` says whose). */
+  readonly picks: readonly string[];
+  /** The indexes of `picks` the clock took at random when their time ran out. */
+  readonly auto: readonly number[];
+  /** When the pick due runs out, ms since the epoch; null once the draft is done. */
+  readonly pickBy: number | null;
+}
+
 /** GET /api/v1/starts/:id, and every answer of POST to it. */
 export interface StartView {
   readonly id: string;
@@ -40,6 +68,43 @@ export interface StartView {
   readonly missed: readonly Side[];
   /** The ended live series this start is a rematch of, if it is one. */
   readonly rematchOf: string | null;
+  /** The draft (ADR 0095), when this start drafts; null when both pick at once (ADR 0080). */
+  readonly drafted: DraftedView | null;
+}
+
+/**
+ * POST /api/v1/starts/:id on a drafted start: take `pick` as the draft's pick number `index`
+ * (0-based, the picks so far), so a retry, a double tap or a stale tab's pick changes nothing.
+ */
+export interface StartPick {
+  readonly pick: string;
+  readonly index: number;
+}
+
+/**
+ * POST /api/v1/starts/:id `{leave: true}` on a drafted start: the player leaves the draft and loses
+ * the match by forfeit (`left`); the clock finishes the draft at random so the series exists.
+ */
+export interface StartLeave {
+  readonly leave: true;
+}
+
+export const decodeStartLeave = (body: unknown): StartLeave | undefined =>
+  typeof body === 'object' && body !== null && (body as Record<string, unknown>)['leave'] === true
+    ? { leave: true }
+    : undefined;
+
+/** The most picks a draft takes (8 a side). */
+const MOST_PICKS = 16;
+
+export function decodeStartPick(body: unknown): StartPick | undefined {
+  if (typeof body !== 'object' || body === null) return undefined;
+  const { pick, index } = body as Record<string, unknown>;
+  if (typeof pick !== 'string' || pick.length === 0 || pick.length > 40) return undefined;
+  if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= MOST_PICKS) {
+    return undefined;
+  }
+  return { pick, index };
 }
 
 /**
@@ -78,6 +143,27 @@ const sidesOf = (value: unknown): Side[] | undefined =>
 const stringOrNull = (value: unknown): value is string | null =>
   value === null || typeof value === 'string';
 
+/** A drafted start's draft from the server; null for none, undefined for anything else. */
+function draftedOf(value: unknown): DraftedView | null | undefined {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'object') return undefined;
+  const raw = value as Record<string, unknown>;
+  const first = sideOf(raw['first']);
+  const picks = raw['picks'];
+  const auto = raw['auto'];
+  const { size, pickBy } = raw;
+  const valid =
+    (size === 4 || size === 6 || size === 8) &&
+    first !== undefined &&
+    Array.isArray(picks) &&
+    picks.length <= 2 * size &&
+    picks.every((ball) => typeof ball === 'string') &&
+    Array.isArray(auto) &&
+    auto.every((index) => Number.isInteger(index)) &&
+    (pickBy === null || typeof pickBy === 'number');
+  return valid ? { size, first, picks, auto: auto as number[], pickBy } : undefined;
+}
+
 /** A start's view from the server; undefined for anything else. Never throws. */
 export function decodeStartView(body: unknown): StartView | undefined {
   if (typeof body !== 'object' || body === null) return undefined;
@@ -88,6 +174,7 @@ export function decodeStartView(body: unknown): StartView | undefined {
   const draft = lineupOf(raw['draft']);
   const filled = sidesOf(raw['filled']);
   const missed = sidesOf(raw['missed']);
+  const drafted = draftedOf(raw['drafted']);
   const { id, they, deadline, now, seq, locked, theirsLocked, seriesId, rematchOf } = raw;
   if (
     typeof id !== 'string' ||
@@ -97,6 +184,7 @@ export function decodeStartView(body: unknown): StartView | undefined {
     draft === undefined ||
     filled === undefined ||
     missed === undefined ||
+    drafted === undefined ||
     !stringOrNull(they) ||
     typeof deadline !== 'number' ||
     typeof now !== 'number' ||
@@ -124,5 +212,6 @@ export function decodeStartView(body: unknown): StartView | undefined {
     filled,
     missed,
     rematchOf,
+    drafted,
   };
 }

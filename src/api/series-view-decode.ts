@@ -145,7 +145,10 @@ export function decodeSeriesView(raw: unknown): SeriesView | undefined {
     turn === null ? null : isSide(turn) || turn === 'both' ? turn : undefined;
   const final = raw['final'];
   const live = liveOf(raw['live'] ?? null);
+  const draftSize = raw['draftSize'];
+  const drafted = draftSize === 4 || draftSize === 6 || draftSize === 8;
   if (
+    (draftSize !== undefined && !drafted) ||
     live === undefined ||
     kind === undefined ||
     nameA === undefined ||
@@ -185,5 +188,6 @@ export function decodeSeriesView(raw: unknown): SeriesView | undefined {
     version: raw['version'],
     final: final as SeriesSetup | null,
     live,
+    ...(drafted ? { draftSize } : {}),
   };
 }

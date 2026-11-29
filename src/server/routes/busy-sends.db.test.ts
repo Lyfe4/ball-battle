@@ -10,11 +10,11 @@ import { errorOf } from '../../api/errors.ts';
 import type { CurrentMatchResponse } from '../../api/live.ts';
 import type { InboxResponse } from '../../api/friends.ts';
 import { befriend, newAccount } from '../test/friends-support.ts';
+import { draftAll } from '../test/draft-support.ts';
 import { tokenOf } from '../test/live-support.ts';
 import { LINEUP_3, type Player } from '../test/series-support.ts';
 import type { Answer } from '../test/client.ts';
 import { adminSql, testDeps } from '../test/support.ts';
-import { startOne } from './starts.ts';
 import { challengeOne, challenges } from './challenges.ts';
 import { meInbox, meMatch } from './me.ts';
 
@@ -79,18 +79,9 @@ async function inALineup() {
   return { sam, jo, robin, samJo, samRobin, joRobin, startId };
 }
 
-/** Both lock in: the start becomes its live series. */
+/** Both draft (ADR 0095): the start becomes its live series. */
 async function lockBoth(sam: Player, jo: Player, startId: string): Promise<void> {
-  for (const [player, lineup] of [
-    [sam, LINEUP_3.a],
-    [jo, LINEUP_3.b],
-  ] as const) {
-    await player.browser.call(startOne, 'POST', `/api/v1/starts/${startId}`, {
-      lineup,
-      lock: true,
-      seq: 1,
-    });
-  }
+  await draftAll({ a: sam, b: jo }, startId);
 }
 
 /** The send was refused as `expected`, and nothing new waits from `from`. */

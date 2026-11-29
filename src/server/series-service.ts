@@ -8,7 +8,7 @@
 import { markSeen } from './db/inbox.ts';
 import { commitmentOf } from '../api/fairness.ts';
 import type { PickRequest, SeriesKind, SeriesView } from '../api/series.ts';
-import type { BestOf, Format, Side } from '../sim/index.ts';
+import type { BestOf, DraftSize, Format, Side } from '../sim/index.ts';
 import type { Config } from './config.ts';
 import type { Sql, TransactionSql } from './db.ts';
 import { markPresent } from './db/live.ts';
@@ -36,6 +36,11 @@ export interface SeriesInput {
   readonly live?: boolean;
   /** Between friends (the default), or ranked (ADR 0083: none is made yet). */
   readonly kind?: SeriesKind;
+  /**
+   * A drafted series (ADR 0095): its draft size, and the id and seed key fixed when its draft
+   * began, so the toss the draft used is the series' own.
+   */
+  readonly drafted?: { readonly size: DraftSize; readonly id: string; readonly keyId: string };
 }
 
 /**
@@ -45,13 +50,14 @@ export interface SeriesInput {
  * its id.
  */
 export async function createSeries(db: Db, config: Config, input: SeriesInput): Promise<string> {
-  const id = crypto.randomUUID();
-  const key = config.currentSeedKey;
+  const id = input.drafted?.id ?? crypto.randomUUID();
+  const keyId = input.drafted?.keyId ?? config.currentSeedKey.id;
   const live = input.live === true;
-  const { seeds } = await seriesSeeds(await seedKey(config, key.id), id, {
+  const { seeds } = await seriesSeeds(await seedKey(config, keyId), id, {
     bestOf: input.bestOf,
     format: input.format,
     bot: false,
+    drafted: input.drafted !== undefined,
   });
   const values = [
     ...(seeds.toss === undefined ? [] : [{ purpose: 'toss' as const, index: 0, seed: seeds.toss }]),
@@ -71,7 +77,8 @@ export async function createSeries(db: Db, config: Config, input: SeriesInput): 
     players: input.players,
     names: { a: null, b: null },
     lineups: input.lineups,
-    keyId: key.id,
+    draftSize: input.drafted?.size ?? null,
+    keyId,
     status: 'open',
     winner: null,
     version: 0,

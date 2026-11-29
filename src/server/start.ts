@@ -2,20 +2,37 @@
 // opening the lineup (kept as the first time, before the deadline only), and settles a clock that
 // ran out. A move is the lineup so far or the lineup locked in; the second lock makes the series at
 // once, the one who locked last marked as arrived. What a player sees of a start is their own draft
-// and whether the other is ready, never the other's balls.
-import { startLineupMs, type StartMove, type StartView } from '../api/start.ts';
+// and whether the other is ready, never the other's balls. A drafted start (ADR 0095 phase 2,
+// start-draft.ts) is picked in turns instead, in view of each other: every pick is public, and
+// the last one makes the series.
+import {
+  DRAFT_ARRIVE_MS,
+  startLineupMs,
+  type StartMove,
+  type StartLeave,
+  type StartPick,
+  type StartView,
+} from '../api/start.ts';
 import type { BestOf, Format, Side } from '../sim/index.ts';
 import { checkLineup } from './challenges.ts';
+import type { Config } from './config.ts';
 import type { TransactionSql } from './db.ts';
 import { insertStart, markOpened, startRow, writeDraft, type StartRow } from './db/starts.ts';
 import { ApiError, type Deps } from './http.ts';
 import { CURRENT_RULESET, rulesetSim } from './rulesets.ts';
+import { loadSeries } from './db/series-record.ts';
+import { forfeitSeries } from './db/series-write.ts';
+import { draftPlanFor, settleDraftIn, takeDraftPick } from './start-draft.ts';
 import { makeSeries, settleStart, startDue } from './start-settle.ts';
 import { other, sideOf } from './view.ts';
 
-/** A new start between two players who agreed to play live; returns its id. */
-export function openStart(
+/**
+ * A new start between two players who agreed to play live; returns its id. It drafts (ADR 0095)
+ * when today's ruleset can; else both pick at once (ADR 0080).
+ */
+export async function openStart(
   db: TransactionSql,
+  config: Config,
   input: {
     readonly players: Readonly<Record<Side, string>>;
     readonly format: Format;
@@ -23,7 +40,11 @@ export function openStart(
     readonly rematchOf?: string;
   },
 ): Promise<string> {
-  return insertStart(db, { ...input, lineupMs: startLineupMs(input.bestOf) });
+  const draft = await draftPlanFor(config, input.bestOf);
+  if (draft === undefined) {
+    return insertStart(db, { ...input, lineupMs: startLineupMs(input.bestOf) });
+  }
+  return insertStart(db, { ...input, lineupMs: DRAFT_ARRIVE_MS, draft });
 }
 
 export function viewOfStart(row: StartRow, side: Side): StartView {
@@ -42,9 +63,21 @@ export function viewOfStart(row: StartRow, side: Side): StartView {
     locked: row.locked[side],
     theirsLocked: row.locked[other(side)],
     seriesId: row.seriesId,
-    filled: made ? sides.filter((one) => row.opened[one] && !row.locked[one]) : [],
+    // A draft has no lineup finished by side: its clock's picks are `drafted.auto`.
+    filled:
+      made && row.draft === null ? sides.filter((one) => row.opened[one] && !row.locked[one]) : [],
     missed: made ? sides.filter((one) => !row.opened[one]) : [],
     rematchOf: row.rematchOf,
+    drafted:
+      row.draft === null
+        ? null
+        : {
+            size: row.draft.size,
+            first: row.draft.first,
+            picks: row.draft.picks,
+            auto: row.draft.auto,
+            pickBy: made ? null : row.draft.pickBy,
+          },
   };
 }
 
@@ -55,6 +88,19 @@ function playerOf(row: StartRow | undefined, userId: string) {
     throw new ApiError(404, 'not_found', 'No such start');
   }
   return { row, side };
+}
+
+/**
+ * `side` leaves the draft of `row` (held, not made): the clock takes every pick left, the series is
+ * made, and `side` loses it by forfeit (`left`), unless it already ended by `start_missed`.
+ */
+async function leaveDraft(db: TransactionSql, config: Config, row: StartRow, side: Side) {
+  const { row: finished } = await settleDraftIn(db, config, row, true);
+  const seriesId = await makeSeries(db, config, finished);
+  const series = await loadSeries(db, seriesId);
+  if (series?.status === 'open') {
+    await forfeitSeries(db, seriesId, series.version, other(side), 'left');
+  }
 }
 
 /** A lineup so far: at most `bestOf` different balls of today's roster. */
@@ -86,10 +132,23 @@ export async function moveStart(
   deps: Deps,
   id: string,
   userId: string,
-  move: StartMove,
+  move: StartMove | StartPick | StartLeave,
 ): Promise<StartView> {
   return deps.sql.begin(async (db) => {
     const { row: before, side } = playerOf(await startRow(db, id, true), userId);
+    if ((before.draft === null) !== 'lineup' in move) {
+      throw new ApiError(409, 'conflict', 'This start picks its lineups the other way');
+    }
+    if ('leave' in move) {
+      if (before.seriesId === null) await leaveDraft(db, deps.config, before, side);
+      return viewOfStart(playerOf(await startRow(db, id), userId).row, side);
+    }
+    if ('pick' in move) {
+      if (before.seriesId !== null) return viewOfStart(before, side);
+      const taken = await takeDraftPick(db, deps.config, before, side, move);
+      if (taken.done) await makeSeries(db, deps.config, taken.row);
+      return viewOfStart(playerOf(await startRow(db, id), userId).row, side);
+    }
     if (before.seriesId === null && before.now >= before.deadline) {
       await makeSeries(db, deps.config, before);
     } else if (before.seriesId === null && !before.locked[side]) {

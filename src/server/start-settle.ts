@@ -3,7 +3,9 @@
 // player has seen the other's lineup, and nothing about the seeds existed while they chose. A
 // lineup still being built when time ran out is finished at random from the balls it lacks (as a
 // pick running out is, ADR 0053); a side that never opened the lineup is filled too, so the series
-// exists, and loses at once by `start_missed` (nobody wins when neither opened it).
+// exists, and loses at once by `start_missed` (nobody wins when neither opened it). A drafted start
+// (ADR 0095 phase 2) is made when its draft is done: every pick in, the clock's included, or a
+// player who never opened it in time (the clock finishes it at once, and they lose the same way).
 import type { Side } from '../sim/index.ts';
 import type { Config } from './config.ts';
 import type { Sql, TransactionSql } from './db.ts';
@@ -15,6 +17,8 @@ import type { Deps } from './http.ts';
 import { randomBall, secureRandom } from './live.ts';
 import { CURRENT_RULESET, rulesetSim } from './rulesets.ts';
 import { createSeries } from './series-service.ts';
+import { lineupsOf } from './draft-clock.ts';
+import { draftStartDue, rulesOf, settleDraftIn } from './start-draft.ts';
 
 const SIDES: readonly Side[] = ['a', 'b'];
 
@@ -37,13 +41,29 @@ export function finishedAtRandom(
   return lineup;
 }
 
-/** Whether `row`'s series is due: not made yet, and both locked in or out of time. */
+/**
+ * Whether `row` has something due: not made yet, and both locked in or out of time; a draft, when
+ * its clock has something to decide.
+ */
 export const startDue = (row: StartRow): boolean =>
-  row.seriesId === null && ((row.locked.a && row.locked.b) || row.now >= row.deadline);
+  row.draft !== null
+    ? draftStartDue(row)
+    : row.seriesId === null && ((row.locked.a && row.locked.b) || row.now >= row.deadline);
+
+/** Both lineups of `row`'s series: a draft's picks in order, else as locked or finished at random. */
+async function lineupsFor(row: StartRow): Promise<Readonly<Record<Side, readonly string[]>>> {
+  if (row.draft !== null) return lineupsOf((await rulesOf(row)).order, row.draft.picks);
+  const { ROSTER } = await rulesetSim(CURRENT_RULESET);
+  return {
+    a: row.locked.a ? row.drafts.a : finishedAtRandom(row.drafts.a, ROSTER, row.bestOf),
+    b: row.locked.b ? row.drafts.b : finishedAtRandom(row.drafts.b, ROSTER, row.bestOf),
+  };
+}
 
 /**
- * Makes `row`'s series, the row locked by the caller and due (`startDue`). `here` is a side known
- * to be on the lineup now (the one who locked in last), marked as arrived. Returns the series id.
+ * Makes `row`'s series, the row locked by the caller and due (`startDue`; a draft, done). `here` is
+ * a side known to be on the lineup now (the one who locked in last), marked as arrived; after a
+ * draft both players were on it, so both are. Returns the series id.
  */
 export async function makeSeries(
   db: TransactionSql,
@@ -51,17 +71,17 @@ export async function makeSeries(
   row: StartRow,
   here?: Side,
 ): Promise<string> {
-  const { ROSTER } = await rulesetSim(CURRENT_RULESET);
-  const lineups = {
-    a: row.locked.a ? row.drafts.a : finishedAtRandom(row.drafts.a, ROSTER, row.bestOf),
-    b: row.locked.b ? row.drafts.b : finishedAtRandom(row.drafts.b, ROSTER, row.bestOf),
-  };
+  const lineups = await lineupsFor(row);
+  const draft = row.draft;
   const id = await createSeries(db, config, {
     format: row.format,
     bestOf: row.bestOf,
     players: row.players,
     lineups,
     live: true,
+    ...(draft === null
+      ? {}
+      : { drafted: { size: draft.size, id: draft.seriesKey, keyId: draft.keyId } }),
   });
   await markMade(db, row.id, id, lineups);
   // The link that opened this start reads its series too.
@@ -74,6 +94,8 @@ export async function makeSeries(
     if (series !== undefined) {
       await forfeitSeries(db, id, series.version, winner, 'start_missed');
     }
+  } else if (draft !== null) {
+    await markPresent(db, id, 'a');
   } else if (here !== undefined) {
     await markPresent(db, id, here);
   }
@@ -88,7 +110,13 @@ export async function settleStartIn(
 ): Promise<boolean> {
   const row = await startRow(db, id, true);
   if (row === undefined || !startDue(row)) return false;
-  await makeSeries(db, config, row);
+  if (row.draft === null) {
+    await makeSeries(db, config, row);
+    return true;
+  }
+  const settled = await settleDraftIn(db, config, row);
+  if (!settled.done) return false;
+  await makeSeries(db, config, settled.row);
   return true;
 }
 

@@ -2,7 +2,15 @@
 // that move it. Shared by the server (which builds views) and the client (which plays them).
 // Nothing seed-shaped is in a view before its lock: only commitments, and the seeds and salts the
 // server has revealed.
-import type { BestOf, Format, PickRecord, RoundRecord, SeriesSetup, Side } from '../sim/index.ts';
+import type {
+  BestOf,
+  DraftSize,
+  Format,
+  PickRecord,
+  RoundRecord,
+  SeriesSetup,
+  Side,
+} from '../sim/index.ts';
 import type { LiveView } from './live.ts';
 
 /**
@@ -68,6 +76,8 @@ export interface SeriesView {
   readonly final: SeriesSetup | null;
   /** A live series' clock (ADR 0053); null for a series by turns. */
   readonly live: LiveView | null;
+  /** A drafted series' draft size (ADR 0095): its lineups are each side's picks in order. */
+  readonly draftSize?: DraftSize;
 }
 
 /** POST /api/v1/series/:id/picks. */

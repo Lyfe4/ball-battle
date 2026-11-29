@@ -112,10 +112,11 @@ export function pickPhase(
 
 /**
  * When a live series that started at `startedAt` opens its first pick: in Reveal after the coin
- * toss both phones play together (ADR 0061), in Showdown at once (it has no toss).
+ * toss both phones play together (ADR 0061), in Showdown at once (it has no toss), and after a
+ * draft at once too: the draft's own toss already said who shows first (ADR 0095).
  */
-export const firstPickOpensAt = (format: Format, startedAt: number): number =>
-  format === 'reveal' ? startedAt + TOSS_LEAD_MS : startedAt;
+export const firstPickOpensAt = (format: Format, startedAt: number, drafted = false): number =>
+  format === 'reveal' && !drafted ? startedAt + TOSS_LEAD_MS : startedAt;
 
 /** A ball from those left, chosen by `random` (0 ≤ x < 1); undefined when none is left. */
 export const randomBall = (left: readonly string[], random: number): string | undefined =>
