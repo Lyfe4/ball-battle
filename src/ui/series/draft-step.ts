@@ -75,7 +75,8 @@ export function createDraftStep(
   const trays = createDraftTrays(byId);
 
   const turn = element('div', 'draft-turn');
-  const thinking = waitingBall('small');
+  /** The waiting ball, in the page only while the bot picks (other screens look for a wait's ball). */
+  let thinking: HTMLElement | undefined;
   const turnText = element('p', 'draft-turn-text');
   turnText.setAttribute('role', 'status');
   const pickForMe = element(
@@ -84,7 +85,7 @@ export function createDraftStep(
     PICK_FOR_ME,
   );
   pickForMe.type = 'button';
-  turn.append(thinking, turnText, pickForMe);
+  turn.append(turnText, pickForMe);
 
   /** The ball chosen in the grid, not yet taken. */
   let chosen: string | undefined;
@@ -142,7 +143,13 @@ export function createDraftStep(
     const opening = draft.a.length + draft.b.length === 0;
     setText(turnText, turnLine(side, draft.a.length, session.size, botName, opening));
     setAttr(turn, 'data-turn', side ?? 'done');
-    setHidden(thinking, side !== 'b');
+    if (side === 'b' && thinking === undefined) {
+      thinking = waitingBall('small');
+      turn.prepend(thinking);
+    } else if (side !== 'b' && thinking !== undefined) {
+      thinking.remove();
+      thinking = undefined;
+    }
     setHidden(pickForMe, side !== 'a' || view.suggestion === undefined);
     // A taken ball is out of the pool: greyed, with whose it is.
     const taken = new Map<string, string>([
