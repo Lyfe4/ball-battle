@@ -73,7 +73,7 @@ describe('a rematch asked, then the asker goes home', () => {
       expect(new URL(asker.url()).searchParams.has('start')).toBe(false);
       // Home's way back now leads to the lineup too.
       await asker.getByRole('button', { name: /^Back to your rematch/ }).waitFor();
-      await told.getByRole('button', { name: 'Choose lineup' }).click();
+      await told.getByRole('button', { name: 'Open draft' }).click();
       await asker.waitForURL(/[?&]start=/, { timeout: 15_000 });
       await draftTogether([{ page: asker }, { page: friend }]);
 

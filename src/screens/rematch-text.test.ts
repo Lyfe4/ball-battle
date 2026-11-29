@@ -87,7 +87,7 @@ describe('a rematch reaching a player away from the end screen (playtest 2026-11
     });
     expect(rematchNoticeOf(agreed, 'b', 'Player 4821', T)).toMatchObject({
       kind: 'agreed',
-      clock: { title: 'Rematch on: choose your lineup', seconds: 60 },
+      clock: { title: 'Rematch on: draft your lineup', seconds: 60 },
     });
     // Its lineup in: waiting for the other's, nothing to say; out of time, nothing either.
     expect(rematchNoticeOf({ ...agreed, lineupIn: true }, 'a', 'Them', T)).toBeUndefined();

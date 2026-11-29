@@ -193,7 +193,7 @@ export function cardFor(
           body: [what],
           buttons: [
             {
-              text: 'Choose your lineup',
+              text: 'Open the draft',
               onClick: () => actions.lineups(lineups),
             },
             home,

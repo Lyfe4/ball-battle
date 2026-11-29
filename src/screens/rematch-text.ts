@@ -36,7 +36,7 @@ export function rematchClockOf(
   if (rematch.state === 'agreed') {
     return {
       kind: 'rematch',
-      title: rematch.lineupIn ? `Waiting for ${they}’s lineup` : 'Rematch on: build your lineup',
+      title: rematch.lineupIn ? `Waiting for ${they}’s lineup` : 'Rematch on: draft your lineup',
       waiting: rematch.lineupIn,
       ...timed,
     };
@@ -66,7 +66,7 @@ export function rematchChoiceOf(rematch: RematchView, you: Side): 'offer' | 'ans
  *
  * - `asked`: the other player asks (who, the seconds to answer), with Accept and No thanks;
  * - `agreed`: both said yes and this player's lineup is still to come ("Player 4821 accepted" to
- *   the one who asked, the seconds left for the lineups), with Choose lineup;
+ *   the one who asked, the seconds left for the lineups), with Open draft;
  * - `started`: the new match began after this player's lineup was in: straight into it;
  * - `ended`: why it ended without a match, to the one who asked and to anyone who said yes (`yes`:
  *   this device saw both agree); the one who said no, or let the ask go, knows already.
@@ -94,7 +94,7 @@ export function rematchNoticeOf(
   }
   if (rematch.state === 'agreed' && !rematch.lineupIn) {
     if (!running) return undefined;
-    const title = rematch.askedBy === you ? `${they} accepted` : 'Rematch on: choose your lineup';
+    const title = rematch.askedBy === you ? `${they} accepted` : 'Rematch on: draft your lineup';
     return { kind: 'agreed', clock: { ...clock, title } };
   }
   if (rematch.state === 'started') {

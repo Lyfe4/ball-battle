@@ -101,7 +101,7 @@ describe('a rematch of a friend’s challenge', () => {
         .locator('.incoming-title', { hasText: new RegExp(`^${jo} accepted$`) })
         .waitFor({ timeout: 10_000 });
       await asker.getByRole('button', { name: /^Back to your rematch/ }).waitFor();
-      await told.getByRole('button', { name: 'Choose lineup' }).click();
+      await told.getByRole('button', { name: 'Open draft' }).click();
       await asker.waitForURL(/[?&]start=/, { timeout: 15_000 });
       await draftTogether([{ page: asker }, { page: friend }]);
 
