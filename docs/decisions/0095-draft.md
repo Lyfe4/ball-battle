@@ -1,0 +1,136 @@
+# 0095: The draft: lineups picked in turns, a ball taken gone for the other side
+
+- Status: Accepted (2026-11-29); phase 1 built: offline against the bot
+- Date: 2026-11-29
+- Builds on: ADR 0010 (counters from mechanics), ADR 0017 (series), ADR 0019, 0021, 0035 (the
+  formats), ADR 0022 (rulesets and verification), ADR 0042 (reload), ADR 0048 (series length),
+  ADR 0052 (the sim's public API), ADR 0073 (the levels), ADR 0083 (ranked), ADR 0090 (the first
+  five minutes)
+- Measured in: `proposals-skill/README.md` and `proposals-skill/RANKED.md` (git-ignored, ruleset 24)
+
+## Context
+
+A player who always reads the marks beats one who picks at random in 61.5% of Best of 5 Reveal
+series. Most of the luck is in the format, not the fights: with blind lineups your five balls hold
+a favoured answer to what the other side shows only about half the time. The measurement of every
+format we could think of (RANKED.md) found one lever far ahead of the rest: **a draft**. Both sides
+pick their balls in turns from one pool, seeing each other's picks, and a ball taken by one is gone
+for the other. The rounds after it are played as today. Draft 6, Best of 5 is 69% for the reading
+player today and about 75% once ruleset 26 strengthens the strong counters, with the same four
+fights. The obvious move ("take a ball that beats theirs") pays, so casual players gain too.
+
+## Decision (Calvin, 2026-11-29)
+
+1. **Lineups are drafted for live and casual play**; the rounds after the draft are unchanged
+   (Reveal or Showdown). Play by turns keeps blind lineups. The Blind format stays as it is: it
+   sets an order, so it never drafts.
+2. **Casual draft: 6 balls each, Best of 5.** One ball more than the series plays, so the last
+   round is a pick too. A Best of 3 drafts 4 (the same rule: one spare).
+3. **Ranked later is the same system with more switched on**: draft 8, show two, best of 3 fights
+   a round. Not built; the series rules are shaped for it.
+4. **Phase 1 is offline against the bot.** Live friend matches stay blind until phase 2 brings the
+   online draft.
+
+### The rules (`src/sim/draft.ts`, `series.ts`, `series-decode.ts`, `series-verify.ts`)
+
+- `SeriesSetup.lineup`: `'blind' | 'draft'`, absent is blind (every series and link before this).
+  A draft names its `draftSize` (4, 6 or 8, larger than the length); its lineups `a` and `b` are
+  each side's picks **in the order made**.
+- **The order is a snake**: first, other, other, first, first, other, ... A coin toss picks who
+  drafts first, and **the other side shows first in round 1**: the first pick is paid for with the
+  first show, as measured. One toss for both: `firstDrafterOf(setup)` is the side that
+  `firstToShowOf(setup)` does not name, from the series seed (a server series: its toss seed,
+  which a draft now needs in Showdown too).
+- With the snake and the toss, the two lineups say who picked what when, so **nothing else is
+  stored**: a verifier replays every draft pick from them. Against a bot, side B must be the bot's
+  own draft against side A's picks (`isBotDraft`), like a blind bot's lineup from its seed.
+- **Every round with more than one ball left a side is a pick** (`pickedRoundsOf`): a blind
+  lineup's last round has none, a draft's spare ball makes it one. Reveal alternates and Showdown's
+  winner shows, as before.
+- **Ranked's round rules are in the type, not played**: `showTwo` and `fightsPerRound` are read
+  only at their defaults (false, 1), stored as none, and anything else is refused ("not played
+  yet") rather than played as something else. When ranked is built they become rules like
+  `bestOf`, with their own verification.
+- The decoder refuses a draft without its size, a size not above the length, a ball in both
+  lineups and a drafted Blind series. The draft is a series rule, not a fight: **no ruleset
+  bump**. The fingerprint and every known result are unchanged (`ruleset.test.ts`,
+  `golden.test.ts`), and a blind series reads, plays and verifies exactly as before.
+
+### The bots (`src/sim/bot-draft.ts`)
+
+Each level weights the pool for every draft pick from the same counter map the game shows, at its
+levels' odds (`mapOdds`: 70 / 60 / 50), drawn on a stream of its own (the level's salt and a draft
+salt, the pick's index), so a pick is a pure function of the series seed:
+
+- **Easy**: close to random, with some sense: a ball that beats one of theirs a third of the time
+  (`EASY_COUNTER_SHARE`), any ball otherwise.
+- **Normal**: counters what it sees: its best ball against their picks so far (counters less
+  exposure) three times in four (`NORMAL_DRAFT_SHARE`), any ball otherwise.
+- **Hard**: counters and covers its weaknesses: counters to their balls, the counters to its own
+  balls it takes away from them, and how much better its lineup answers the pool still open (the
+  Smart player of RANKED.md, whose draft measured 69%).
+
+The first bot (old links only) never drafts; a drafted series against it is refused. In the
+rounds every level plays as it always has (Hard's search handles six balls a side).
+
+### The screen (`src/ui/series/draft-step.ts`, `screens/series-draft.ts`)
+
+- `?mode=bo5&fmt=reveal&step=draft`, its own screen key (`series-draft`) and a task shell. Both
+  trays (yours and the bot's) at the top, whose pick it is ("You won the toss: your pick first",
+  "Your pick · 3 of 6", "Normal bot is picking…" with the waiting ball), the pool (the shared ball
+  grid), and one main action.
+- A tap **chooses** a ball, the main action **takes** it ("Take Frost"), so a stray tap on a phone
+  costs nothing; a taken ball is greyed with whose it is ("Yours", "Bot's").
+- **Every pool ball wears a hint**: its best mark against the bot's picks so far (a counter to
+  take), else its worst (one of theirs beats it), in the marks every screen uses (▲▲ ▲ ▼ ▼▼,
+  `marks.ts`), with the matchup tip naming both balls. Even balls stay blank, as in every grid.
+- **Pick for me** chooses the ball the Hard bot's reading would take from the player's side.
+- **The bot's pick lands after a beat** (`BOT_PICK_MS`, 900 ms), never instantly; it is timing,
+  not motion, so reduced motion keeps it. The finished draft goes **straight on to round 1's
+  pick** after a shorter beat (`DRAFT_DONE_MS`), in the draft's history entry (Back from round 1
+  leaves the setup, as from a blind lineup's answer). Round 1 doesn't toss a coin again: the
+  draft's toss already decided it.
+- The level can change until the player's first pick (the draft starts again under it, since the
+  bot's picks depend on it); after that it is plain text.
+- A draft survives a reload (`series-save.ts`, ADR 0042): its rules and both sides' picks, put
+  back only when the picks replay through the rules and the bot's are its own.
+- A drafted series' Rematch and New series open a new draft: its lineups were drafted on its own
+  seed, so they can't be kept on another.
+- Links write `draft=6` beside both lineups; a link without it is blind.
+
+### What to play and the first five minutes
+
+- **What to play and the vs Bot setup have "Picking: Draft · Blind"**, for Reveal and Showdown
+  against the bot, **Draft by default**, remembered like the other choices
+  (`ballbattle.playPicking`). The Play box says "Best of 5 · Reveal · Draft". The vs Bot setup's
+  main action says "Start draft".
+- **The guided first series is unchanged**: blind, with Pick for me (ADR 0090), its tuning as it
+  was. The draft is introduced after it: a line on the "New: more ways to play" card, the "New"
+  tag on Draft in What to play until a draft is played, and **a coach on every device's first
+  draft** ("How a draft goes: Pick in turns. A ball they take is gone for you. Pick balls that
+  beat theirs."), including players who were past the first series before the draft existed.
+
+## Phase 2 (online live draft), not built
+
+- **A ruleset whose frozen bundle knows the draft.** The server verifies a series only with its
+  ruleset's frozen bundle (ADR 0052), and `rulesets/r24/sim.mjs` predates the draft: a drafted
+  online series needs the first ruleset frozen after this merges (r25 or later).
+- **`game.starts` becomes a draft**: picks in turns with a clock (about 10-15 s a pick, 12 picks),
+  each pick written and settled on read like today's round picks, a pick running out taken at
+  random by the server, the toss from the start's own seed; presence and the sweep as for a live
+  match.
+- The draft screen fed by the series read and pokes instead of the bot; Leave and forfeit during
+  the draft (who loses a draft nobody finished: `start_missed`'s rule); the rematch's draft.
+- By turns stays blind (decision 1); if it ever drafts, picks in pairs to cut the hand-offs.
+- Live timers, `attemptWatchMs` and the online flows (`*.online.test.ts`), privacy unchanged.
+
+## Consequences
+
+- A new player's first Play after the guided series is a draft against the Normal bot: one more
+  screen before the first fight, about a minute against the bot.
+- The draft adds a screen state, a step, a save and a link form; each has its tests
+  (`draft.test.ts`, `bot-draft.test.ts`, `series-drafted.test.ts`, `draft-session.test.ts`,
+  `draft-play.test.ts`, `no-dead-end.test.ts`, `history-rules.test.ts`, the browser flows in
+  `src/flows/draft-flow.browser.test.ts`).
+- Measuring the draft with real players (is it fun, how long it takes) is the next input to
+  ranked.

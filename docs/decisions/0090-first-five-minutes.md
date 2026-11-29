@@ -254,3 +254,12 @@ result settles: it is seen at once, where the eye is, and never moves the button
 - **The lit answer's ▲ mark breathes with its row**: the same `--motion-breathe` and `--ease-swing`,
   started on the same frame; with reduced motion both are still rings (checked in the first-visit
   flow).
+
+## Addendum (2026-11-29): the draft comes after the first series (ADR 0095)
+
+The guided first series stays blind, with Pick for me, and its tuning is unchanged
+(`FIRST_SERIES.picking` is `blind`). After it, Play drafts by default ("Best of 5 · Reveal · Draft ·
+vs Normal bot"). The draft is introduced the way the other new ways are: a line on the "New: more
+ways to play" card, a "New" tag on Draft in What to play until a draft is played, and a coach on
+the first draft. Unlike the format boxes, the draft's coach shows on any device past its first
+series (`takeDraftBox`), since the draft is new to players who were past it before it existed.
