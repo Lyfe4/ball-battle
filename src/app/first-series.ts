@@ -35,8 +35,13 @@ export const PLAYED_KEYS: readonly string[] = [
   'ballbattle.versusSeen',
 ];
 
-/** The formats taught by a box and tagged "New": Reveal is taught by the first series itself. */
-const LATER_FORMATS: readonly Format[] = ['showdown', 'blind'];
+/**
+ * A way to play What to play can tag "New": a format, or the draft (ADR 0095), a way of picking.
+ */
+export type Way = Format | 'draft';
+
+/** The ways taught by a box and tagged "New": Reveal is taught by the first series itself. */
+const LATER_WAYS: readonly Way[] = ['showdown', 'blind', 'draft'];
 
 type State = 'guided' | 'graduated' | 'done';
 
@@ -53,12 +58,17 @@ export interface FirstSeries {
   skip(): void;
   /** "Show all tips again": the next visit is a first one again. */
   reset(): void;
-  /** What to play tags `format` "New": graduated here, and not chosen since. */
-  isNew(format: Format): boolean;
-  /** `format` was chosen in What to play: no longer new. */
-  chose(format: Format): void;
+  /** What to play tags `way` "New": graduated here, and not chosen since. */
+  isNew(way: Way): boolean;
+  /** `way` was chosen in What to play (or a draft played): no longer new. */
+  chose(way: Way): void;
   /** True the first time a graduated device starts a series in `format`: its "How it goes" box. */
   takeFormatBox(format: Format): boolean;
+  /**
+   * True the first time any device past its first series drafts (ADR 0095): the draft's coach.
+   * The draft is new to every player, not only to a device that just graduated.
+   */
+  takeDraftBox(): boolean;
   /** Calls `listener` whenever the state changes on this page (home redraws Play, ADR 0090). */
   listen(listener: () => void): void;
 }
@@ -103,7 +113,7 @@ export function createFirstSeries(storage: FirstSeriesStorage): FirstSeries {
   const state = (): State => (known ??= decide(storage));
   const chosen = setOf(read(storage, FORMATS_CHOSEN_STORAGE_KEY));
   const taught = setOf(read(storage, FORMATS_TAUGHT_STORAGE_KEY));
-  const later = (format: Format) => state() === 'graduated' && LATER_FORMATS.includes(format);
+  const later = (way: Way) => state() === 'graduated' && LATER_WAYS.includes(way);
   const listeners: (() => void)[] = [];
   const become = (next: State) => {
     const changed = known !== next;
@@ -129,10 +139,10 @@ export function createFirstSeries(storage: FirstSeriesStorage): FirstSeries {
       write(storage, FORMATS_CHOSEN_STORAGE_KEY, undefined);
       write(storage, FORMATS_TAUGHT_STORAGE_KEY, undefined);
     },
-    isNew: (format) => later(format) && !chosen.has(format),
-    chose(format) {
-      if (!later(format) || chosen.has(format)) return;
-      chosen.add(format);
+    isNew: (way) => later(way) && !chosen.has(way),
+    chose(way) {
+      if (!later(way) || chosen.has(way)) return;
+      chosen.add(way);
       write(storage, FORMATS_CHOSEN_STORAGE_KEY, [...chosen].join(','));
     },
     listen(listener) {
@@ -141,6 +151,12 @@ export function createFirstSeries(storage: FirstSeriesStorage): FirstSeries {
     takeFormatBox(format) {
       if (!later(format) || taught.has(format)) return false;
       taught.add(format);
+      write(storage, FORMATS_TAUGHT_STORAGE_KEY, [...taught].join(','));
+      return true;
+    },
+    takeDraftBox() {
+      if (state() === 'guided' || taught.has('draft')) return false;
+      taught.add('draft');
       write(storage, FORMATS_TAUGHT_STORAGE_KEY, [...taught].join(','));
       return true;
     },

@@ -13,10 +13,13 @@ export const FIRST_SERIES: {
   readonly format: Format;
   readonly bestOf: BestOf;
   readonly level: string;
+  /** Its lineup is picked blind, with Pick for me; the draft comes after it (ADR 0095). */
+  readonly picking: 'blind';
 } = {
   format: 'reveal',
   bestOf: 3,
   level: easyBot.id,
+  picking: 'blind',
 };
 
 /**

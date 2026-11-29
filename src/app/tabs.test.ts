@@ -21,6 +21,7 @@ const SCREENS: Readonly<Record<ScreenKey, ShellKind>> = {
   signin: 'task',
   outdated: 'task',
   'series-lineup': 'task',
+  'series-draft': 'task',
   start: 'task',
   match: 'fight',
   series: 'fight',
