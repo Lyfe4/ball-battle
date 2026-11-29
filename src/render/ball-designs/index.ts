@@ -31,6 +31,9 @@ import { mirageDesign } from './mirage.ts';
 import { jousterDesign } from './jouster.ts';
 import { hunterDesign } from './hunter.ts';
 import { tortoiseDesign } from './tortoise.ts';
+import { raDesign } from './ra.ts';
+import { poseidonDesign } from './poseidon.ts';
+import { hydraDesign } from './hydra.ts';
 
 /**
  * How each kind of ball looks, keyed by definition id. A ball without an entry is drawn as a
@@ -69,4 +72,7 @@ export const BALL_DESIGNS: ReadonlyMap<string, BallDesign> = new Map([
   ['jouster', jousterDesign],
   ['hunter', hunterDesign],
   ['tortoise', tortoiseDesign],
+  ['ra', raDesign],
+  ['poseidon', poseidonDesign],
+  ['hydra', hydraDesign],
 ]);

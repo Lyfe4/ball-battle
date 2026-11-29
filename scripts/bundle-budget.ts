@@ -9,13 +9,17 @@
 // build, so online code that creeps back into it fails the build. The scripts' total went from 180 to
 // 190 kB with the draft (ADR 0095, 2026-11-29): about 4 kB, now what Play starts, so not a rarely
 // used screen to split out (a chunk counts toward this total anyway); the first script stays at 140.
+// Raised again (2026-11-29, ruleset 25, ADR 0096): Ra, Poseidon and the Hydra (looks, court effects,
+// sounds, 99 matchup reasons) add about 6 kB to the scripts and the first script; every ball is drawn
+// on the home screen's fight, so their looks can't be a chunk. With the draft: the online
+// build's scripts 191.8 kB, its first script 148.8 kB (production's 146.3 and 142.3 kB).
 import { gzipSync } from 'node:zlib';
 
 /**
  * Gzipped bytes allowed for all of a build's scripts, for its first script alone, and for all of
  * its stylesheets.
  */
-export const BUDGET = { scripts: 190 * 1024, firstScript: 140 * 1024, styles: 28 * 1024 } as const;
+export const BUDGET = { scripts: 196 * 1024, firstScript: 152 * 1024, styles: 28 * 1024 } as const;
 
 export interface BundledFile {
   readonly name: string;

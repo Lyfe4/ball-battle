@@ -3,7 +3,8 @@
 // Sniper locking on, the Spartan planting its shield, the Spider spinning a web, the Titan growing
 // a step, the Berserker's rage building, the Bloom opening or shutting, the Banshee drawing breath
 // and wailing, the Kraken calling its tentacles, the Mirage's copy appearing and popping, the
-// Jouster setting off on a charge. Pure, like cues.ts.
+// Jouster setting off on a charge, Ra flaring or its charge fizzling, Poseidon's wave and its
+// splash, a Hydra head bursting out. Pure, like cues.ts.
 import { nextWailTickOf } from '../sim/balls/banshee.ts';
 import { rageOf } from '../sim/balls/berserker.ts';
 import { jousterStateOf } from '../sim/balls/jouster.ts';
@@ -63,6 +64,31 @@ export function stateCues(
     if (was === undefined || ball.health <= 0) continue;
     const at = ball.position;
     switch (ball.definitionId) {
+      case 'ra': {
+        const flared = numberIn(ball, 'flaredAt') ?? -1;
+        if (flared >= 0 && flared !== numberIn(was, 'flaredAt')) add('flare', 1, at);
+        const lost = numberIn(ball, 'lost') ?? 0;
+        const lostAt = numberIn(ball, 'lostAt') ?? -1;
+        if (lostAt >= 0 && lostAt !== numberIn(was, 'lostAt') && lost >= 1 / 6)
+          add('fizzle', lost, at);
+        break;
+      }
+      case 'poseidon': {
+        if (numberIn(ball, 'waveAt') !== numberIn(was, 'waveAt')) add('wave', 0.7, at);
+        const splashAt = numberIn(ball, 'splashAt') ?? -1;
+        if (splashAt >= 0 && splashAt !== numberIn(was, 'splashAt')) {
+          add('splash', 1, {
+            x: numberIn(ball, 'splashX') ?? at.x,
+            y: numberIn(ball, 'splashY') ?? at.y,
+          });
+        }
+        break;
+      }
+      case 'hydra':
+        if ((numberIn(ball, 'grown') ?? 0) > (numberIn(was, 'grown') ?? 0)) {
+          add('hiss', 0.4 + 0.15 * (numberIn(ball, 'grown') ?? 0), at);
+        }
+        break;
       case 'hex': {
         // The Hex lays its curse on a bump: heard as the curse appears on the other ball.
         const now = hexCurseOf(ball);

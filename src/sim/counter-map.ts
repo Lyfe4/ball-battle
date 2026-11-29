@@ -26,6 +26,9 @@ import { MIRAGE_ENTRIES } from './counter-map-mirage.ts';
 import { JOUSTER_ENTRIES } from './counter-map-jouster.ts';
 import { HUNTER_ENTRIES } from './counter-map-hunter.ts';
 import { TORTOISE_ENTRIES } from './counter-map-tortoise.ts';
+import { RA_ENTRIES } from './counter-map-ra.ts';
+import { POSEIDON_ENTRIES } from './counter-map-poseidon.ts';
+import { HYDRA_ENTRIES } from './counter-map-hydra.ts';
 
 /** Which side of a pair should win more: the first ball, the second, or neither. */
 export type Intended = 'x' | 'y' | 'even';
@@ -71,6 +74,9 @@ export const COUNTER_MAP: readonly CounterEntry[] = [
   ...JOUSTER_ENTRIES,
   ...HUNTER_ENTRIES,
   ...TORTOISE_ENTRIES,
+  ...RA_ENTRIES,
+  ...POSEIDON_ENTRIES,
+  ...HYDRA_ENTRIES,
 ];
 
 /** The map entry for a pair, whichever order the pair comes in. */

@@ -31,6 +31,9 @@ import { CRUSH_PER_TENTACLE, tentaclesFor } from './kraken.ts';
 import { jouster } from './jouster.ts';
 import { hunter, MOST_TIMES as MOST_PREY_TIMES, SNARE_BITE } from './hunter.ts';
 import { BOOMERANG_DAMAGE, BOOMERANG_SPEED, boomerang } from './boomerang.ts';
+import { FLARE_DAMAGE } from './ra.ts';
+import { CRASH_DAMAGE, poseidon } from './poseidon.ts';
+import { BITE, hydra, MOST_HEADS } from './hydra.ts';
 import {
   BLAST_DAMAGE,
   BLAST_RADIUS,
@@ -100,8 +103,9 @@ describe('the ball roster: identity rules', () => {
   it('Inferno’s fire is small and short-lived, and its own hits are the second lightest', () => {
     expect(PATCH_RADIUS).toBeLessThan(STORM_ZONE_RADIUS);
     expect(PATCH_TICKS).toBeLessThanOrEqual(150);
-    // Of the balls that hit by bumping: the Banshee's bump is weaker, its hit is the wail (ADR 0075).
-    const lighter = [archer.id, banshee.id];
+    // Of the balls that hit by bumping: the Banshee's bump is weaker, its hit is the wail (ADR 0075),
+    // and Poseidon's as light, its hit is the wall its wave throws a ball into (ADR 0096).
+    const lighter = [archer.id, banshee.id, poseidon.id];
     for (const ball of others(inferno.id).filter((other) => !lighter.includes(other.id))) {
       expect(inferno.contactDamage).toBeLessThan(ball.contactDamage);
     }
@@ -187,6 +191,7 @@ describe('the ball roster: identity rules', () => {
           berserker.contactDamage + RAGE_DAMAGE,
           titan.contactDamage * GROWN_HIT,
           hunter.contactDamage * MOST_PREY_TIMES,
+          hydra.contactDamage + BITE * MOST_HEADS,
         ),
       ),
       venom: POISON_DAMAGE,
@@ -228,6 +233,12 @@ describe('the ball roster: identity rules', () => {
       // Its copy deals nothing; the lance is a bump (ADR 0077).
       mirage: 0,
       jouster: 0,
+      // Its flare, once per charge (ADR 0096).
+      ra: FLARE_DAMAGE,
+      // A crash into the wall its wave carried a ball to.
+      poseidon: CRASH_DAMAGE,
+      // Its heads bite harder, by contact.
+      hydra: 0,
     };
     // A shot that hits the Balloon harder (ADR 0075) stays under the strike too: the spear the most.
     expect(Math.round(Math.max(SPEAR_DAMAGE, SHOT_DAMAGE, ARROW_DAMAGE) * SHOT_TIMES)).toBeLessThan(

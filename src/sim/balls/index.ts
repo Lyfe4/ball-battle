@@ -32,6 +32,9 @@ import { mirage } from './mirage.ts';
 import { jouster } from './jouster.ts';
 import { hunter } from './hunter.ts';
 import { tortoise } from './tortoise.ts';
+import { ra } from './ra.ts';
+import { poseidon } from './poseidon.ts';
+import { hydra } from './hydra.ts';
 
 /** Every playable ball, in picker order. Add a new ball's file here. */
 export const BALLS: readonly BallDefinition[] = [
@@ -54,6 +57,7 @@ export const BALLS: readonly BallDefinition[] = [
   titan,
   tortoise,
   inferno,
+  ra,
   boomerang,
   bomber,
   spartan,
@@ -62,9 +66,11 @@ export const BALLS: readonly BallDefinition[] = [
   spider,
   battery,
   slime,
+  hydra,
   balloon,
   banshee,
   kraken,
+  poseidon,
   mirage,
   jouster,
 ];

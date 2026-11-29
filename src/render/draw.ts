@@ -38,6 +38,7 @@ import { STILL } from './drift.ts';
 import { drawShadows } from './shadows.ts';
 import { drawRipples, drawTentacles } from './tentacles.ts';
 import { drawWails } from './wails.ts';
+import { drawCourtOver, drawCourtUnder } from './court-effects.ts';
 
 /** How big the canvas is: its backing store, and how large it appears on screen. */
 export interface CanvasView {
@@ -149,6 +150,7 @@ export function drawWorld(
   drawSnaps(ctx, world, effects.snaps, effects.reducedMotion);
   drawRipples(ctx, world, effects.reducedMotion);
   drawWails(ctx, world, effects.reducedMotion);
+  drawCourtUnder(ctx, world, effects.reducedMotion);
   drawShadows(ctx, world, effects.drift);
   drawTrails(ctx, world);
   drawCopies(
@@ -217,6 +219,7 @@ export function drawWorld(
       drawGlance(ctx, ball, effects.glance(ball.id), effects.reducedMotion);
     }
   });
+  drawCourtOver(ctx, world, effects.reducedMotion);
   drawTentacles(ctx, world);
   drawSnared(ctx, world, definitions);
   drawCurses(ctx, world, effects.reducedMotion);

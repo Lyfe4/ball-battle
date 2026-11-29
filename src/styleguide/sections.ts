@@ -11,6 +11,7 @@ import { BATCH_SIX } from './sections-batch-6.ts';
 import { BATCH_SEVEN } from './sections-batch-7.ts';
 import { BATCH_EIGHT } from './sections-batch-8.ts';
 import { BATCH_NINE } from './sections-batch-9.ts';
+import { BATCH_TEN } from './sections-batch-10.ts';
 import { TICK } from './tick.ts';
 
 export { TICK };
@@ -198,6 +199,7 @@ export const SECTIONS: readonly (readonly [string, readonly Tile[]])[] = [
   ...BATCH_SEVEN,
   ...BATCH_EIGHT,
   ...BATCH_NINE,
+  ...BATCH_TEN,
   [
     'Heals (ADR 0028): a green wash and a swelling ring, sized by the heal; any ball',
     [
