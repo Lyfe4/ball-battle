@@ -175,27 +175,51 @@ export async function markStarted(db: Db, id: string, startId: string): Promise<
     where id = ${id} and series_id is null and start_id is null`;
 }
 
+/** What was just sent, for `supersedeOutgoing`: live or by turns, and to which friend. */
+export interface Sent {
+  readonly live: boolean;
+  readonly invitee?: string | undefined;
+}
+
 /**
- * One outgoing challenge per player (ADR 0089 addendum of 2026-11-27): calls off every challenge
- * of `creator`'s nobody has accepted or called off yet, but `keep` (the one just sent; none when
- * the send became an accept; `liveOnly` when accepting a live match, which leaves challenges by
- * turns alone). A live one stops at once; its friend's inbox loses it by the poke `cancelled_at`
- * sends (20261124120000_poke.sql). The sender's lock is held (`lockPlayer`).
+ * One outgoing live challenge per player (ADR 0089 addenda of 2026-11-27 and 2026-11-29): calls off
+ * `creator`'s live challenges nobody has accepted or called off yet, but `keep` (the one just sent;
+ * none when the send became an accept or a live match is being accepted). Challenges by turns wait
+ * on their own: only a new challenge to the same friend replaces one (one thing per pair), and a
+ * send by turns leaves the live ones alone. A live one stops at once; its friend's inbox loses it by
+ * the poke `cancelled_at` sends (20261124120000_poke.sql). The sender's lock is held (`lockPlayer`).
  */
 export async function supersedeOutgoing(
   db: Db,
   creator: string,
   keep: string | undefined,
-  liveOnly = false,
+  sent: Sent = { live: true },
 ): Promise<number> {
   const rows = await db`
     update game.challenges set cancelled_at = now(), superseded_by = ${keep ?? null}
     where creator = ${creator} and series_id is null and start_id is null
       and cancelled_at is null and expires_at > now()
       ${keep === undefined ? db`` : db`and id <> ${keep}`}
-      ${liveOnly ? db`and live` : db``}
+      and ((${sent.live}::boolean and live) or invitee = ${sent.invitee ?? null}::uuid)
     returning 1`;
   return rows.length;
+}
+
+/**
+ * How many of `creator`'s challenges by turns still wait for an answer, but one to `except` (the
+ * friend a new one replaces): each may become a series, so they count against the open limit.
+ */
+export async function waitingTurnsOf(
+  db: Db,
+  creator: string,
+  except: string | undefined,
+): Promise<number> {
+  const [row] = await db<{ count: number }[]>`
+    select count(*)::int as count from game.challenges
+    where creator = ${creator} and not live and series_id is null and start_id is null
+      and cancelled_at is null and expires_at > now()
+      and invitee is distinct from ${except ?? null}::uuid`;
+  return row?.count ?? 0;
 }
 
 /**

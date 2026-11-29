@@ -1,4 +1,5 @@
-// One outgoing challenge per player (ADR 0089 addendum of 2026-11-27), against the local database:
+// One outgoing live challenge per player (ADR 0089 addendum of 2026-11-27; by turns beside it:
+// live-beside-turns.db.test.ts), against the local database:
 // a new challenge calls off the sender's older one in the same transaction and its friend is poked
 // once (their banner or row goes at once); a live No thanks or a block ends the lobby, so the sender
 // is never left waiting; a challenge sent to a friend whose lobby waits for you is an accept
@@ -158,15 +159,6 @@ describe('one outgoing challenge per player', () => {
       where creator = ${sam.userId} and cancelled_at is null and series_id is null
         and start_id is null`;
     expect(count).toBe(1);
-  });
-
-  it('by turns is one at a time as well', async () => {
-    const { sam, jo, robin, withJo, withRobin } = await threeFriends();
-    await challengeTo(sam, withJo, false);
-    expect((await inboxOf(jo)).invites).toHaveLength(1);
-    await challengeTo(sam, withRobin, false);
-    expect((await inboxOf(jo)).invites).toStrictEqual([]);
-    expect((await inboxOf(robin)).invites).toHaveLength(1);
   });
 
   it('is refused while the sender is in a live match, and calls nothing off then', async () => {

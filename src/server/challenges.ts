@@ -4,8 +4,9 @@
 // the challenge row, so a link starts one series however many friends open it at once.
 // A live link (ADR 0053) is open while its sender waits in the lobby (each of their reads of it is
 // a heartbeat), and a player is in one live match or lobby at a time. A player has one outgoing
-// challenge at a time (ADR 0089 addendum of 2026-11-27): sending one calls off the older one in
-// the same transaction, and sending one to a friend whose own lobby waits for you is an accept.
+// live challenge at a time (ADR 0089 addenda of 2026-11-27 and 2026-11-29): sending one calls off
+// the older one in the same transaction, and sending one to a friend whose own lobby waits for you
+// is an accept. Challenges by turns wait on their own; a new one to the same friend replaces one.
 // A rematch offer is a live invitation too (ADR 0089 addendum of 2026-11-28): a send to the friend
 // whose offer waits for you is your yes to it, and a send takes back your own offer.
 import type { Accepted, ChallengeInfo, ChallengeLink, CreateChallenge } from '../api/challenges.ts';
@@ -24,6 +25,7 @@ import {
   openSeriesOf,
   startBetween,
   supersedeOutgoing,
+  waitingTurnsOf,
   type ChallengeRow,
 } from './db/challenges.ts';
 import { cancelLobby, lobbySeen } from './db/live.ts';
@@ -118,9 +120,13 @@ export async function createChallenge(
       if (said !== undefined) return said;
     }
     // Nothing new while picking lineups or in a live match, live or by turns (ADR 0089 addendum);
-    // the sender's own lobby is called off below. Nor a second thing between the same two.
+    // the sender's own lobby is called off below by a live send, kept by one by turns. Nor a
+    // second thing between the same two.
     await checkNotLive(db, deps.config, creator, true);
     if (invitee !== undefined) await checkBetween(db, creator, invitee, !request.live);
+    // By turns, each challenge waits on its own (ADR 0089 addendum of 2026-11-29), so the ones
+    // waiting count with the open series: each may become one.
+    if (!request.live) await checkRoomForTurns(db, creator, invitee);
     await insertChallenge(db, {
       tokenHash: hash,
       creator,
@@ -134,12 +140,25 @@ export async function createChallenge(
     });
     const made = await challengeByHash(db, hash);
     if (made === undefined) throw new Error('A challenge just made is missing');
-    // One outgoing challenge: the older ones stop now, and their friends are poked; so does a
-    // rematch this sender offered that still waits.
-    await supersedeOutgoing(db, creator, made.id);
-    await withdrawRematchAsks(db, creator);
+    // One outgoing live challenge: the older live ones stop now, and their friends are poked; so
+    // does a rematch this sender offered that still waits. One to the same friend is replaced,
+    // live or by turns; other challenges by turns wait on.
+    await supersedeOutgoing(db, creator, made.id, { live: request.live, invitee });
+    if (request.live) await withdrawRematchAsks(db, creator);
     return linkOf(token, made);
   });
+}
+
+/** Refuses a send by turns once the sender's open series and waiting ones reach the limit. */
+async function checkRoomForTurns(
+  db: TransactionSql,
+  creator: string,
+  invitee: string | undefined,
+): Promise<void> {
+  const busy = (await openSeriesOf(db, creator)) + (await waitingTurnsOf(db, creator, invitee));
+  if (busy >= MOST_OPEN_SERIES) {
+    throw new ApiError(409, 'too_many_series', 'Finish one of your open series first');
+  }
 }
 
 function linkOf(
@@ -320,7 +339,7 @@ export async function acceptChallenge(
       }
       // The acceptor's own live challenge still waiting stops (one at a time): crossed, it was to
       // this sender and the two merge; else its friend is poked and their banner goes.
-      await supersedeOutgoing(db, acceptor, undefined, true);
+      await supersedeOutgoing(db, acceptor, undefined);
       await withdrawRematchAsks(db, acceptor);
       await checkNotLive(db, deps.config, acceptor);
       const startId = await openStart(db, {

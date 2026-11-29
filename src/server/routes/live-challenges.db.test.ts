@@ -153,7 +153,7 @@ describe('one live match at a time', () => {
     expect((await sendLive(a)).status).toBe(201);
   });
 
-  it('leaves play by turns as it was: up to three open series; a lobby then takes a link’s place', async () => {
+  it('leaves play by turns as it was: up to three open series; a lobby beside a link by turns', async () => {
     const [a, b] = [await newPlayer(deps), await newPlayer(deps)];
     const byTurns = await a.browser.call(challenges, 'POST', '/api/v1/challenges', {
       format: 'blind',
@@ -167,7 +167,8 @@ describe('one live match at a time', () => {
       status: 'open',
     });
     expect((await sendLive(a)).status).toBe(201);
-    // One outgoing challenge (ADR 0089): the link by turns stopped.
-    expect(statusOf((await linkInfo(b, tokenOf(byTurns))).body)).toBe('stopped');
+    // Live and by turns wait side by side (ADR 0089 addendum of 2026-11-29): the link by turns
+    // still waits.
+    expect(statusOf((await linkInfo(b, tokenOf(byTurns))).body)).toBe('open');
   });
 });

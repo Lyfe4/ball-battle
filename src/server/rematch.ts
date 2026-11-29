@@ -141,7 +141,7 @@ export async function moveRematch(
           );
         }
         // One live invitation out at a time: this player's waiting live challenge stops.
-        await supersedeOutgoing(db, userId, undefined, true);
+        await supersedeOutgoing(db, userId, undefined);
         await askRematch(db, seriesId, side);
       } else if (state === 'asked' && before.askedBy !== side) {
         await acceptRematchIn(db, deps.config, seriesId, before, userId);
@@ -168,7 +168,7 @@ export async function acceptRematchIn(
 ): Promise<string> {
   const { a, b } = row.players;
   if (a === null || b === null) throw closed();
-  await supersedeOutgoing(db, agreer, undefined, true);
+  await supersedeOutgoing(db, agreer, undefined);
   await withdrawRematchAsks(db, agreer, seriesId);
   for (const player of [a, b].sort()) await checkNotLive(db, config, player);
   await agreeRematch(db, seriesId);

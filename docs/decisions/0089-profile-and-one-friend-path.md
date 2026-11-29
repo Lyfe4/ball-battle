@@ -395,3 +395,37 @@ friend in one), read with the button (`aria-describedby`). Its room is kept wher
 by turns, so a pick or a change of rules never moves the sheet (a desktop's centred panel moved 8.5
 px when it grew); its words fade on the motion tokens. By turns chosen, or a friend online: nothing
 said. The fallback itself is unchanged.
+
+## Addendum (2026-11-29): live and by turns wait side by side
+
+In production, sending a live challenge called off the sender's challenge by turns still waiting (item 7 of
+the addendum of 2026-11-27: "live or by turns"). A challenge by turns waits up to 7 days for a
+friend who may be asleep; losing it to a live match with someone else, unseen, makes no sense, and
+nothing on the sender's screen said it had happened.
+
+**The rules now** (`supersedeOutgoing`, `src/server/db/challenges.ts`):
+
+1. **One outgoing live challenge per player.** A live send calls off the sender's older live
+   challenges (to a friend or a link) and takes back their rematch offer, as before. It leaves
+   their challenges by turns waiting.
+2. **Challenges by turns wait on their own.** A send by turns calls off nothing live (the lobby
+   keeps waiting, its friend's banner stays) and no other challenge by turns.
+3. **One thing per pair, still.** A new challenge to the same friend replaces the older one to
+   them, either kind, so a friend never holds two challenges from one sender; their own challenge
+   waiting is answered, not crossed (`their_challenge_waiting`), and one series by turns between
+   two at a time (`playing_together`).
+4. **Waiting ones count against the limit.** Each challenge by turns may become a series, so a send
+   by turns is refused (`too_many_series`, "You have enough games going") once the sender's open
+   series by turns and their challenges by turns still waiting reach `MOST_OPEN_SERIES` (3). A new
+   one to a friend already waiting for one is a replacement and isn't counted twice. Before, the
+   one waiting challenge was never counted, so a sender could reach 4.
+5. Accepting a live challenge or saying yes to a rematch stops only your live challenge, as before.
+
+Every rule runs under the players' advisory locks (`lockPlayers`), so two sends at once on two
+devices keep them: a live send and one by turns both stand; two by turns to one friend leave one.
+
+The state table's "superseded" row is now a live send superseding a live one, or a new challenge
+to the same friend; the old link's card says "You sent a new challenge" with "This one stopped
+when you sent the new one." Tests: `live-beside-turns.db` (each rule, both concurrent cases),
+`one-challenge.db`, and `live-beside-turns.online` (by turns to Jo, then live to Robin: Robin's
+banner comes up and Jo's challenge still waits in Friends).

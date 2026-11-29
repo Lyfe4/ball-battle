@@ -131,18 +131,21 @@ describe('a friend challenge', () => {
     expect((await info(nobody, 'A'.repeat(22))).status).toBe(404);
   });
 
-  it('keeps one link out at a time: a new one stops the last, whose retry still answers', async () => {
+  it('keeps links by turns side by side, and a retry answers its own link', async () => {
     const sender = await newPlayer(deps);
     const friend = await newPlayer(deps);
     const first = crypto.randomUUID();
     const old = (await send(sender, 'reveal', 3, first)).body as ChallengeLink;
     const made = (await send(sender)).body as ChallengeLink;
-    expect((await linkInfo(friend, old.token)).body).toMatchObject({ status: 'stopped' });
+    // By turns, each waits on its own (ADR 0089 addendum of 2026-11-29).
+    expect((await linkInfo(friend, old.token)).body).toMatchObject({ status: 'open' });
     expect((await linkInfo(friend, made.token)).body).toMatchObject({ status: 'open' });
-    // A retry of the first create answers its link, and stops nothing else.
+    // A retry of the first create answers its link, and stops nothing.
     expect(((await send(sender, 'reveal', 3, first)).body as ChallengeLink).token).toBe(old.token);
     expect((await linkInfo(friend, made.token)).body).toMatchObject({ status: 'open' });
     // A stopped link by turns can't be taken.
+    await admin`update game.challenges set cancelled_at = now()
+      where creator = ${sender.userId} and series_id is null`;
     expect(code((await accept(friend, old.token)).body)).toBe('challenge_stopped');
   });
 
