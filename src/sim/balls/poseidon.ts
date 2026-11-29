@@ -89,7 +89,7 @@ export function waveDirection(self: BallState, enemies: readonly BallState[]): V
 export const poseidon = defineBall<PoseidonState>({
   id: 'poseidon',
   name: 'Poseidon',
-  description: 'Its waves sweep the court and dash its enemies against the wall.',
+  description: 'Its waves dash enemies against the wall.',
   color: '#3b6fd8',
   ability: { name: 'Wave', shownBy: { kind: 'hookDamage', hook: 'onTick' }, tipOn: 'struck' },
   howItWorks: [

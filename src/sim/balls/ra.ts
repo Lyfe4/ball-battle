@@ -41,7 +41,7 @@ const LOOK = { struck: [], lostAt: -1, lost: 0 } as const;
 export const ra = defineBall<RaState>({
   id: 'ra',
   name: 'Ra',
-  description: 'Left unhurt it charges, then flares, burning and throwing back all around it.',
+  description: 'Left unhurt, it flares, burning all around it.',
   color: '#f59e0b',
   ability: { name: 'Solar Flare', shownBy: { kind: 'hookDamage', hook: 'onTick' }, tipOn: 'self' },
   howItWorks: [

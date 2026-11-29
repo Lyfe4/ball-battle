@@ -28,9 +28,8 @@ ruleset.
 | Poseidon | royal blue `#3b6fd8`   |     61 |    7 |   760 | **Wave.** From 1.5 s, then every 3 s, a wave sweeps the court in 0.6 s from the wall behind it toward its nearest enemy. An enemy in it (150 deep) is turned toward the far wall every tick (a `steer` of 0.35, a heavier ball less: the square root of its lightness by width), and one that hits that wall within 2 s crashes for 14 (under the Battery's 15, which it would store). A phased ball isn't carried.  |
 | Hydra    | teal-emerald `#147a62` |     71 |   20 |   760 | **Heads.** Every hit it takes of 10 or more at once grows a head, up to four more (five in all): each adds 5 to its bump (`contactDamageOf`) and takes 3% of its speed (`cruiseSpeed`). Small hits grow nothing.                                                                                                                                                                                                     |
 
-One-liners: "Left unhurt it charges, then flares, burning and throwing back all around it.", "Its
-waves sweep the court and dash its enemies against the wall." and "Every big hit it takes grows a
-head: a harder bite, a little slower." Each has a "How it works" from its constants and an arena
+One-liners (each fits two lines on a phone): "Left unhurt, it flares, burning all around it.", "Its
+waves dash enemies against the wall." and "Big hits grow it heads: harder bites, slower." Each has a "How it works" from its constants and an arena
 hint ("Solar Flare" on itself, "Wave" on the ball struck, "Heads" on itself).
 
 **Ra: the Solar Flare, not the Eclipse.** Both were built and measured. The Eclipse (every 6 s a 2 s

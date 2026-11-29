@@ -2392,7 +2392,7 @@ var LOOK = {
 	lost: 0
 };
 /**
-* Ra (ADR 0094): it charges while nothing hurts it; after CHARGE_TICKS unhurt it flares, and every
+* Ra (ADR 0096): it charges while nothing hurts it; after CHARGE_TICKS unhurt it flares, and every
 * enemy ball whose edge is within FLARE_REACH of its edge takes FLARE_DAMAGE and is turned
 * straight away from it. Any hit it takes (bump, shot, poison) starts the charge again. Each start
 * comes up to CHARGE_JITTER_TICKS late, drawn from the match's seed (ADR 0003), so two Ras never
@@ -2401,7 +2401,7 @@ var LOOK = {
 var ra = defineBall({
 	id: "ra",
 	name: "Ra",
-	description: "Left unhurt it charges, then flares, burning and throwing back all around it.",
+	description: "Left unhurt, it flares, burning all around it.",
 	color: "#f59e0b",
 	ability: {
 		name: "Solar Flare",
@@ -2525,7 +2525,7 @@ function waveDirection(self, enemies) {
 	};
 }
 /**
-* Poseidon (ADR 0094): from FIRST_WAVE_TICK, then every WAVE_EVERY_TICKS, a wave sweeps the whole
+* Poseidon (ADR 0096): from FIRST_WAVE_TICK, then every WAVE_EVERY_TICKS, a wave sweeps the whole
 * court in WAVE_TICKS, from the wall behind it toward its nearest enemy. An enemy inside the wave
 * (WAVE_DEPTH deep) is turned toward the far wall every tick (a `steer` of WAVE_PUSH, a heavier
 * ball less: lightnessOf), and one that hits that wall within CRASH_BY_TICKS crashes for
@@ -2534,7 +2534,7 @@ function waveDirection(self, enemies) {
 var poseidon = defineBall({
 	id: "poseidon",
 	name: "Poseidon",
-	description: "Its waves sweep the court and dash its enemies against the wall.",
+	description: "Its waves dash enemies against the wall.",
 	color: "#3b6fd8",
 	ability: {
 		name: "Wave",
@@ -2672,7 +2672,7 @@ var BALL_LOOKUP = indexDefinitions([
 	defineBall({
 		id: "hydra",
 		name: "Hydra",
-		description: "Every big hit it takes grows a head: a harder bite, a little slower.",
+		description: "Big hits grow it heads: harder bites, slower.",
 		color: "#147a62",
 		ability: {
 			name: "Heads",
@@ -7315,7 +7315,7 @@ var RULESET_VERSION = 25;
 * fights, roster, series rules, seeds and salts are today's, and only their bots differ, which
 * are kept (`botFor`). `golden.test.ts` checks each one's frozen known results are today's. A
 * bump that changes anything but a bot empties this list (and its retired bots go): ruleset 25
-* changed fights (Ra, Poseidon and the Hydra, and the Speedster's speed per stack, ADR 0094), so
+* changed fights (Ra, Poseidon and the Hydra, and the Speedster's speed per stack, ADR 0096), so
 * ruleset 24 links show the older-link notice.
 */
 var SAME_FIGHTS_AS = [];

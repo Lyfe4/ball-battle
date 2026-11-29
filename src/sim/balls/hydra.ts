@@ -26,7 +26,7 @@ export const SLOW_PER_HEAD = 0.03;
 export const hydra = defineBall<HydraState>({
   id: 'hydra',
   name: 'Hydra',
-  description: 'Every big hit it takes grows a head: a harder bite, a little slower.',
+  description: 'Big hits grow it heads: harder bites, slower.',
   color: '#147a62',
   ability: { name: 'Heads', shownBy: { kind: 'hook', hook: 'onDamageTaken' }, tipOn: 'self' },
   howItWorks: [
