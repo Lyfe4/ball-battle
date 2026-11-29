@@ -21,7 +21,18 @@ export interface LeaveConfirm {
  * row into the question with Stay and Leave under it. No modal: the fight goes on behind it. Stay is
  * the default (first, primary, focused, and Escape means Stay); only Leave leaves.
  */
-export function createLeaveConfirm(onLeave: () => unknown, ask = true): LeaveConfirm {
+/** Each confirm's question has its own id: the series' and the live draft's are both in the page. */
+let made = 0;
+
+/**
+ * `liveQuestion`: what a live match's Leave match asks (the live draft's names the draft, so the
+ * two never read alike).
+ */
+export function createLeaveConfirm(
+  onLeave: () => unknown,
+  ask = true,
+  liveQuestion = 'Leave and forfeit?',
+): LeaveConfirm {
   const root = element('div', 'leave-confirm');
   // Leave series is an action (a button); Home, in its other form, only goes somewhere (a link, ›).
   // A live match's Leave match is an action too (it forfeits, asked first): `setLive`.
@@ -33,7 +44,8 @@ export function createLeaveConfirm(onLeave: () => unknown, ask = true): LeaveCon
   const row = element('div', 'leave-confirm-row');
   row.setAttribute('role', 'group');
   const question = element('p', 'leave-confirm-question', 'Leave? You’ll lose this series');
-  question.id = 'leave-confirm-question';
+  made += 1;
+  question.id = `leave-confirm-question-${String(made)}`;
   row.setAttribute('aria-labelledby', question.id);
   // Leaving loses the series: the danger look, never the primary (ADR 0086); Stay is the default.
   const leave = element('button', 'hud-button danger-button leave-confirm-leave', 'Leave');
@@ -109,7 +121,7 @@ export function createLeaveConfirm(onLeave: () => unknown, ask = true): LeaveCon
         link.classList.toggle('hud-button-compact', live);
       }
       setText(link, live ? 'Leave match' : words.link);
-      setText(question, live ? 'Leave and forfeit?' : words.question);
+      setText(question, live ? liveQuestion : words.question);
     },
   };
 }

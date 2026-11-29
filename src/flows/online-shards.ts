@@ -16,20 +16,22 @@ export const ONLINE_SHARDS: readonly (readonly (readonly [file: string, seconds:
     ['live-sync.online.test.ts', 23],
     // Measured locally (2026-11-28): three two-phone flows, two waiting out a minute and 30 s.
     ['pair-invite.online.test.ts', 160],
+    // Estimated (2026-11-29): one drafted live match to its first pick, about a minute.
+    ['coin-toss.online.test.ts', 60],
   ],
   [
     ['live-match.online.test.ts', 230],
-    ['lineups-together.online.test.ts', 158],
+    ['live-draft.online.test.ts', 158],
     ['challenge-on-end.online.test.ts', 120],
     ['sign-in.online.test.ts', 18],
-    // Measured locally (2026-11-29): three phones asleep past a clock, a minute or more each.
-    ['phone-sleep.online.test.ts', 240],
+    // Measured locally (2026-11-29): three phones asleep past a clock, a minute or more each; the
+    // draft's sleep is half a minute longer (2026-11-30, estimated).
+    ['phone-sleep.online.test.ts', 270],
   ],
   [
     ['slime-live.online.test.ts', 167],
     ['friend-challenge.online.test.ts', 134],
     ['friend-rematch.online.test.ts', 121],
-    ['coin-toss.online.test.ts', 36],
     ['turns.online.test.ts', 24],
     ['rematch-yes-away.online.test.ts', 12],
     ['friends.online.test.ts', 12],

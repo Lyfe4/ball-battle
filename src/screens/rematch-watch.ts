@@ -7,7 +7,7 @@
 // calm screen, never over a fight, where it waits:
 //
 // - the other player asks: who, the seconds left, Accept (straight to the lineup) and No thanks;
-// - both said yes, this player's lineup to come: "Player 4821 accepted", the seconds, Choose lineup;
+// - both said yes, this player's lineup to come: "Player 4821 accepted", the seconds, Open draft;
 //   home shows the way back too (`back`);
 // - the new match started once this player's lineup was in: straight into it;
 // - a no, or the time running out, to the one who asked and to anyone who said yes, with OK; never
@@ -147,7 +147,7 @@ export function createRematchWatch(root: HTMLElement, host: RematchWatchHost): R
   const notice = createIncomingBanner(root, 'Rematch', {
     accept: async () => {
       const watching = watch;
-      // Both said yes already: Choose lineup.
+      // Both said yes already: Open draft.
       if (watching !== undefined && rematch?.state === 'agreed') await toLineup();
       else await answer('yes');
     },

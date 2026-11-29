@@ -8,13 +8,13 @@ import { chromium, type Browser, type Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { signedInPhone } from './account-support.ts';
 import {
-  buildLineup,
   liveMatchBudgetMs,
   panelOf,
   pickTogether,
   playOut,
   sendChallenge,
 } from './live-support.ts';
+import { draftTogether } from './draft-online-support.ts';
 
 const BASE = process.env['ONLINE_BASE_URL'] ?? 'http://localhost:8888';
 
@@ -92,8 +92,8 @@ describe('a rematch of a friend’s challenge', () => {
       // Jo, who stayed on the end screen, says yes there and hands in a lineup.
       await panelOf(friend).getByRole('button', { name: 'Rematch' }).click({ timeout: 10_000 });
       await friend.waitForURL(/[?&]start=/, { timeout: 15_000 });
-      await buildLineup(friend, 'Lock in');
-      await friend.getByText(/^Waiting for .+’s lineup$/).waitFor({ timeout: 10_000 });
+      // The rematch's draft (ADR 0095 phase 2) is open on the friend's phone.
+      await friend.locator('#online-lineup .draft-step:visible').waitFor({ timeout: 10_000 });
 
       // Sam, home all along: the card says Jo accepted, with the seconds to choose.
       const told = rematchCardOf(asker);
@@ -101,9 +101,9 @@ describe('a rematch of a friend’s challenge', () => {
         .locator('.incoming-title', { hasText: new RegExp(`^${jo} accepted$`) })
         .waitFor({ timeout: 10_000 });
       await asker.getByRole('button', { name: /^Back to your rematch/ }).waitFor();
-      await told.getByRole('button', { name: 'Choose lineup' }).click();
+      await told.getByRole('button', { name: 'Open draft' }).click();
       await asker.waitForURL(/[?&]start=/, { timeout: 15_000 });
-      await buildLineup(asker, 'Lock in');
+      await draftTogether([{ page: asker }, { page: friend }]);
 
       for (const page of [asker, friend]) {
         await page.waitForURL(

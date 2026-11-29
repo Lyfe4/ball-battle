@@ -1,54 +1,59 @@
 // The draft (ADR 0095): both sides pick their balls in turns from one pool, in view of each other.
-// Phone first: under the header what the series is and the bot's level, then both trays (yours and
-// the bot's), whose pick it is, the shared ball grid and the one main action. A tap on a ball
+// Phone first: under the header what the series is (and the bot's level), then both trays (yours
+// and theirs), whose pick it is, the shared ball grid and the one main action. A tap on a ball
 // chooses it (the chosen look, ADR 0054) and the main action takes it, so a stray tap costs
 // nothing; a taken ball is greyed with whose it is. Each ball in the pool wears a hint of how it
-// does against the bot's picks so far, in the matchup marks every screen uses (marks.ts, ADR
-// 0073), so a newcomer learns to take the balls that beat theirs. Pick for me chooses a good one.
-// It draws what its controller (screens/series-draft.ts) says; it decides nothing itself.
-import { hintOf, type DraftSession } from '../../app/draft-session.ts';
+// does against their picks so far, in the matchup marks every screen uses (marks.ts, ADR 0073), so
+// a newcomer learns to take the balls that beat theirs. Pick for me chooses a good one. The same
+// screen drafts against the bot (screens/series-draft.ts) and against a friend live (phase 2,
+// screens/start-draft-view.ts: the seconds left on each pick, Take a request, and Leave match). It
+// draws what its controller says; it decides nothing itself.
+import { hintOf } from '../../app/draft-session.ts';
 import type { Level } from '../../sim/counter-map.ts';
 import type { BallDefinition } from '../../sim/types.ts';
 import { createBallGrid } from '../balls/ball-grid.ts';
 import { matchupTip, type Lean } from '../balls/matchups.ts';
 import { busyOnClick } from '../busy-button.ts';
-import { createCoach, type CoachTip } from '../coach.ts';
+import { createCoach } from '../coach.ts';
 import { element, setAttr, setHidden, setText } from '../dom.ts';
-import { DRAFT_TITLE, TAKEN_NOTES, takeLabel, turnLine } from '../draft-text.ts';
+import {
+  againstOf,
+  AUTO_PICK_NOTICE_MS,
+  autoPickLine,
+  DRAFT_TITLE,
+  takeLabel,
+  takenNotesOf,
+  trayNamesOf,
+  turnLine,
+} from '../draft-text.ts';
 import { createScreenHeader } from '../screen-header.ts';
 import { LEVEL_NAMES } from '../series-text.ts';
 import { waitingBall } from '../waiting.ts';
+import type { DraftState } from '../../sim/draft.ts';
+import type { DraftStepView } from './draft-step-view.ts';
 import { createDraftTrays } from './draft-trays.ts';
+import { createLeaveConfirm } from './leave-confirm.ts';
 import { createLevelChoice } from './level-choice.ts';
 import { PICK_FOR_ME } from './lineup-step.ts';
 
-/** What the draft shows now. */
-export interface DraftStepView {
-  readonly session: DraftSession;
-  /** "Best of 5 · Reveal · Draft": what the draft is for. */
-  readonly rulesLine: string;
-  /** The level can still change: nothing the player picked depends on it yet. */
-  readonly levelOpen: boolean;
-  /** The first draft's coach, or nothing. */
-  readonly tip?: CoachTip;
-  /** Pick for me's ball, on the player's turn. */
-  readonly suggestion?: string;
-}
+export type { DraftStepView } from './draft-step-view.ts';
 
 export interface DraftStep {
   readonly element: HTMLElement;
   /** Shows a draft afresh, focus on the heading. */
   open(view: DraftStepView): void;
-  /** Draws a change (a pick made by either side), keeping focus where it is. */
+  /** Draws a change (a pick made by either side, a second gone), keeping focus where it is. */
   update(view: DraftStepView): void;
 }
 
 export interface DraftActions {
   readonly onBack: () => void;
-  /** The player takes `ball` on their turn. */
-  readonly onTake: (ball: string) => void;
+  /** The player takes `ball` on their turn; a promise when it is a request (live). */
+  readonly onTake: (ball: string) => Promise<unknown> | undefined;
   /** The player chose the bot's level before their first pick. */
-  readonly onLevel: (level: string) => void;
+  readonly onLevel?: (level: string) => void;
+  /** Live: Leave match, asked first (it forfeits). */
+  readonly onLeave?: () => Promise<unknown>;
 }
 
 const LEANS: Readonly<Record<number, Lean>> = { 2: 'favoured', 1: 'favoured' };
@@ -56,6 +61,13 @@ const leanOf = (standing: number): Lean =>
   LEANS[standing] ?? (standing < 0 ? 'unfavoured' : 'even');
 const levelOf = (standing: number): Level | undefined =>
   standing === 2 || standing === -2 ? 'strong' : standing === 0 ? undefined : 'edge';
+
+/** Who picks next in `draft`: the snake from who drafts first (ADR 0095). */
+function turnOf(draft: DraftState): 'a' | 'b' | undefined {
+  const made = draft.a.length + draft.b.length;
+  if (made >= 2 * draft.size) return undefined;
+  return made % 4 === 0 || made % 4 === 3 ? draft.first : draft.first === 'a' ? 'b' : 'a';
+}
 
 export function createDraftStep(
   balls: readonly BallDefinition[],
@@ -68,14 +80,14 @@ export function createDraftStep(
 
   const mode = element('div', 'lineup-mode');
   const modeName = element('p', 'lineup-mode-name');
-  const level = createLevelChoice(actions.onLevel);
+  const level = createLevelChoice((id) => actions.onLevel?.(id));
   const levelText = element('p', 'lineup-mode-name draft-level');
   mode.append(modeName, level.element, levelText);
   const teach = createCoach('draft-guide');
   const trays = createDraftTrays(byId);
 
   const turn = element('div', 'draft-turn');
-  /** The waiting ball, in the page only while the bot picks (other screens look for a wait's ball). */
+  /** The waiting ball, in the page only while they pick (other screens look for a wait's ball). */
   let thinking: HTMLElement | undefined;
   const turnText = element('p', 'draft-turn-text');
   turnText.setAttribute('role', 'status');
@@ -89,16 +101,16 @@ export function createDraftStep(
 
   /** The ball chosen in the grid, not yet taken. */
   let chosen: string | undefined;
+  /** The latest auto pick already told (or there when the draft opened), and the one on show. */
+  let toldAuto = -1;
+  let autoShown: { readonly ball: string; readonly timer: number } | undefined;
   let view: DraftStepView | undefined;
+  const yourTurn = () => view !== undefined && turnOf(view.draft) === 'a';
 
   const grid = createBallGrid(balls, {
     label: 'Balls',
     onPick: (id) => {
-      if (
-        view === undefined ||
-        view.session.draft.a.length + view.session.draft.b.length >= 2 * view.session.size
-      )
-        return;
+      if (view === undefined || turnOf(view.draft) === undefined) return;
       chosen = chosen === id ? undefined : id;
       draw();
       if (chosen !== undefined && yourTurn()) take.focus();
@@ -117,31 +129,32 @@ export function createDraftStep(
     if (chosen === undefined || !yourTurn()) return undefined;
     const ball = chosen;
     chosen = undefined;
-    actions.onTake(ball);
-    return undefined;
+    return actions.onTake(ball);
   });
+  // Live only: leaving loses the match, so it is asked first, in the danger look, apart.
+  const leave =
+    actions.onLeave === undefined
+      ? undefined
+      : createLeaveConfirm(actions.onLeave, true, 'Leave the draft and forfeit?');
+  leave?.setLive(true);
   const footer = element('div', 'screen-footer');
   footer.append(take);
-  root.append(header.element, mode, teach.element, trays.element, turn, grid.element, footer);
-
-  const turnOf = () => {
-    if (view === undefined) return undefined;
-    const { draft, size } = view.session;
-    const made = draft.a.length + draft.b.length;
-    if (made >= 2 * size) return undefined;
-    return made % 4 === 0 || made % 4 === 3 ? draft.first : draft.first === 'a' ? 'b' : 'a';
-  };
-  const yourTurn = () => turnOf() === 'a';
+  root.append(header.element, mode, teach.element, trays.element, turn, grid.element);
+  if (leave !== undefined) root.append(leave.element);
+  root.append(footer);
 
   function draw(): void {
     if (view === undefined) return;
-    const { session } = view;
-    const { draft } = session;
-    const side = turnOf();
-    const botName = `${LEVEL_NAMES[session.level] ?? session.level} bot`;
-    trays.update({ a: draft.a, b: draft.b }, session.size, side);
+    const { draft, them } = view;
+    const side = turnOf(draft);
+    trays.update({ a: draft.a, b: draft.b }, draft.size, side, trayNamesOf(them));
     const opening = draft.a.length + draft.b.length === 0;
-    setText(turnText, turnLine(side, draft.a.length, session.size, botName, opening));
+    // The clock took the player's pick: said once, briefly, in the turn line (a status, so read out).
+    const line =
+      autoShown === undefined
+        ? turnLine(side, draft.a.length, draft.size, them, opening, view.seconds)
+        : autoPickLine(nameOf(autoShown.ball), side === 'a' ? view.seconds : undefined);
+    setText(turnText, line);
     setAttr(turn, 'data-turn', side ?? 'done');
     if (side === 'b' && thinking === undefined) {
       thinking = waitingBall('small');
@@ -152,9 +165,10 @@ export function createDraftStep(
     }
     setHidden(pickForMe, side !== 'a' || view.suggestion === undefined);
     // A taken ball is out of the pool: greyed, with whose it is.
+    const notes = takenNotesOf(them);
     const taken = new Map<string, string>([
-      ...draft.a.map((id) => [id, TAKEN_NOTES.a] as const),
-      ...draft.b.map((id) => [id, TAKEN_NOTES.b] as const),
+      ...draft.a.map((id) => [id, notes.a] as const),
+      ...draft.b.map((id) => [id, notes.b] as const),
     ]);
     if (chosen !== undefined && taken.has(chosen)) chosen = undefined;
     const hints = balls
@@ -164,7 +178,7 @@ export function createDraftStep(
       pressed: chosen === undefined ? [] : [chosen],
       unavailable: taken,
       marks: {
-        against: 'the bot’s picks',
+        against: againstOf(them),
         againstOf: new Map(
           hints.flatMap(([id, hint]) =>
             hint.against === undefined ? [] : [[id, nameOf(hint.against)] as const],
@@ -184,17 +198,35 @@ export function createDraftStep(
     const ready = chosen !== undefined && yourTurn();
     // Not `disabled`, so the keyboard keeps it in the tab order (as the lineup's button).
     setAttr(take, 'aria-disabled', ready ? 'false' : 'true');
-    setText(take, takeLabel(chosen === undefined ? undefined : nameOf(chosen), yourTurn()));
+    const label = takeLabel(chosen === undefined ? undefined : nameOf(chosen), yourTurn(), them);
+    setText(take, label);
     teach.settle(draft.a.length > 0);
   }
 
+  /** Starts the auto pick's line when `next` brings one not yet told. */
+  function tellAuto(next: DraftStepView): void {
+    const auto = next.autoPick;
+    if (auto === undefined || auto.index <= toldAuto) return;
+    toldAuto = auto.index;
+    if (autoShown !== undefined) window.clearTimeout(autoShown.timer);
+    const timer = window.setTimeout(() => {
+      autoShown = undefined;
+      draw();
+    }, AUTO_PICK_NOTICE_MS);
+    autoShown = { ball: auto.ball, timer };
+  }
+
   function show(next: DraftStepView): void {
+    tellAuto(next);
     view = next;
     setText(modeName, next.rulesLine);
-    setHidden(level.element, !next.levelOpen);
-    setHidden(levelText, next.levelOpen);
-    level.show(next.session.level);
-    setText(levelText, `vs ${LEVEL_NAMES[next.session.level] ?? next.session.level} bot`);
+    const bot = next.level;
+    setHidden(level.element, bot?.open !== true);
+    setHidden(levelText, bot === undefined || bot.open);
+    if (bot !== undefined) {
+      level.show(bot.id);
+      setText(levelText, `vs ${LEVEL_NAMES[bot.id] ?? bot.id} bot`);
+    }
     teach.show(next.tip);
     draw();
   }
@@ -203,6 +235,11 @@ export function createDraftStep(
     element: root,
     open(next) {
       chosen = undefined;
+      // A draft opened afresh (a reload, back from home) tells no auto pick made before it.
+      toldAuto = next.autoPick?.index ?? -1;
+      if (autoShown !== undefined) window.clearTimeout(autoShown.timer);
+      autoShown = undefined;
+      leave?.close();
       show(next);
       header.focus();
     },

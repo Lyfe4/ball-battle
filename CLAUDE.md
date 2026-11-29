@@ -296,11 +296,18 @@ Each line is a rule; its ADR has the reasoning.
   Its timers are read against `now()`, never written; every move locks the old series' row in a
   statement of its own before reading.
 - Every live start is a start (ADR 0080, `game.starts`, `src/server/start.ts`): a live challenge is
-  sent without a lineup; Accept (or a rematch's yes) opens one lineup screen (`?start=`) where both
-  pick at once in secret, 60 s (75 s Best of 5), each told only "choosing" or "ready". The series
-  and its seeds are made only when both lock in or the clock runs out: a draft is then finished at
-  random, and only a player who never opened the lineup loses (`start_missed`). A start is the
-  players' one live match from the Accept, settled on read, on the one-match check and by the sweep.
+  sent without a lineup; Accept (or a rematch's yes) opens one screen (`?start=`). It is a draft
+  (ADR 0095 phase 2, `start-draft.ts`, `draft-clock.ts`) whenever today's ruleset's bundle knows the
+  draft: picks in the snake order, every pick public, 12 s a pick (`DRAFT_PICK_MS`, the first 5 s
+  longer), each written as `{pick, index}` (a stale index changes nothing); a pick that runs out is
+  taken at random from its own HMAC seed as of its deadline, on read, on a pick and in the sweep.
+  The series' id and seed key are fixed at the agreement, so the draft's toss is the series' own
+  (the other side shows first; no second coin). Both must open it within 30 s or lose by
+  `start_missed`; Leave match forfeits (`left`); the last pick makes the series (`lineup: 'draft'`).
+  A start from an older ruleset, or in flight across that deploy, picks at once in secret as before
+  (60 s, 75 s Best of 5; finished at random, `start_missed` for one who never opened it). A start is
+  the players' one live match from the Accept, settled on read, on the one-match check and by the
+  sweep.
 
 **The sim**
 

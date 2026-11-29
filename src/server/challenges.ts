@@ -192,7 +192,7 @@ async function crossedSend(
   await supersedeOutgoing(db, sender, undefined);
   await withdrawRematchAsks(db, sender);
   await checkNotLive(db, config, sender);
-  const startId = await openStart(db, {
+  const startId = await openStart(db, config, {
     players: { a: theirs.creator, b: sender },
     format: theirs.format,
     bestOf: theirs.bestOf,
@@ -342,7 +342,7 @@ export async function acceptChallenge(
       await supersedeOutgoing(db, acceptor, undefined);
       await withdrawRematchAsks(db, acceptor);
       await checkNotLive(db, deps.config, acceptor);
-      const startId = await openStart(db, {
+      const startId = await openStart(db, deps.config, {
         players: { a: found.creator, b: acceptor },
         format: found.format,
         bestOf: found.bestOf,

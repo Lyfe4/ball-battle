@@ -3,7 +3,7 @@
 // at its foot that drains for the time it waits. A friend's challenge also has the ×, named
 // "Later: keep it in Friends": it folds the banner into the Friends tab's badge, which pulses
 // once. The same banner says what changed while it showed ("Alex stopped waiting", a rematch's
-// ending) with OK, and "Rematch on" with Choose lineup.
+// ending) with OK, and "Rematch on" with Open draft.
 //
 // It floats in at the top on a phone held upright (over the header row, moving nothing) and at the
 // bottom right beside and on a desktop, never over the rail (incoming-banner.css). It moves on the motion tokens
@@ -18,7 +18,7 @@ import { personDisc } from './person-disc.ts';
 import { reducedMotion } from '../../app/motion.ts';
 
 export interface IncomingActions {
-  /** Accept, or Choose lineup. */
+  /** Accept, or Open draft. */
   accept(): Promise<void>;
   decline(): Promise<void>;
   /** OK on news. */
@@ -148,7 +148,7 @@ export function createIncomingBanner(
       setHidden(failed, failure === undefined);
       setHidden(decline, incoming.answers !== 'answer');
       setHidden(accept, incoming.answers === 'ok');
-      setText(accept, incoming.answers === 'lineup' ? 'Choose lineup' : 'Accept');
+      setText(accept, incoming.answers === 'lineup' ? 'Open draft' : 'Accept');
       setHidden(ok, incoming.answers !== 'ok');
       setHidden(later, incoming.later === undefined);
       if (incoming.later !== undefined) setAttr(later, 'aria-label', incoming.later);

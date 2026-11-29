@@ -6,6 +6,10 @@
 // finishes a draft at random. Locked in, the screen waits for the other's, then goes into the
 // match. The page only counts down to the server's deadline; the server decides.
 //
+// A drafted start (ADR 0095 phase 2) shows the draft instead, fed by the same reads: every pick is
+// public, each with the seconds left on it, the player's pick a request (`pick`), and Leave match
+// (`leave`) a forfeit. The server takes a pick that runs out; the page only shows it.
+//
 // On the Realtime poke (ADR 0082, `poke-pace.ts`): with the socket up, the other's open and lock
 // and the start being made arrive by poke, so the screen reads only on a poke, every SAFETY_MS and
 // just after the deadline; down, every second as before.
@@ -18,7 +22,10 @@ import { decodeStartView, type StartView } from '../api/start.ts';
 import type { Lineup } from '../sim/series.ts';
 import type { Draft } from '../ui/lineup-draft.ts';
 import type { NoticeContent } from '../ui/notice-content.ts';
+import type { BallDefinition } from '../sim/types.ts';
 import type { LineupStep } from '../ui/series/lineup-step.ts';
+import { createDraftMoves } from './start-draft-moves.ts';
+import { isOlderDraft } from './start-draft-view.ts';
 import { startLine, startMadeLine, startWaiting } from './start-text.ts';
 
 /** How often the screen asks while the lineups are being picked. */
@@ -33,6 +40,10 @@ const MADE_NOTE_MS = 2_500;
 export interface StartLineupHost {
   /** Shows the lineup step (the tray and the grid) in this screen's place. */
   showLineup(): void;
+  /** Shows the draft step in this screen's place (ADR 0095 phase 2). */
+  showDraft(): void;
+  /** Back from the draft: it is held, as the lineups are. */
+  back(): void;
   /** Shows a notice in the lineup's place; `focus` false keeps focus where it is. */
   show(content: NoticeContent, focus: boolean): void;
   /** The screen's skeleton while the start loads on its own (a cold link, a reload). */
@@ -52,6 +63,8 @@ export interface StartLineup {
   changed(draft: Draft): void;
   /** Lock in: a request, so the button shows it is working. */
   lock(lineup: Lineup): Promise<void>;
+  /** A drafted start's screen (ADR 0095 phase 2), in this screen's place when it shows. */
+  readonly draftElement: HTMLElement;
   /** The screen went away: stop asking. */
   stop(): void;
   /** The ended series whose rematch's lineups show now, if any (it asks for itself). */
@@ -60,7 +73,11 @@ export interface StartLineup {
 
 const unfailed: ApiFailure = { ok: false, kind: 'error', status: 0, code: undefined, message: '' };
 
-export function createStartLineup(step: LineupStep, host: StartLineupHost): StartLineup {
+export function createStartLineup(
+  step: LineupStep,
+  balls: readonly BallDefinition[],
+  host: StartLineupHost,
+): StartLineup {
   let view: StartView | undefined;
   /** When `view` was answered, by this device's clock: the server's time moves on from it. */
   let heardAt = 0;
@@ -82,10 +99,36 @@ export function createStartLineup(step: LineupStep, host: StartLineupHost): Star
   let pending: readonly string[] | undefined;
   /** This device's own latest tray for a start: newer than any answer (a reload reads the server's). */
   let mine: { readonly id: string; readonly draft: Draft } | undefined;
-  /** What the wait for the other's lineup last said. */
+  /** What the wait for the other's lineup last said, or the draft last drew. */
   let waitingShown = '';
 
   const serverNow = () => (view === undefined ? 0 : view.now + Date.now() - heardAt);
+  const draft = createDraftMoves(balls, {
+    current: () => (shown !== undefined && view?.id === shown ? view : undefined),
+    serverNow,
+    take: (next) => {
+      take(next);
+    },
+    render: () => {
+      render(false);
+    },
+    readNow: () => {
+      readNow();
+    },
+    stop: () => {
+      stop();
+    },
+    showDraft: () => {
+      host.showDraft();
+    },
+    back: () => {
+      host.back();
+    },
+    home: () => {
+      host.home();
+    },
+    failed: (answer, retry) => host.failed(answer, retry),
+  });
 
   function stop(): void {
     if (asking !== undefined) window.clearTimeout(asking);
@@ -99,6 +142,8 @@ export function createStartLineup(step: LineupStep, host: StartLineupHost): Star
   }
 
   function take(next: StartView): void {
+    // A read that left before a pick and came back after it is older than what is shown.
+    if (isOlderDraft(view, next)) return;
     if (view?.id !== next.id) seq = 0;
     view = next;
     heardAt = Date.now();
@@ -153,6 +198,10 @@ export function createStartLineup(step: LineupStep, host: StartLineupHost): Star
       window.setTimeout(() => {
         intoMatch(seriesId);
       }, MADE_NOTE_MS);
+      return;
+    }
+    if (current.drafted !== null) {
+      draft.render(current, focus);
       return;
     }
     const seconds = secondsUntil(current.deadline, serverNow());
@@ -248,6 +297,7 @@ export function createStartLineup(step: LineupStep, host: StartLineupHost): Star
     // Shown afresh each time (back from home too): the step reopens on the server's draft.
     opened = undefined;
     waitingShown = '';
+    draft.reset();
     if (view?.id === id) {
       watch(id);
       return;
@@ -296,6 +346,7 @@ export function createStartLineup(step: LineupStep, host: StartLineupHost): Star
       );
     },
     lock,
+    draftElement: draft.element,
     stop,
     rematchOf: () =>
       shown !== undefined && view?.id === shown ? (view.rematchOf ?? undefined) : undefined,

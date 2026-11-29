@@ -11,8 +11,12 @@ import type { BestOf, Format, SeriesSeeds } from '../sim/index.ts';
 /** K, imported (`importSeedKey`). Named from WebCrypto itself, so no runtime's own types leak in. */
 export type SeedKey = Awaited<ReturnType<typeof crypto.subtle.importKey>>;
 
-/** What a seed is for: a round's seed (index 0-4), the Reveal toss, the bot's lineup or choices. */
-export type SeedPurpose = 'round' | 'toss' | 'lineup' | 'bot';
+/**
+ * What a seed is for: a round's seed (index 0-4), the toss (Reveal's, or a draft's), the bot's
+ * lineup or choices, or the ball the clock takes for a draft pick that ran out (index 0-15, ADR
+ * 0095; never stored or revealed: the pick itself is public).
+ */
+export type SeedPurpose = 'round' | 'toss' | 'lineup' | 'bot' | 'draft';
 
 /** Versions the message, so a later scheme can never produce the same input. */
 const DOMAIN = 'ballbattle/seed/v1';
@@ -22,6 +26,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const MIN_KEY_BYTES = 32;
 /** The most rounds a series takes (Best of 5, ADR 0048). */
 const MOST_ROUNDS = 5;
+/** The most picks a draft takes: 8 a side (ADR 0095). */
+const MOST_DRAFT_PICKS = 16;
 
 /** K as a WebCrypto key that can only sign (never be read back). */
 export async function importSeedKey(raw: Uint8Array<ArrayBuffer>): Promise<SeedKey> {
@@ -44,7 +50,8 @@ export async function seedFor(
   index: number,
 ): Promise<number> {
   if (!UUID.test(seriesId)) throw new Error('A series id is a lowercase UUID');
-  const most = purpose === 'round' ? MOST_ROUNDS - 1 : 0;
+  const most =
+    purpose === 'round' ? MOST_ROUNDS - 1 : purpose === 'draft' ? MOST_DRAFT_PICKS - 1 : 0;
   if (!Number.isInteger(index) || index < 0 || index > most) {
     throw new Error(`A ${purpose} seed has no index ${String(index)}`);
   }
@@ -59,11 +66,13 @@ export interface SeedPlan {
   readonly format: Format;
   /** True for a bot opponent. */
   readonly bot: boolean;
+  /** Drafted lineups (ADR 0095): the toss decides who drafts first, in Showdown too. */
+  readonly drafted?: boolean;
 }
 
 /**
  * Exactly the seeds a series uses, as `decodeSeriesSetup` requires them: one per round, the toss
- * for Reveal, the bot's choice seed for a bot that chooses (any format but Blind), and the bot's
+ * for Reveal and a draft, the bot's choice seed for a bot that chooses (any format but Blind), and the bot's
  * lineup seed (`Opponent.lineupSeed`) for any bot.
  */
 export async function seriesSeeds(
@@ -77,7 +86,7 @@ export async function seriesSeeds(
   return {
     seeds: {
       rounds,
-      ...(plan.format === 'reveal' ? { toss: await seed('toss') } : {}),
+      ...(plan.format === 'reveal' || plan.drafted === true ? { toss: await seed('toss') } : {}),
       ...(chooses ? { bot: await seed('bot') } : {}),
     },
     ...(plan.bot ? { lineupSeed: await seed('lineup') } : {}),

@@ -8,14 +8,10 @@
 // read in place (no live region): it is there when the screen shows, so a screen reader meets it
 // in order, its words redrawn only when they change.
 import { element, setHidden } from './dom.ts';
-import type { Steps } from './notice-content.ts';
 
-/** What the coach says: its steps box's words, and where it is in a guide of several. */
-export interface CoachTip {
-  readonly steps: Steps;
-  /** "1 of 3": this tip's place in the guide it belongs to. */
-  readonly step?: { readonly at: number; readonly of: number };
-}
+import type { CoachTip } from './coach-tip.ts';
+
+export type { CoachTip } from './coach-tip.ts';
 
 export interface Coach {
   readonly element: HTMLElement;

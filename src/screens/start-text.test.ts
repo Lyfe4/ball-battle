@@ -19,6 +19,7 @@ const start = (over: Partial<StartView> = {}): StartView => ({
   filled: [],
   missed: [],
   rematchOf: null,
+  drafted: null,
   ...over,
 });
 
@@ -68,5 +69,18 @@ describe('the lineups picked together (ADR 0080)', () => {
     expect(waiting.quiet).toBeUndefined();
     const going = startWaiting(start(), { made: 'Time ran out', home, go: home });
     expect(going.buttons.map((button) => button.text)).toStrictEqual(['Go to match']);
+  });
+});
+
+describe('a drafted start made by the clock (ADR 0095 phase 2)', () => {
+  const drafted = { size: 4, first: 'a' as const, picks: [], auto: [], pickBy: null };
+  it('says who never opened the draft, and nothing of lineups finished at random', () => {
+    expect(startMadeLine(start({ seriesId: 's', drafted, missed: ['b'] }))).toBe(
+      'Time ran out: Jo never opened the draft.',
+    );
+    expect(startMadeLine(start({ seriesId: 's', drafted, missed: ['a'] }))).toBe(
+      'Time ran out before you opened the draft.',
+    );
+    expect(startMadeLine(start({ seriesId: 's', drafted }))).toBeUndefined();
   });
 });

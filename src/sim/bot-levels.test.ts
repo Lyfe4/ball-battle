@@ -70,12 +70,16 @@ describe('Hard, by level', () => {
 });
 
 describe('older rulesets', () => {
-  it('replay here only when their fights are today’s: none since ruleset 21 (ADR 0074)', () => {
-    expect(SAME_FIGHTS_AS).toStrictEqual([]);
+  it('replay here only when their fights are today’s: ruleset 25, under ruleset 26 (ADR 0097)', () => {
+    expect(SAME_FIGHTS_AS).toStrictEqual([25]);
     expect(replaysHere(RULESET_VERSION)).toBe(true);
+    expect(replaysHere(25)).toBe(true);
+    expect(replaysHere(24)).toBe(false);
     expect(replaysHere(20)).toBe(false);
     expect(replaysHere(19)).toBe(false);
+    // Ruleset 25's bots are today's: nothing is kept apart for it.
     for (const id of ['easy', 'normal', 'hard', 'random']) {
+      expect(botNamed(id, 25), id).toBe(botNamed(id));
       expect(botNamed(id, 20), id).toBe(botNamed(id));
     }
     expect(botFor({ kind: 'bot', bot: 'hard', lineupSeed: 1 }, 19)).toBe(hardBot);

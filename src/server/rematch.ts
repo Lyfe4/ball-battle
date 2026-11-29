@@ -172,7 +172,7 @@ export async function acceptRematchIn(
   await withdrawRematchAsks(db, agreer, seriesId);
   for (const player of [a, b].sort()) await checkNotLive(db, config, player);
   await agreeRematch(db, seriesId);
-  return openStart(db, {
+  return openStart(db, config, {
     players: { a, b },
     format: row.format,
     bestOf: row.bestOf,

@@ -1,7 +1,7 @@
 // A rematch's words (ADR 0055), pure: the card on the end screen while one is asked (with its
 // seconds, on the pick card's bar), and the line both players read when it ends without a match.
 import { REMATCH_ANSWER_MS, type RematchView } from '../api/rematch.ts';
-import { startLineupMs } from '../api/start.ts';
+import { DRAFT_ARRIVE_MS, startLineupMs } from '../api/start.ts';
 import type { BestOf } from '../sim/series.ts';
 import { secondsUntil } from '../app/live-play.ts';
 import type { Side } from '../sim/series.ts';
@@ -17,7 +17,10 @@ export function rematchClockOf(
 ): PickClock | undefined {
   const { deadline } = rematch;
   if (deadline === null) return undefined;
-  const total = rematch.state === 'agreed' ? startLineupMs(bestOf) : REMATCH_ANSWER_MS;
+  // Agreed, the rematch's draft (ADR 0095 phase 2) must be opened in time; a start made before the
+  // draft (in flight across that deploy) has its lineups' longer time.
+  const lineups = deadline - now > DRAFT_ARRIVE_MS ? startLineupMs(bestOf) : DRAFT_ARRIVE_MS;
+  const total = rematch.state === 'agreed' ? lineups : REMATCH_ANSWER_MS;
   const seconds = secondsUntil(deadline, now);
   const timed = {
     seconds,
@@ -33,7 +36,7 @@ export function rematchClockOf(
   if (rematch.state === 'agreed') {
     return {
       kind: 'rematch',
-      title: rematch.lineupIn ? `Waiting for ${they}’s lineup` : 'Rematch on: build your lineup',
+      title: rematch.lineupIn ? `Waiting for ${they}’s lineup` : 'Rematch on: draft your lineup',
       waiting: rematch.lineupIn,
       ...timed,
     };
@@ -63,7 +66,7 @@ export function rematchChoiceOf(rematch: RematchView, you: Side): 'offer' | 'ans
  *
  * - `asked`: the other player asks (who, the seconds to answer), with Accept and No thanks;
  * - `agreed`: both said yes and this player's lineup is still to come ("Player 4821 accepted" to
- *   the one who asked, the seconds left for the lineups), with Choose lineup;
+ *   the one who asked, the seconds left for the lineups), with Open draft;
  * - `started`: the new match began after this player's lineup was in: straight into it;
  * - `ended`: why it ended without a match, to the one who asked and to anyone who said yes (`yes`:
  *   this device saw both agree); the one who said no, or let the ask go, knows already.
@@ -91,7 +94,7 @@ export function rematchNoticeOf(
   }
   if (rematch.state === 'agreed' && !rematch.lineupIn) {
     if (!running) return undefined;
-    const title = rematch.askedBy === you ? `${they} accepted` : 'Rematch on: choose your lineup';
+    const title = rematch.askedBy === you ? `${they} accepted` : 'Rematch on: draft your lineup';
     return { kind: 'agreed', clock: { ...clock, title } };
   }
   if (rematch.state === 'started') {

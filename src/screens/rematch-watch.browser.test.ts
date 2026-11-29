@@ -2,7 +2,7 @@
 // real browser against a fake server: the incoming banner (ADR 0086) says who asks with the seconds left on any calm
 // screen, waits while a fight is on, never shows on that match's own screens, sends one answer
 // however often Accept is tapped, takes the one who accepts to the lineup, tells the one who asked
-// of the yes with the seconds left and Choose lineup (2026-11-23) and of a no (after a reload too),
+// of the yes with the seconds left and Open draft (2026-11-23) and of a no (after a reload too),
 // tells both of the time running out after a yes, keeps the watch as long as the rematch can move,
 // shows home's way back while it waits on the player, and ends quietly when the time runs out.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -148,7 +148,7 @@ describe('a rematch asked of a player away from the end screen', () => {
     expect(page.memory.size).toBe(0);
   });
 
-  it('tells the one who asked of the yes, with the seconds for the lineups and Choose lineup', async () => {
+  it('tells the one who asked of the yes, with the seconds for the lineups and Open draft', async () => {
     // 2026-11-23: the asker went home; the friend accepted, built a lineup and waited, and the
     // asker's phone showed nothing.
     const fake = server(view({ state: 'asked', askedBy: 'a', deadline: T + 24_000 }));
@@ -163,11 +163,11 @@ describe('a rematch asked of a player away from the end screen', () => {
       shown: true,
       title: 'Player 6282 accepted',
       seconds: '58 s',
-      buttons: ['Choose lineup'],
+      buttons: ['Open draft'],
     });
     expect(page.moves, 'never moved without a tap').toStrictEqual([]);
     expect(page.backs.at(-1), 'home leads to the lineup').toBe('lineup');
-    button('Choose lineup')?.click();
+    button('Open draft')?.click();
     await wait(50);
     expect(page.moves).toStrictEqual([`start=${START}`]);
     expect(
@@ -190,7 +190,7 @@ describe('a rematch asked of a player away from the end screen', () => {
     const page = host();
     createRematchWatch(root, page.made).ended(ended('b'));
     await wait(100);
-    expect(card().title).toBe('Rematch on: choose your lineup');
+    expect(card().title).toBe('Rematch on: draft your lineup');
     fake.state.answer = view({ state: 'expired', askedBy: 'a', deadline: T + 30_000 });
     await wait(2_200);
     expect(card()).toMatchObject({

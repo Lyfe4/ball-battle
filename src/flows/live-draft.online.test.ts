@@ -1,0 +1,112 @@
+// The live draft (ADR 0095 phase 2, after ADR 0080's lineups picked together), two phones end to
+// end: a link sent without a lineup, both players on one draft at once, every pick shown on both
+// phones as it is made, Back holding the draft, then one series; and a pick left to run out, taken
+// at random by the server's clock and shown on both phones, the match playing on. Chromium only,
+// against `netlify dev` (`pnpm test:online`). Twice (ADR 0082): by Realtime poke, where the draft
+// reads only on pokes, its 10 s safety read and the pick's deadline, and the other's pick arrives
+// within seconds; and with the socket blocked, where it reads every second.
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { DRAFT_LEAD_MS, DRAFT_PICK_MS } from '../api/start.ts';
+import { draftTogether, draftTurnOf, takeOne } from './draft-online-support.ts';
+import { agreed, closePhones, openPhones, panelOf, phone, type Phones } from './live-support.ts';
+import { readsBetween, socketOf, waitsOver } from './realtime-support.ts';
+
+const BASE = process.env['ONLINE_BASE_URL'] ?? 'http://localhost:8888';
+const SOCKETS = [
+  { socket: 'by poke', blocked: false },
+  { socket: 'with the socket blocked', blocked: true },
+] as const;
+
+const stepOf = (page: Page) => page.locator('#online-lineup .draft-step:visible');
+const trayOf = (page: Page, side: 'a' | 'b') =>
+  stepOf(page).locator(`.draft-tray[data-side="${side}"] .draft-slot:not(.draft-slot-empty)`);
+
+describe.each(SOCKETS)('the live draft, $socket', ({ blocked }) => {
+  let phones: Phones;
+  beforeAll(async () => {
+    phones = await openPhones(BASE, process.env['ONLINE_ENGINE'], blocked);
+  });
+  afterAll(async () => {
+    await closePhones(phones);
+  });
+
+  it(
+    'puts both phones on one draft, every pick on both at once, then one series',
+    { timeout: 180_000 },
+    async () => {
+      const sender = await phone(phones);
+      const friend = await phone(phones);
+      await agreed(BASE, sender, friend);
+      for (const page of [sender, friend]) {
+        await stepOf(page)
+          .locator('.draft-turn-text', { hasText: /won the toss/ })
+          .waitFor();
+      }
+      // While nothing changes: by poke, the safety read at most; blocked, a read a second.
+      await (blocked ? Promise.resolve() : socketOf(friend).waitUp());
+      const from = Date.now();
+      const waits = [...(await waitsOver(friend, '/api/v1/starts/', 4_000))].sort((a, b) => a - b);
+      if (blocked) {
+        expect(waits.length, `waits ${waits.join(', ')}`).toBeGreaterThanOrEqual(2);
+      } else expect(readsBetween(friend, '/api/v1/starts/', from)).toBeLessThanOrEqual(1);
+      // Whoever won the toss picks; the other phone shows the ball in their tray within seconds.
+      const first = (await draftTurnOf(sender)) === 'a' ? sender : friend;
+      const other = first === sender ? friend : sender;
+      await takeOne(first, ['storm']);
+      await trayOf(other, 'b')
+        .first()
+        .waitFor({ timeout: blocked ? 5_000 : 3_000 });
+      expect(await trayOf(other, 'b').first().getAttribute('aria-label')).toBe('Storm');
+      expect(socketOf(friend).up()).toBe(!blocked);
+      // Back holds the draft: home leads back to it, its picks kept.
+      await stepOf(other).getByRole('button', { name: 'Back' }).click();
+      await other.getByRole('button', { name: /^Back to your draft/ }).click({ timeout: 15_000 });
+      await other.waitForURL(/[?&]start=/);
+      await trayOf(other, 'b').first().waitFor({ timeout: 5_000 });
+      const id = await draftTogether([{ page: sender }, { page: friend }]);
+      expect(new URL(friend.url()).searchParams.get('online')).toBe(id);
+      await panelOf(friend).waitFor();
+      expect(phones.errors).toStrictEqual([]);
+    },
+  );
+
+  it(
+    'takes a pick that runs out at random, shown on both phones, and the match plays on',
+    { timeout: 180_000 },
+    async () => {
+      const sender = await phone(phones);
+      const friend = await phone(phones);
+      await agreed(BASE, sender, friend);
+      await stepOf(sender).waitFor();
+      await stepOf(friend).waitFor();
+      // Nobody picks: the first pick's clock runs out, and the server takes a ball for them.
+      const told = { timeout: DRAFT_LEAD_MS + DRAFT_PICK_MS + 10_000 };
+      // The one whose pick it was is told, briefly (3 s), in the turn line; the other isn't. Each
+      // phone is read as soon as its pick shows, both at once, inside that time.
+      const tolds = await Promise.all(
+        [sender, friend].map(async (page) => {
+          await stepOf(page).locator('.draft-slot:not(.draft-slot-empty)').first().waitFor(told);
+          return stepOf(page)
+            .locator('.draft-turn-text')
+            .filter({ hasText: /^Time’s up: picked .+ for you/ })
+            .count();
+        }),
+      );
+      expect(tolds.toSorted(), 'one phone told of its auto pick').toStrictEqual([0, 1]);
+      await draftTogether([{ page: sender }, { page: friend }]);
+      await expect
+        .poll(
+          () =>
+            panelOf(friend)
+              .getByText(/forfeit|didn’t arrive/i)
+              .count(),
+          {
+            timeout: 5_000,
+          },
+        )
+        .toBe(0);
+      expect(phones.errors).toStrictEqual([]);
+    },
+  );
+});

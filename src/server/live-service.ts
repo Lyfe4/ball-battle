@@ -54,7 +54,10 @@ export async function settleLive(deps: Deps, loaded: LoadedSeries): Promise<Load
       // The start: the first pick opens after Reveal's coin toss (ADR 0061).
       const startedAt =
         event.kind === 'start'
-          ? { startedAt: clock.now, opensFrom: firstPickOpensAt(series.format, clock.now) }
+          ? {
+              startedAt: clock.now,
+              opensFrom: firstPickOpensAt(series.format, clock.now, series.draftSize != null),
+            }
           : {};
       const move = await moveOf(deps.config, series, picks, false, { lockedAt, ...startedAt });
       await writeSeries(deps.sql, series.id, series.version, move);

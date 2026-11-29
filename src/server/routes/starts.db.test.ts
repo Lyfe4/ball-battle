@@ -2,11 +2,14 @@
 // a lineup and accepted into a start; both players build theirs at once on one clock, each seeing
 // only whether the other is ready; the series (and its seeds) is made only when both are locked in
 // or the clock has run out, a draft then finished at random and a player who never opened the
-// lineup losing by forfeit. One start per challenge, one live match per player.
+// lineup losing by forfeit. One start per challenge, one live match per player. Today's ruleset
+// drafts instead (ADR 0095 phase 2, start-draft.db.test.ts): these starts are made as one from before
+// the draft (`asBlindStart`), as a start in flight across that deploy is.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Accepted, ChallengeInfo } from '../../api/challenges.ts';
 import { errorOf } from '../../api/errors.ts';
 import { startLineupMs, type StartView } from '../../api/start.ts';
+import { asBlindStart } from '../test/draft-support.ts';
 import { linkInfo, tokenOf } from '../test/live-support.ts';
 import { newPlayer, read, type Player } from '../test/series-support.ts';
 import { adminSql, testDeps } from '../test/support.ts';
@@ -58,6 +61,7 @@ async function agreed(bestOf = 3) {
   const { startId, seriesId } = answer.body as Accepted;
   expect(seriesId).toBeNull();
   if (startId === null) throw new Error('No start');
+  await asBlindStart(admin, startId, startLineupMs(bestOf === 5 ? 5 : 3));
   return { players, token, id: startId };
 }
 

@@ -77,14 +77,26 @@ export function botPicks(session: DraftSession, roster: readonly string[]): Draf
  * reading, from the player's side), the first of the best in roster order so a tap is predictable.
  */
 export function suggestionOf(session: DraftSession, roster: readonly string[]): string | undefined {
-  if (turnOf(session) !== 'a') return undefined;
-  const { a, b } = session.draft;
+  return suggestionIn(session.draft, roster, session.seed);
+}
+
+/**
+ * Pick for me in any draft seen from side A's seat (a live one too, ADR 0095 phase 2): undefined
+ * when it isn't A's pick. `seed` only names the stream; the first of the best is taken.
+ */
+export function suggestionIn(
+  draft: DraftState,
+  roster: readonly string[],
+  seed = 0,
+): string | undefined {
+  if (draftTurn(draft) !== 'a') return undefined;
+  const { a, b } = draft;
   const weights = hardDraft({
-    seed: session.seed,
+    seed,
     pick: a.length + b.length,
     own: a,
     opponent: b,
-    pool: poolOf(session.draft, roster),
+    pool: poolOf(draft, roster),
   });
   return weights[0]?.[0];
 }

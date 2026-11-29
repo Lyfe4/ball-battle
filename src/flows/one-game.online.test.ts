@@ -54,8 +54,10 @@ const SAMPLE_PLAY = `
 
 const offered = (page: Page) => page.evaluate('window.playOffered');
 const backToLineup = (page: Page) =>
-  page.getByRole('button', { name: /^Back to your lineup/ }).waitFor();
-const lineupShown = (page: Page) => page.locator('#online-lineup .lineup-step:visible').waitFor();
+  page.getByRole('button', { name: /^Back to your draft/ }).waitFor();
+/** A live start's draft (ADR 0095 phase 2), or a lineup by turns. */
+const lineupShown = (page: Page) =>
+  page.locator('#online-lineup :is(.lineup-step, .draft-step):visible').first().waitFor();
 
 /** A send straight to the API from `page`, as any page (stale or forged) could: its status and code. */
 const sendFrom = (page: Page, body: Record<string, unknown>) =>
@@ -116,7 +118,7 @@ describe('one game at a time', () => {
       await backToLineup(one);
       expect(await offered(one)).toBe(false);
       // Back to the lineup leads there; then Friends, and Play by the tab bar (a lineup has none).
-      await one.getByRole('button', { name: /^Back to your lineup/ }).click();
+      await one.getByRole('button', { name: /^Back to your draft/ }).click();
       await lineupShown(one);
       await one.goto(`${BASE}/?view=friends`);
       await one.locator('.friends-link-card').getByRole('button', { name: 'Back to it' }).waitFor();

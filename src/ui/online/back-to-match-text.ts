@@ -21,9 +21,9 @@ export function backWords(match: CurrentMatch): BackWords {
   }
   if (match.kind === 'start') {
     return {
-      label: 'Back to your lineup',
-      meta: `Choose your lineup · ${what}`,
-      spoken: `Back to your lineup: choose it now, ${what}`,
+      label: 'Back to your draft',
+      meta: `Draft your lineup · ${what}`,
+      spoken: `Back to your draft: pick in turns now, ${what}`,
     };
   }
   const opponent = match.opponent ?? 'a deleted player';
@@ -45,6 +45,6 @@ export function rematchBackWords(back: {
   const meta =
     back.kind === 'answer'
       ? `Waiting for ${back.they} to answer`
-      : `Choose your lineup · vs ${back.they}`;
+      : `Draft your lineup · vs ${back.they}`;
   return { label: 'Back to your rematch', meta, spoken: `Back to your rematch: ${meta}` };
 }

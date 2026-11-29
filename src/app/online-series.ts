@@ -37,6 +37,7 @@ export function knownSetup(view: SeriesView): SeriesSetup {
     opponent: { kind: 'player' },
     ...(view.format === 'blind' ? {} : { format: view.format }),
     ...(view.bestOf === 3 ? {} : { bestOf: view.bestOf }),
+    ...(view.draftSize === undefined ? {} : { lineup: 'draft', draftSize: view.draftSize }),
     seeds: { rounds, ...(toss === undefined ? {} : { toss }) },
   };
 }

@@ -2,7 +2,7 @@
 // change a player reads, to that player's own topic, only on commit, only with the flag on, and
 // never for a write that changes nothing they read. Read straight from `realtime.messages`, which
 // Realtime broadcasts from once the write commits.
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import type { Sql } from './db.ts';
 import { startedLive } from './test/live-support.ts';
 import {
@@ -211,6 +211,37 @@ describe('a start lineup', () => {
     expect(await pokedBy(both, draft)).toStrictEqual([[], []]);
     const lock = () => admin`update game.starts set locked_b = now() where id = ${id}`;
     expect(await pokedBy(both, lock)).toStrictEqual([['match'], ['match']]);
+  });
+});
+
+describe('a drafted start (ADR 0095 phase 2)', () => {
+  it('pokes both once on a pick, once on a first pick that also opens it, never on a stale one', async () => {
+    const a = await newPlayer(deps);
+    const b = await newPlayer(deps);
+    const both = [a, b];
+    const [start] = await admin<{ id: string }[]>`
+      insert into game.starts (player_a, player_b, format, best_of, deadline_at, draft_size,
+        draft_first, series_key, key_id, pick_deadline_at)
+      values (${a.userId}, ${b.userId}, 'reveal', 3, now() + interval '30 seconds', 4, 'a',
+        gen_random_uuid(), ${deps.config.currentSeedKey.id}, now() + interval '17 seconds')
+      returning id`;
+    const id = start?.id ?? '';
+    // Never left for another file's sweep to settle (its draft would run out meanwhile).
+    onTestFinished(async () => {
+      await admin`delete from game.starts where id = ${id}`;
+    });
+    // A's first pick, never opened by a read: it opens the start and picks in one statement.
+    const first = () => admin`
+      update game.starts set draft_picks = draft_picks || 'archer'::text,
+        opened_a = coalesce(opened_a, now())
+      where id = ${id}`;
+    expect(await pokedBy(both, first)).toStrictEqual([['match'], ['match']]);
+    const next = () => admin`
+      update game.starts set draft_picks = draft_picks || 'storm'::text
+      where id = ${id} and cardinality(draft_picks) = 1`;
+    expect(await pokedBy(both, next)).toStrictEqual([['match'], ['match']]);
+    // The same pick again (a double tap): its guard writes nothing.
+    expect(await pokedBy(both, next)).toStrictEqual([[], []]);
   });
 });
 

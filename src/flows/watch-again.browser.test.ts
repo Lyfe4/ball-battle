@@ -3,7 +3,7 @@
 // a series under a ruleset whose fights don't replay here shows its result, one line saying why,
 // and no Watch again.
 import { describe, expect, it } from 'vitest';
-import { RULESET_VERSION } from '../sim/ruleset.ts';
+import { RULESET_VERSION, replaysHere } from '../sim/ruleset.ts';
 import { liveSeries, rematch } from './online-views-support.ts';
 import { button, settle, until, visible } from './page-support.ts';
 import { follow, openAs, type Answers } from './shell-routes-support.ts';
@@ -11,6 +11,11 @@ import { follow, openAs, type Answers } from './shell-routes-support.ts';
 const NOW = Date.now();
 const TODAY = '11111111-2222-4333-8444-5555555555a1';
 const OLDER = '11111111-2222-4333-8444-5555555555a2';
+/** The newest older ruleset whose fights don't replay here (ruleset 25 does, under 26, ADR 0097). */
+const NOT_REPLAYED =
+  Array.from({ length: RULESET_VERSION }, (_, i) => RULESET_VERSION - 1 - i).find(
+    (version) => !replaysHere(version),
+  ) ?? 1;
 /** No rematch any more: the series ended long ago. */
 const ENDED = { ...rematch('none', NOW), offered: false };
 
@@ -22,7 +27,7 @@ describe('a finished online series, opened later (ADR 0088)', () => {
     const answers: Answers = {
       [`/api/v1/series/${TODAY}`]: await liveSeries(TODAY, true, NOW),
       [`/api/v1/series/${TODAY}/rematch`]: ENDED,
-      [`/api/v1/series/${OLDER}`]: await liveSeries(OLDER, true, NOW, RULESET_VERSION - 1),
+      [`/api/v1/series/${OLDER}`]: await liveSeries(OLDER, true, NOW, NOT_REPLAYED),
       [`/api/v1/series/${OLDER}/rematch`]: ENDED,
     };
     await openAs({ online: true, accounts: true }, '', answers);

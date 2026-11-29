@@ -5,6 +5,7 @@
 // format runs on the one machine: the sim's `awaitingPick` already knows whose turn it is.
 import type {
   BestOf,
+  DraftSize,
   Format,
   PickRecord,
   RoundRecord,
@@ -20,6 +21,8 @@ export interface StoredSeries {
   readonly ruleset: number;
   readonly format: Format;
   readonly bestOf: BestOf;
+  /** Drafted lineups' size (ADR 0095); absent or null for blind ones. */
+  readonly draftSize?: DraftSize | null;
   readonly a: readonly string[];
   readonly b: readonly string[];
   readonly seeds: SeriesSeeds;
@@ -43,6 +46,7 @@ export function setupOf(series: StoredSeries): SeriesSetup {
     opponent: { kind: 'player' },
     ...(series.format === 'blind' ? {} : { format: series.format }),
     ...(series.bestOf === 3 ? {} : { bestOf: series.bestOf }),
+    ...(series.draftSize == null ? {} : { lineup: 'draft', draftSize: series.draftSize }),
     seeds: series.seeds,
   };
 }

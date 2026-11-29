@@ -14,7 +14,7 @@ export interface Incoming {
   /** The rules ("Best of 3 · Reveal · live"), or what to do next. */
   readonly line: string;
   /**
-   * The buttons: No thanks and Accept (`answer`), Choose lineup (`lineup`), or OK (`ok`, news that
+   * The buttons: No thanks and Accept (`answer`), Open draft (`lineup`), or OK (`ok`, news that
    * needs no answer).
    */
   readonly answers: 'answer' | 'lineup' | 'ok';
@@ -51,7 +51,7 @@ export function stoppedIncoming(from: string): Incoming {
 
 /**
  * A rematch away from the end screen: asked (Accept and No thanks, the server's 30 s on the bar),
- * agreed (Choose lineup, the lineups' time), or ended (why, with OK). `rules` is the match's
+ * agreed (Open draft, the lineups' time), or ended (why, with OK). `rules` is the match's
  * ("Best of 3 · Reveal"). Undefined for a rematch that started (the page moves into it).
  */
 export function rematchIncoming(
@@ -72,7 +72,7 @@ export function rematchIncoming(
     return {
       who: they,
       title: notice.clock.title,
-      line: `Choose your lineup · ${String(notice.clock.seconds)} s`,
+      line: `Draft your lineup · ${String(notice.clock.seconds)} s`,
       answers: 'lineup',
       left: notice.clock.left,
     };
