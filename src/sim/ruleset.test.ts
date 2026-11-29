@@ -43,6 +43,7 @@ const FINGERPRINTS: Readonly<Record<number, string>> = {
   23: 'd20c497b6c6b2a399bd2e66f0ee582e54ce0129a72d060a147327577a2490a84',
   24: '06e5e89b6bc3cc88fbe50827046873aa569b0692df2b44ba91b61e8476d12454',
   25: '2596a80fc8b7fb7a58548ea7e6e6ed6a971982199f49954b102f8efac39a82f3',
+  26: 'b9a4ae8d2df37602f83327a3fabaca3173aa492892c2e659eb1cf8f44ec57b76',
 };
 
 function fingerprint(): string {

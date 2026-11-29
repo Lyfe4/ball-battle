@@ -1,6 +1,6 @@
 // How the Hard bot (ADR 0035, 0048) values a position in a series of any length: its chance of
 // taking the series from here, with every round's odds read from the counter map's levels (ADR
-// 0073: strong 70%, edge 60%, even 50%) and both sides playing their best from then on. Plain arithmetic only (+ - * / and comparisons),
+// 0073: strong 78%, edge 64%, even 50%) and both sides playing their best from then on. Plain arithmetic only (+ - * / and comparisons),
 // which every JS engine computes identically, so a server reaches the same choices (ADR 0001).
 import { standingOf } from './counter-map.ts';
 import type { Format } from './series.ts';
@@ -12,7 +12,7 @@ export type Odds = (ball: string, against: string) => number;
  * Round odds the bot assumes for the favoured side, by level: the middle of each level's band, the
  * same levels players read in the manual (ADR 0073). The other side's are what is left.
  */
-export const LEVEL_ODDS = { strong: 0.7, edge: 0.6, even: 0.5 } as const;
+export const LEVEL_ODDS = { strong: 0.78, edge: 0.64, even: 0.5 } as const;
 
 /** The chance `ball` beats `opponent` in one round, by the counter map's level. */
 export const mapOdds: Odds = (ball, opponent) => {

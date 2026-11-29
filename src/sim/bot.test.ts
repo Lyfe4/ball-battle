@@ -204,12 +204,12 @@ describe('the bot model', () => {
     expect(seriesValue({ ...base, wins: 2, losses: 0 }, 'bot')).toBe(1);
     expect(seriesValue({ ...base, wins: 0, losses: 2 }, 'bot')).toBe(0);
     // Thorns is a strong counter to the Brawler: the middle of the strong band (ADR 0073).
-    expect(seriesValue({ ...base, wins: 1, losses: 1 }, 'bot')).toBe(0.7);
+    expect(seriesValue({ ...base, wins: 1, losses: 1 }, 'bot')).toBe(0.78);
     const swapped = { ...base, own: ['brawler'], opponent: ['thorns'], wins: 1, losses: 1 };
-    expect(seriesValue(swapped, 'bot')).toBeCloseTo(0.3, 12);
-    // The Storm has an edge on Thorns: 60%.
+    expect(seriesValue(swapped, 'bot')).toBeCloseTo(0.22, 12);
+    // The Storm has an edge on Thorns: 64%.
     const edge = { ...base, own: ['storm'], opponent: ['thorns'], wins: 1, losses: 1 };
-    expect(seriesValue(edge, 'bot')).toBe(0.6);
+    expect(seriesValue(edge, 'bot')).toBe(0.64);
   });
 });
 

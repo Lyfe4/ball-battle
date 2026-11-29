@@ -12,7 +12,7 @@
 // colours) need no bump. After a bump, run `pnpm golden` to record the new known match results
 // (`src/golden/golden-matches.json`, ADR 0023).
 
-export const RULESET_VERSION = 25;
+export const RULESET_VERSION = 26;
 
 /**
  * Older rulesets whose series this build still verifies and replays exactly (ADR 0073): their

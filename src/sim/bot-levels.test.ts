@@ -33,12 +33,12 @@ describe('the levels the bots read', () => {
     expect(standingOf('storm', 'storm')).toBe(0);
   });
 
-  it('give Hard the middle of each band: 70 / 60 / 50 / 40 / 30%', () => {
-    expect(mapOdds('frost', 'speedster')).toBe(0.7);
-    expect(mapOdds('venom', 'speedster')).toBe(0.6);
+  it('give Hard the middle of each band: 78 / 64 / 50 / 36 / 22%', () => {
+    expect(mapOdds('frost', 'speedster')).toBe(0.78);
+    expect(mapOdds('venom', 'speedster')).toBe(0.64);
     expect(mapOdds('brawler', 'storm')).toBe(0.5);
-    expect(mapOdds('speedster', 'venom')).toBeCloseTo(0.4, 12);
-    expect(mapOdds('speedster', 'frost')).toBeCloseTo(0.3, 12);
+    expect(mapOdds('speedster', 'venom')).toBeCloseTo(0.36, 12);
+    expect(mapOdds('speedster', 'frost')).toBeCloseTo(0.22, 12);
   });
 });
 
