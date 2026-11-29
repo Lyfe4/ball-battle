@@ -20,9 +20,11 @@ export const RULESET_VERSION = 26;
  * are kept (`botFor`). `golden.test.ts` checks each one's frozen known results are today's. A
  * bump that changes anything but a bot empties this list (and its retired bots go): ruleset 25
  * changed fights (Ra, Poseidon and the Hydra, and the Speedster's speed per stack, ADR 0096), so
- * ruleset 24 links show the older-link notice.
+ * ruleset 24 links show the older-link notice. Ruleset 26 changed nothing a fight, bot or series
+ * reads: it freezes a bundle that carries the draft (ADR 0095, 0097), so ruleset 25 replays here
+ * with today's bots.
  */
-export const SAME_FIGHTS_AS: readonly number[] = [];
+export const SAME_FIGHTS_AS: readonly number[] = [25];
 
 /** True when a series or link made under `ruleset` replays exactly in this build. */
 export function replaysHere(ruleset: number): boolean {
