@@ -275,3 +275,9 @@ export function resultWords(
   // The title names them already: the score alone under it.
   return { title: `${seats.them} wins`, below: `You ${String(mine)}–${String(theirs)}`, spoken };
 }
+
+/** Over a round or a series won by the side the marks favoured less (ADR 0024 addendum of 2026-11-29). */
+export const UPSET = 'Upset!';
+
+/** Under a lost series in which the player's picks were favoured in more rounds (upsets.ts). */
+export const PICKS_RIGHT_LINE = 'Your picks were right. Unlucky this time.';

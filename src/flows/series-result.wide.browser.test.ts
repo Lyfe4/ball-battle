@@ -160,4 +160,47 @@ describe('the Best of 3 result screen', () => {
     await until(() => location.search === '', 5_000, 'the Play tab', false);
     expect(visible('.home-play-label')[0]?.textContent).toBe('Play');
   }, 180_000);
+
+  it('says Upset! on a round and a series the less favoured side won (ADR 0024 addendum)', async () => {
+    // Seed 43: the player's Archer is favoured against the bot's Vampire and loses round 1; round 2
+    // (Ghost against Storm) is even and the bot wins it, so the bot takes a series the player's
+    // picks were favoured in.
+    const seed = 43;
+    const decided = setupWithPicks(
+      playLikeTheGame(
+        {
+          ruleset: RULESET_VERSION,
+          seed,
+          a: ['archer', 'ghost', 'speedster'],
+          b: randomBot.pickLineup(seed, [...BALL_LOOKUP.keys()]),
+          opponent: { kind: 'bot', bot: randomBot.id, lineupSeed: seed },
+          format: 'reveal',
+        },
+        BALL_LOOKUP,
+      ),
+    );
+    const params = new URLSearchParams();
+    writeSeriesParams(params, decided);
+    await open(`?${params.toString()}`);
+    await until(() => phase() === 'between', 60_000, 'round 1 to end');
+    await until(() => visible('.match-story-flag').length > 0, 10_000, 'round 1’s story');
+    expect(visible('.match-story-flag')[0]?.textContent.trim()).toBe('Upset!');
+    expect(visible('.match-story-label')[0]?.textContent).toBe('Round 1: ');
+    await playToResult();
+    // The series: Upset! over the sticker, and the line for picks that were right.
+    expect(visible('.series-result .sticker-small').map((node) => node.textContent)).toStrictEqual([
+      'Upset!',
+      'You 0–2',
+    ]);
+    expect(visible('.series-result-line')[0]?.textContent).toBe(
+      'Your picks were right. Unlucky this time.',
+    );
+    // Round 2 was even: its story names no upset.
+    await until(
+      () => visible('.match-story-label')[0]?.textContent === 'Round 2: ',
+      10_000,
+      'round 2’s story',
+    );
+    expect(visible('.match-story-flag')).toHaveLength(0);
+  }, 120_000);
 });

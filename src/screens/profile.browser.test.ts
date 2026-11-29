@@ -12,6 +12,8 @@ import { createVisitCache } from '../app/visit-cache.ts';
 import { whoAmI, type WhoAmI } from '../app/who-am-i.ts';
 import { createWhoSource } from '../app/who-source.ts';
 import type { PlayerResponse } from '../api/session.ts';
+import { PICK_TALLY_STORAGE_KEY } from '../app/pick-tally.ts';
+import { PICKS_EMPTY } from './picks-text.ts';
 
 const json = (status: number, body: unknown) =>
   new Response(status === 204 ? null : JSON.stringify(body), {
@@ -159,6 +161,9 @@ describe('Profile', () => {
     ]);
     // The record's card (ADR 0088), no primary for the name: rows, then the danger zone.
     await until(() => texts('.profile-empty').length === 1, 'the empty record');
+    // Your picks (ADR 0024 addendum of 2026-11-29): this device has finished no round yet.
+    expect(texts('.profile-picks .friends-card-title')).toStrictEqual(['Your picks']);
+    expect(texts('.profile-picks .friends-card-text')).toStrictEqual([PICKS_EMPTY]);
     expect(texts('.notice .hud-button-primary')).toStrictEqual([]);
     expect(texts('.notice-more-title')).toStrictEqual(['Account']);
     expect(texts('.notice-more button')).toStrictEqual(['Change username', 'Log out']);
@@ -212,9 +217,19 @@ describe('Profile', () => {
   });
 
   it('tells a guest what signing in unlocks, with Sign in and Forget me', async () => {
-    const { done } = profile([200, { name: 'Player 4821', account: false }]);
+    const tally = { rounds: 8, favoured: 5, seen: [] };
+    const { done } = profile(
+      [200, { name: 'Player 4821', account: false }],
+      '__Host-bb_player=1',
+      memory({ [PICK_TALLY_STORAGE_KEY]: JSON.stringify(tally) }),
+    );
     await titled('Guest');
     expect(texts('.notice-text')).toContain('Playing on this device.');
+    // Your picks from this device's tally: a guest's is as true as an account's.
+    expect(texts('.profile-picks .profile-fact')).toStrictEqual(['Favoured63%', 'Rounds8']);
+    expect(texts('.profile-picks .friends-card-note')).toStrictEqual([
+      'Favoured in 63% of rounds. Rounds you finished on this device, bot games included.',
+    ]);
     expect(texts('.notice-danger .danger-row')).toStrictEqual(['Forget me on this device']);
     press('Sign in');
     expect(done).toStrictEqual(['sign in']);

@@ -11,6 +11,11 @@
   margin-top: var(--space-group);
 }
 
+/* Your picks (picks-card.ts): the record card's look, read from this device. */
+.profile-picks {
+  margin-top: var(--space-group);
+}
+
 .profile-facts {
   display: grid;
   /* The two numbers as wide as they need; the favourite ball's name has the rest. */
