@@ -13,13 +13,17 @@
 // sounds, 99 matchup reasons) add about 6 kB to the scripts and the first script; every ball is drawn
 // on the home screen's fight, so their looks can't be a chunk. With the draft: the online
 // build's scripts 191.8 kB, its first script 148.8 kB (production's 146.3 and 142.3 kB).
+// Slimmed (2026-11-29): the sound (its engine, every voice, the fight's cues) became a chunk asked
+// for as the page starts (sound/kit.ts), and the waiting card no longer brings a friend's sheet
+// (person-disc.ts): the online build's first script 148.8 to 139.3 kB, its scripts 191.8 to 192.1
+// kB (a chunk's own wrapping). Both budgets down to about 3 kB over that: 143 and 195 kB.
 import { gzipSync } from 'node:zlib';
 
 /**
  * Gzipped bytes allowed for all of a build's scripts, for its first script alone, and for all of
  * its stylesheets.
  */
-export const BUDGET = { scripts: 196 * 1024, firstScript: 152 * 1024, styles: 28 * 1024 } as const;
+export const BUDGET = { scripts: 195 * 1024, firstScript: 143 * 1024, styles: 28 * 1024 } as const;
 
 export interface BundledFile {
   readonly name: string;
