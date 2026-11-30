@@ -33,21 +33,24 @@ export async function firstFree(view: StartView): Promise<string> {
 
 /**
  * Every pick left of start `id`'s draft made in turn by its player, each the first ball left (or
- * `choose`'s): the last makes the series. Returns the start as the last picker saw it.
+ * `choose`'s): the last makes the series. Returns the start as the last picker saw it. `left`: stop
+ * with that many picks still to make. `answered`: each pick's answer, as the page gets it.
  */
 export async function draftAll(
   players: Readonly<Record<Side, Player>>,
   id: string,
   choose?: (side: Side, index: number) => string | undefined,
+  { left = 0, answered }: { left?: number; answered?: (body: unknown) => void } = {},
 ): Promise<StartView> {
   let view = await startView(players.a, id);
   await startView(players.b, id);
   const order = await orderOf(view);
-  for (let index = view.drafted?.picks.length ?? 0; index < order.length; index += 1) {
+  for (let index = view.drafted?.picks.length ?? 0; index < order.length - left; index += 1) {
     const side = order[index] ?? 'a';
     const ball = choose?.(side, index) ?? (await firstFree(view));
     const answer = await pickIn(players[side], id, ball, index);
     if (answer.status !== 200) throw new Error(`Pick ${String(index)}: ${String(answer.status)}`);
+    answered?.(answer.body);
     view = answer.body as StartView;
   }
   return view;

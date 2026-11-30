@@ -60,7 +60,13 @@ export function createDraftMoves(
       return;
     }
     const next = decodeStartView(answer.body);
-    if (next !== undefined && host.current()?.id === current.id) {
+    if (next === undefined) {
+      // An answer the page can't read is never dropped in silence: the read decides (and fails
+      // with Try again if it can't be read either).
+      host.readNow();
+      return;
+    }
+    if (host.current()?.id === current.id) {
       host.take(next);
       // After Try again the failure card is in the draft's place: the draft comes back.
       host.showDraft();

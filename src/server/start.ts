@@ -56,7 +56,9 @@ export function viewOfStart(row: StartRow, side: Side): StartView {
     they: row.names[other(side)],
     deadline: row.deadline,
     now: row.now,
-    draft: row.drafts[side],
+    // A drafted start has no lineup so far: its balls are `drafted.picks`. (Once made, the row holds
+    // the series' lineups, a Best of 5 draft's 6 balls: never a lineup of `bestOf` the page reads.)
+    draft: row.draft === null ? row.drafts[side] : [],
     seq: row.seqs[side],
     locked: row.locked[side],
     theirsLocked: row.locked[other(side)],
