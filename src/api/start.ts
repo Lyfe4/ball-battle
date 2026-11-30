@@ -18,8 +18,13 @@ export function startLineupMs(bestOf: BestOf): number {
  * to read the hints, short enough that a pick the other is waiting on never drags.
  */
 export const DRAFT_PICK_MS = 12_000;
-/** The first pick has this long more: the other phone learns of the start, and the toss is read. */
-export const DRAFT_LEAD_MS = 5_000;
+/**
+ * The first pick has this long more: the other phone learns of the start, and the coin toss for who
+ * picks first plays on both (2026-11-30): the live series' own toss lead (`TOSS_LEAD_MS`, ADR 0061),
+ * "Get ready" 3 s, the flip 2 s, the result 1.5 s, so a phone that arrives a few seconds late still
+ * sees the coin.
+ */
+export const DRAFT_LEAD_MS = 6_500;
 /**
  * From the agreement, both players must open the draft within this long: whoever hasn't loses by
  * `start_missed` (the clock finishes the draft at random so the series exists, ADR 0080).

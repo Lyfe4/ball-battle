@@ -153,7 +153,7 @@ lineups at once. Play by turns stays blind (decision 1).
   does not show first drafts first (`firstDrafterOf`), and round 1 never tosses again (the live
   series' first pick opens at its start, `firstPickOpensAt(…, drafted)`, so no coin shows). A
   drafted series has a toss seed in Showdown too (`seriesSeeds`' `drafted`), as the decoder wants.
-- **The clock** (`api/start.ts`): **12 s a pick** (`DRAFT_PICK_MS`), the first 5 s longer
+- **The clock** (`api/start.ts`): **12 s a pick** (`DRAFT_PICK_MS`), the first 6.5 s longer (the coin toss, 2026-11-30 addendum)
   (`DRAFT_LEAD_MS`: the other phone learns of the start and the toss is read). Twelve picks at
   most 2 min 24 s in Best of 5; the offline draft's picks take 3 to 8 s with the hints to read, and
   the round picks' 30 s is for a choice that is played at once, not one of twelve. Both players must
@@ -235,8 +235,9 @@ made to be told. Shared by the bot's and the online draft (`ui/series/draft-step
   live). Nothing can be taken while it plays ("Wait for the toss"); the turn line asks "Who picks
   first?". Against the bot it flips as the draft first shows (once per draft, by its seed) and the
   bot's first pick waits for it; live it is timed from the first pick's deadline on the server's
-  clock (`draftTossOf`): "Get ready" for 1.5 s after the start, the 2 s flip, the 1.5 s hold, so it
-  ends exactly when the first pick's extra 5 s does (`DRAFT_LEAD_MS`), on both phones together. A
+  clock (`draftTossOf`): "Get ready" for 3 s after the start, the 2 s flip, the 1.5 s hold (the live series' own toss,
+  ADR 0061), so it ends exactly when the first pick's extra time does: `DRAFT_LEAD_MS`, 5 s before,
+  now 6.5 s, so a phone that arrives a few seconds late still sees the coin. On both phones together. A
   phone that arrives late joins the flip where it has got to, or sees it over. Reduced motion is
   the coin's own: still, a "?", fading to the winner's face.
 - **A pick the clock took** is told to its player for 3 s in the turn line, a status read out:

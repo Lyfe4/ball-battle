@@ -36,7 +36,7 @@ describe('a live Reveal match after its draft', () => {
       // One coin toss on both phones, landing together on the server's clock.
       const landed = async (page: Page): Promise<{ at: number; words: string }> => {
         const words = page.locator('#online-lineup .draft-pool .coin-toss-words:visible', {
-          hasText: /picks first/,
+          hasText: /picks? first/,
         });
         await words.waitFor({ timeout: 20_000 });
         return { at: Date.now(), words: await words.innerText() };
