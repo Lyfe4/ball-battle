@@ -6,9 +6,9 @@ import { BALLS_HEADER, ballsCsv, bandResult, MATRIX_HEADER, matrixCsv } from './
 import { summarise } from './balance-summary.ts';
 import type { CounterEntry } from './counter-map.ts';
 
-const strong: CounterEntry = { x: 'a', y: 'b', intended: 'x', level: 'strong', reason: '' };
-const edge: CounterEntry = { x: 'a', y: 'b', intended: 'x', level: 'edge', reason: '' };
-const even: CounterEntry = { x: 'a', y: 'b', intended: 'even', reason: '' };
+const strong: CounterEntry = { x: 'a', y: 'b', intended: 'x', level: 'strong' };
+const edge: CounterEntry = { x: 'a', y: 'b', intended: 'x', level: 'edge' };
+const even: CounterEntry = { x: 'a', y: 'b', intended: 'even' };
 
 describe('bandResult', () => {
   it('reads each label against its band and aim (ADR 0073)', () => {

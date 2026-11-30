@@ -12,6 +12,8 @@ import { MARKS, STRONG_MARKS } from '../balls/marks.ts';
 import { createPairing } from '../balls/pairing.ts';
 import { verdictOf } from '../balls/verdict.ts';
 import { element, setText } from '../dom.ts';
+import { showReason } from '../balls/reason-slot.ts';
+import { onReasons, reasonsReady } from '../balls/reasons.ts';
 import { markSymbol } from '../symbol-tooltip.ts';
 import {
   BANDS,
@@ -158,7 +160,8 @@ export function createMatchupSpectrum(
     // The chosen ball first, as everywhere on the chart.
     const verdict = verdictOf(against, chosen, nameOf);
     setText(headline, `${nameOf(against)} vs ${nameOf(chosen)}: ${verdict.headline}`);
-    setText(reason, verdict.reason);
+    showReason(reason, verdict.reason);
+    if (!reasonsReady()) onReasons(placeDetail);
     setText(open, `Open ${nameOf(chosen)}`);
     pairing.show(lookup(against), lookup(chosen));
     if (beside.matches) return;

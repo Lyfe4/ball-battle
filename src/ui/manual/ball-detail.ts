@@ -11,6 +11,8 @@ import {
   type MatchupLine,
 } from '../balls/matchups.ts';
 import { element, setText } from '../dom.ts';
+import { showReason } from '../balls/reason-slot.ts';
+import { onReasons, reasonOf } from '../balls/reasons.ts';
 import { wholeNumber } from '../whole-number.ts';
 import { markSymbol } from '../symbol-tooltip.ts';
 import { hearBall, soundOn } from '../../sound/sound.ts';
@@ -151,7 +153,14 @@ export function createBallDetail(
         tip: matchupTip(own, line.opponent, nameOf, 'neutral'),
       });
       button.append(mark, element('span', 'ball-detail-opponent-name', nameOf(line.opponent)));
-      const reason = element('p', 'ball-detail-reason', line.reason);
+      const reason = element('p', 'ball-detail-reason');
+      // The reason once its chunk is here (ADR 0098), else its placeholder, filled when it comes.
+      showReason(reason, line.reason);
+      if (line.reason === undefined) {
+        onReasons(() => {
+          showReason(reason, reasonOf(own, line.opponent));
+        });
+      }
       reason.id = `ball-detail-reason-${line.opponent}`;
       button.setAttribute('aria-describedby', reason.id);
       item.append(button, reason);

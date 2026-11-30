@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { BALLS } from '../../sim/balls/index.ts';
 import { COUNTER_MAP } from '../../sim/counter-map.ts';
+import { COUNTER_REASONS } from './reasons/index.ts';
+import { loadReasons } from './reasons.ts';
 import {
   favouredOf,
   leanOf,
@@ -11,6 +13,9 @@ import {
 } from './matchups.ts';
 
 const ids = BALLS.map((ball) => ball.id);
+
+// The reasons are a chunk of their own (ADR 0098): here before the lines are read.
+beforeAll(() => loadReasons());
 
 describe('matchups', () => {
   it('sorts every other ball into exactly one list, for every ball', () => {
@@ -83,7 +88,7 @@ describe('matchup wording', () => {
   const certain = /\bbeats?\b|\bloses to\b|\bdefeats?\b/i;
 
   it('keeps certainty out of every counter-map reason', () => {
-    for (const entry of COUNTER_MAP) expect(entry.reason).not.toMatch(certain);
+    for (const reason of Object.values(COUNTER_REASONS)) expect(reason).not.toMatch(certain);
   });
 
   it('keeps certainty out of every ball description', () => {

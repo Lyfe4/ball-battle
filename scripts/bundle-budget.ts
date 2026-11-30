@@ -19,13 +19,18 @@
 // kB (a chunk's own wrapping). Both budgets down to about 3 kB over that: 143 and 195 kB.
 // The draft's hints in full and its coin toss (ADR 0095 addendum of 2026-11-30) add about 1.6 kB to
 // what Play starts (the online build's scripts 195.0 kB): the scripts' budget up to 197 kB.
+// The counter map's 595 reasons (about 45 kB of text) became a chunk of their own, asked for the
+// first time a screen needs one (ADR 0098, 2026-11-30): the online build's first script 139.7 to
+// 129.2 kB, its scripts 193.4 to 195.8 kB (the reasons gzip less well apart, 12.7 kB, and the
+// chunk's wrapping). With the draft's hints and the knockout's finish beside it: the first script
+// 131.4 kB and the scripts 198.2 kB. Both budgets about 3 kB over that: 134 and 201 kB.
 import { gzipSync } from 'node:zlib';
 
 /**
  * Gzipped bytes allowed for all of a build's scripts, for its first script alone, and for all of
  * its stylesheets.
  */
-export const BUDGET = { scripts: 197 * 1024, firstScript: 143 * 1024, styles: 28 * 1024 } as const;
+export const BUDGET = { scripts: 201 * 1024, firstScript: 134 * 1024, styles: 28 * 1024 } as const;
 
 export interface BundledFile {
   readonly name: string;

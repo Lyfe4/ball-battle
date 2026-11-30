@@ -6,7 +6,6 @@ import type { Matchup } from './matchup.ts';
 export interface DemoPair {
   /** Slot A is the favoured ball, so the caption and the arena read the same way round. */
   readonly matchup: Matchup;
-  readonly reason: string;
 }
 
 /** Every favoured pair in the counter map, favoured ball first, in map order. */
@@ -14,7 +13,6 @@ export const DEMO_PAIRS: readonly DemoPair[] = COUNTER_MAP.filter(
   (entry) => entry.intended !== 'even',
 ).map((entry) => ({
   matchup: entry.intended === 'x' ? { a: entry.x, b: entry.y } : { a: entry.y, b: entry.x },
-  reason: entry.reason,
 }));
 
 /** The demo after `index`, wrapping round; any whole number works, so a random start is fine. */

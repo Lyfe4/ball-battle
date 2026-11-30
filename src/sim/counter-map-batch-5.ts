@@ -19,53 +19,44 @@ export const BATCH_FIVE_ENTRIES: readonly CounterEntry[] = [
     x: 'brawler',
     y: 'bomber',
     intended: 'even',
-    reason: 'The Brawler runs into the Bomber’s bombs, and hits hard when it gets there.',
   },
   {
     x: 'bomber',
     y: 'speedster',
     intended: 'x',
     level: 'strong',
-    reason: 'The Speedster covers the most ground, so it sets off the most Bomber bombs.',
   },
   {
     x: 'frost',
     y: 'bomber',
     intended: 'even',
-    reason: 'The slow Frost sets off few of the Bomber’s bombs, but can’t outrun a blast either.',
   },
   {
     x: 'thorns',
     y: 'bomber',
     intended: 'y',
     level: 'edge',
-    reason: 'The Bomber’s blasts never touch the spikes, and the slow Thorns can’t keep clear.',
   },
   {
     x: 'magnet',
     y: 'bomber',
     intended: 'even',
-    reason: 'The Magnet pulls the Bomber close, and its heavy bumps pay back the blasts.',
   },
   {
     x: 'necromancer',
     y: 'bomber',
     intended: 'y',
     level: 'edge',
-    reason:
-      'A Bomber blast hits harder than a skull bites, and clears the Necromancer’s skull too.',
   },
   {
     x: 'titan',
     y: 'bomber',
     intended: 'even',
-    reason: 'The growing Titan sets off more of the Bomber’s bombs, and its bumps pay them back.',
   },
   {
     x: 'inferno',
     y: 'bomber',
     intended: 'y',
     level: 'edge',
-    reason: 'One Bomber blast hits harder than the burns it takes crossing the Inferno’s fire.',
   },
 ];

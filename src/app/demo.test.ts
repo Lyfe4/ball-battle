@@ -3,12 +3,9 @@ import { isFavoured } from '../sim/counter-map.ts';
 import { DEMO_PAIRS, demoAt } from './demo.ts';
 
 describe('home demo', () => {
-  it('only demos counters, favoured ball in slot A, each with its reason', () => {
+  it('only demos counters, favoured ball in slot A', () => {
     expect(DEMO_PAIRS.length).toBeGreaterThan(10);
-    for (const { matchup, reason } of DEMO_PAIRS) {
-      expect(isFavoured(matchup.a, matchup.b)).toBe(true);
-      expect(reason).not.toBe('');
-    }
+    for (const { matchup } of DEMO_PAIRS) expect(isFavoured(matchup.a, matchup.b)).toBe(true);
   });
 
   it('cycles through every pair from any start, including a large random one', () => {

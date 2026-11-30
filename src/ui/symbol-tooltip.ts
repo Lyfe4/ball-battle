@@ -9,6 +9,7 @@
 // names its symbols (`markSymbol`) and never wires a tooltip of its own.
 import { keyboardFocused } from '../app/input-modality.ts';
 import { element } from './dom.ts';
+import { loadReasons } from './balls/reasons.ts';
 import { tooltipLines, type SymbolKey } from './symbols.ts';
 import { placeTooltip } from './tooltip-place.ts';
 
@@ -70,6 +71,9 @@ export function linesOf(symbols: readonly HTMLElement[]): readonly string[] {
 
 /** Installs the page's one symbol tooltip. Call once, from main.ts. */
 export function installSymbolTooltips(doc: Document = document): void {
+  // A matchup mark's tooltip ends with its reason, a chunk of its own (ADR 0098): asked for now, as
+  // the page starts, so it has come before a screen shows one (the ready card and the manual too).
+  loadReasons().catch(() => undefined);
   const tip = element('div', 'symbol-tooltip');
   // Every symbol already has its words in its control's accessible name; this is for the eyes.
   tip.setAttribute('aria-hidden', 'true');
