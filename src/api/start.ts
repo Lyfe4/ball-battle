@@ -13,11 +13,13 @@ export function startLineupMs(bestOf: BestOf): number {
 }
 
 /**
- * The live draft (ADR 0095 phase 2): each pick has this long. Twelve picks (Best of 5) at most
- * 2 min 24 s, and the offline draft's measured picks take 3 to 8 s with the hints to read: room
- * to read the hints, short enough that a pick the other is waiting on never drags.
+ * The live draft (ADR 0095 phase 2): each pick has this long, the second of two in a row too (its
+ * clock starts from the first, ADR 0095 addendum of 2026-11-30). 12 s was too short on staging: a
+ * player missed picks, above all the second of a double, while reading the hints. Twelve picks
+ * (Best of 5) at most 4 min; the offline draft's picks take 3 to 8 s, so a pick the other waits on
+ * rarely runs long.
  */
-export const DRAFT_PICK_MS = 12_000;
+export const DRAFT_PICK_MS = 20_000;
 /**
  * The first pick has this long more: the other phone learns of the start, and the coin toss for who
  * picks first plays on both (2026-11-30): the live series' own toss lead (`TOSS_LEAD_MS`, ADR 0061),

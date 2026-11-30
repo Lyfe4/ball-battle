@@ -98,7 +98,7 @@ describe('a phone that sleeps and wakes', () => {
 
   it(
     'mid-lineup past its clock: wakes into the match or its end',
-    { timeout: 240_000 },
+    { timeout: 300_000 },
     async () => {
       const [sender, friend] = [await phone(phones), await phone(phones)];
       await lineups(sender, friend);
