@@ -111,10 +111,11 @@ export function sendLive(
   from: Player,
   format: Format = 'reveal',
   requestId: string = crypto.randomUUID(),
+  bestOf: 3 | 5 = 3,
 ): Promise<Answer> {
   return from.browser.call(challenges, 'POST', '/api/v1/challenges', {
     format,
-    bestOf: 3,
+    bestOf,
     requestId,
     live: true,
   });

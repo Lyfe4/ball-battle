@@ -31,7 +31,7 @@ describe('the live draft’s clock (ADR 0095 phase 2)', () => {
     const now = 10_000 + DRAFT_PICK_MS + 1;
     expect(draftDue({ ...facts({ now }), total: 8 })).toBe(true);
     const settled = settleDraft(facts({ now }), ROSTER, firstLeft);
-    // Two deadlines passed: the first pick's and the second's (12 s after it), never more.
+    // Two deadlines passed: the first pick's and the second's (DRAFT_PICK_MS after it), never more.
     expect(settled.picks).toEqual(['archer', 'brawler']);
     expect(settled.auto).toEqual([0, 1]);
     expect(settled.pickBy).toBe(10_000 + 2 * DRAFT_PICK_MS);

@@ -56,9 +56,8 @@ describe('a live Reveal match after its draft', () => {
       const first = (await draftTurnOf(sender)) === 'a' ? sender : friend;
       const second = first === sender ? friend : sender;
       expect(first === sender ? senderToss.words : friendToss.words).toBe('You pick first');
-      expect(await first.locator('.draft-turn-text:visible').innerText()).toMatch(
-        /^You won the toss/,
-      );
+      // The banner says whose pick it is: the winner's, in their pick colour (2026-11-30).
+      expect(await first.locator('.draft-turn-text:visible').innerText()).toBe('Your pick');
       await draftTogether([{ page: sender }, { page: friend }]);
       for (const page of [sender, friend]) await page.locator(CARD).waitFor({ timeout: 20_000 });
       // No coin on either phone: the draft's toss stands.

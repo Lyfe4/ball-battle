@@ -40,7 +40,7 @@ describe.each(SOCKETS)('the live draft, $socket', ({ blocked }) => {
       await agreed(BASE, sender, friend);
       for (const page of [sender, friend]) {
         await stepOf(page)
-          .locator('.draft-turn-text', { hasText: /won the toss/ })
+          .locator('.draft-turn-text', { hasText: /^(Your pick|.+ picking…)$/ })
           .waitFor();
       }
       // While nothing changes: by poke, the safety read at most; blocked, a read a second.

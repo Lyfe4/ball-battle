@@ -16,17 +16,19 @@ export const ONLINE_SHARDS: readonly (readonly (readonly [file: string, seconds:
     ['live-sync.online.test.ts', 23],
     // Measured locally (2026-11-28): three two-phone flows, two waiting out a minute and 30 s.
     ['pair-invite.online.test.ts', 160],
-    // Estimated (2026-11-29): one drafted live match to its first pick, about a minute.
-    ['coin-toss.online.test.ts', 60],
+    // Estimated (2026-11-30): three Best of 5 drafts to round 1, one waiting out the last pick,
+    // and a toss or two tried again for the other player to pick last.
+    ['live-draft-end.online.test.ts', 150],
   ],
   [
     ['live-match.online.test.ts', 230],
-    ['live-draft.online.test.ts', 158],
+    // Its pick that runs out waits 8 s longer since 20 s a pick (2026-11-30).
+    ['live-draft.online.test.ts', 166],
     ['challenge-on-end.online.test.ts', 120],
     ['sign-in.online.test.ts', 18],
     // Measured locally (2026-11-29): three phones asleep past a clock, a minute or more each; the
-    // draft's sleep is half a minute longer (2026-11-30, estimated).
-    ['phone-sleep.online.test.ts', 270],
+    // draft's sleep is half a minute longer (2026-11-30, estimated), and a minute more at 20 s a pick.
+    ['phone-sleep.online.test.ts', 334],
   ],
   [
     ['slime-live.online.test.ts', 167],
@@ -46,6 +48,8 @@ export const ONLINE_SHARDS: readonly (readonly (readonly [file: string, seconds:
     ['leave-and-return.online.test.ts', 38],
     // Estimated (2026-11-29): three phones signed in, a send by turns and a live one, about 60 s.
     ['live-beside-turns.online.test.ts', 60],
+    // Estimated (2026-11-29): one drafted live match to its first pick, about a minute.
+    ['coin-toss.online.test.ts', 60],
   ],
 ];
 

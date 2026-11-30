@@ -71,6 +71,12 @@ export const UI_VOICES = {
   back(kit, at, { gain, detune }) {
     tone(kit, { from: C6, to: G5, at, length: 0.04, gain: 0.06 * gain, detune });
   },
+  /** The draft's pick is the player's now (2026-11-30): three bright notes up, a call to look. */
+  yourTurn(kit, at) {
+    [G5, C6, E6].forEach((pitch, index) => {
+      tone(kit, { type: 'triangle', from: pitch, at: at + index * 0.08, length: 0.16, gain: 0.2 });
+    });
+  },
   /** A pick locked in: a click and two quick notes up. */
   lock(kit, at) {
     noise(kit, { filter: 'bandpass', from: 2000, q: 3, at, length: 0.02, gain: 0.25 });
