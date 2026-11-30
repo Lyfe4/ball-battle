@@ -95,7 +95,7 @@ export function createDraftMoves(
     render(view, focus) {
       const pickBy = view.drafted?.pickBy ?? null;
       const seconds = pickBy === null ? undefined : secondsUntil(pickBy, host.serverNow());
-      const shown = draftStepViewOf(view, seconds, roster);
+      const shown = draftStepViewOf(view, seconds, roster, () => host.serverNow());
       if (shown === undefined) return;
       const key = `${view.id}:${String(view.drafted?.picks.length)}:${String(seconds)}`;
       if (opened !== view.id) {

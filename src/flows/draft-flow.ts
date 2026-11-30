@@ -5,6 +5,9 @@
 // ball is greyed with whose it is, Pick for me chooses one, and the finished draft goes straight
 // to round 1's pick (no second coin toss). The rounds play to the end, every round a pick; the
 // link names the draft; Rematch opens a new draft. Each bot level drafts and plays a whole series.
+// Before the first pick the coin toss plays over the pool and says who picks first; then a chosen
+// ball shows its mark under each of the bot's balls and a line in words, without moving anything,
+// and the bot's balls that beat the player's wear the danger mark (2026-11-30).
 // Every screen state passes axe and the controls' look, and the draft's header sits on the frame.
 import { userEvent } from 'vitest/browser';
 import { expect } from 'vitest';
@@ -13,7 +16,7 @@ import { SERIES_SETUP_STORAGE_KEY, SERIES_STORAGE_KEY } from '../app/series-save
 import { SPEED_STORAGE_KEY } from '../app/speed.ts';
 import { READY_CARD_STORAGE_KEY, TIPS_STORAGE_KEY } from '../app/tips.ts';
 import { BOT_PICK_MS } from '../screens/series-draft.ts';
-import { FIRST_DRAFT_STEPS, TAKEN_NOTES } from '../ui/draft-text.ts';
+import { FIRST_DRAFT_STEPS, TAKEN_NOTES, TOSS_TURN_LINE } from '../ui/draft-text.ts';
 import { check, linesOf, serious } from './a11y-flow.ts';
 import { controlProblems } from './controls-look-flow.ts';
 import { headerAnchors } from './frame-anchors-flow.ts';
@@ -26,9 +29,16 @@ const click = (target: Element) => userEvent.click(target, { timeout: 10_000 });
 const textOf = (selector: string) => visible(selector)[0]?.textContent.trim();
 const phase = () => document.querySelector<HTMLElement>('#series')?.dataset['phase'];
 const upright = () => !matchMedia('(min-aspect-ratio: 5/4)').matches;
+/** Where the pool starts on the page (not the window: a click may scroll it into view). */
+const poolTop = () => {
+  const box = visible('.draft-pool')[0]?.getBoundingClientRect();
+  return box === undefined ? undefined : box.top + window.scrollY;
+};
 
 /** Problems found along the way, reported together at the end. */
 const found: string[] = [];
+/** Drafts whose coin toss this run saw (at least the first one's). */
+let tossesSeen = 0;
 
 async function checkState(where: string): Promise<void> {
   await settle();
@@ -49,7 +59,7 @@ function checkFits(where: string): void {
     const floor = upright() ? (action?.top ?? window.innerHeight) : window.innerHeight;
     expect(
       box !== undefined && box.top >= 0 && Math.round(box.bottom) <= Math.round(floor),
-      `${where}: ${part?.className ?? 'a part'} in view above the main action`,
+      `${where}: ${part?.className ?? 'a part'} in view above the main action (${String(box?.top)}-${String(box?.bottom)} of ${String(floor)})`,
     ).toBe(true);
   }
 }
@@ -66,6 +76,27 @@ async function draft(level: string, teaches: boolean): Promise<void> {
   expect(visible('.draft-guide .coach-title').map((node) => node.textContent)).toStrictEqual(
     teaches ? [FIRST_DRAFT_STEPS.title] : [],
   );
+  // The coin toss first, over the pool: nothing to take until it lands and is read. (Checked while
+  // it still shows: a slow page may reach a later draft after its coin has gone.)
+  if (visible('.draft-pool > .coin-toss').length > 0) {
+    expect(textOf('.draft-turn-text')).toBe(TOSS_TURN_LINE);
+    expect(visible('.draft-step .screen-footer .hud-button-primary')[0]?.textContent).toBe(
+      'Wait for the toss',
+    );
+    tossesSeen += 1;
+    const before = poolTop();
+    await until(
+      () => /picks? first/.test(textOf('.draft-pool .coin-toss-words') ?? ''),
+      6_000,
+      'the toss to land',
+    );
+    expect(textOf('.draft-pool .coin-toss-words')).toMatch(
+      /^(You pick first|Bot picks first, so you show first in round 1)$/,
+    );
+    await checkState(`the ${level} draft's coin toss`);
+    await until(() => visible('.draft-pool > .coin-toss').length === 0, 6_000, 'the toss to end');
+    expect(poolTop(), 'the coin went; nothing moved').toBe(before);
+  }
   expect(textOf('.draft-turn-text')).toMatch(/won the toss/);
   checkFits(`the ${level} draft's start`);
   await checkState(`the ${level} draft's start`);
@@ -91,7 +122,26 @@ async function draft(level: string, teaches: boolean): Promise<void> {
     if (picks === 1) {
       // Pick for me chooses a ball; the main action takes it.
       await click(button('Pick for me'));
-    } else await click(favoured ?? tiles[0] ?? document.body);
+    } else {
+      const before = poolTop();
+      await click(favoured ?? tiles[0] ?? document.body);
+      expect(poolTop(), 'a choice moves nothing').toBe(before);
+    }
+    if (theirs.length > 0) {
+      // The chosen ball against each of the bot's: a mark under each, and the line in words.
+      const marks = visible('.draft-tray[data-side="b"] .draft-slot-mark').filter(
+        (mark) => mark.textContent !== '',
+      );
+      expect(marks.length, 'a mark under each of the bot’s balls').toBe(theirs.length);
+      expect(textOf('.draft-versus')).toMatch(/ (beats|loses to|is even with) /);
+    }
+    const mine = visible('.draft-tray[data-side="a"] .draft-slot:not(.draft-slot-empty)');
+    if (mine.length > 0 && theirs.length > 0) {
+      // Each of the bot's balls marked as a danger names a ball of the player's it beats.
+      for (const slot of visible('.draft-tray[data-side="b"] .draft-slot[data-danger="true"]')) {
+        expect(slot.getAttribute('aria-label')).toMatch(/, beats your /);
+      }
+    }
     const take = visible('.draft-step .screen-footer .hud-button-primary')[0];
     expect(take?.textContent).toMatch(/^Take /);
     if (picks === 2) await checkState(`the ${level} draft, a ball chosen`);
@@ -137,6 +187,7 @@ async function rounds(level: string): Promise<void> {
 
 export async function runDraftFlow(levels: readonly string[]): Promise<void> {
   found.length = 0;
+  tossesSeen = 0;
   localStorage.removeItem(PICKING_KEY);
   localStorage.setItem(SPEED_STORAGE_KEY, '2');
   localStorage.setItem(READY_CARD_STORAGE_KEY, 'off');
@@ -164,5 +215,6 @@ export async function runDraftFlow(levels: readonly string[]): Promise<void> {
   for (const key of [SERIES_STORAGE_KEY, SERIES_SETUP_STORAGE_KEY, BOT_LEVEL_STORAGE_KEY]) {
     localStorage.removeItem(key);
   }
+  expect(tossesSeen, 'the first draft’s coin toss seen').toBeGreaterThan(0);
   expect(found).toStrictEqual([]);
 }

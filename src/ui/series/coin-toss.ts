@@ -24,6 +24,8 @@ export interface TossPlay {
   readonly times: TossTimes;
   /** The clock `times` are on: this device's (offline) or the server's as this page knows it. */
   readonly now: () => number;
+  /** The words under the coin, when not who shows first (the draft's: who picks first). */
+  readonly words?: (stage: TossStage) => string;
 }
 
 export interface CoinToss {
@@ -173,7 +175,7 @@ export function createCoinToss(onStage: () => void): CoinToss {
       if (next === 'landed' && shown === 'flipping') cue('coinLand');
       shown = next;
       setAttr(root, 'data-stage', next);
-      setText(words, tossWords(next, play.first, play.seats));
+      setText(words, play.words?.(next) ?? tossWords(next, play.first, play.seats));
     }
     const wait = nextStageChange(play.times, now);
     if (wait !== undefined) {

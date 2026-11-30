@@ -62,6 +62,19 @@
   line-height: 1;
 }
 
+/* The ball a mark is against, drawn small beside it (the draft's hints); the mark moves left. */
+.ball-tile-vs {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  width: 16px;
+  height: 16px;
+}
+
+.ball-tile[data-vs] .ball-tile-mark {
+  right: 22px;
+}
+
 .ball-tile-mark[data-lean='favoured'] {
   color: var(--color-favoured);
 }
@@ -95,4 +108,8 @@
 
 .ball-tile-mark[data-level='strong'][data-lean='unfavoured'] {
   background: var(--color-unfavoured);
+}
+
+.ball-tile-vs[hidden] {
+  display: none;
 }

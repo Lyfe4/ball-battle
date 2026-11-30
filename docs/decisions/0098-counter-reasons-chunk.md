@@ -33,10 +33,12 @@ never do.
 3. **No ruleset bump.** Reasons are text (ADR 0022: text-only changes need none); the levels and
    sides are untouched, so every fingerprint and known result is unchanged. Frozen bundles keep
    whatever they froze.
-4. **The budget follows.** The online build's first script went from 139.7 to 129.2 kB gzipped;
-   its budget comes down from 143 to 132 kB. The scripts' total rose from 193.4 to 195.8 kB (the
-   reasons gzip less well on their own, 12.7 kB, plus the chunk's wrapping), so its budget rises
-   from 195 to 198 kB (`scripts/bundle-budget.ts`).
+4. **The budget follows.** The online build's first script went from 139.7 to 129.2 kB gzipped,
+   and its scripts' total rose from 193.4 to 195.8 kB (the reasons gzip less well on their own,
+   12.7 kB, plus the chunk's wrapping). Measured with the draft's hints and the knockout's finish
+   that landed beside it: the first script 131.4 kB, the scripts 198.2 kB. The budgets sit about
+   3 kB over that, as before: the first script's down from 143 to 134 kB, the scripts' total up
+   from 197 to 201 kB (`scripts/bundle-budget.ts`).
 
 ## How a new ball's reasons are written from now on
 
