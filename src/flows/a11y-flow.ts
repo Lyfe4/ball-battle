@@ -118,6 +118,10 @@ export async function walkA11y(signedIn: boolean): Promise<Finding[]> {
     if (signedIn && screen === 'friends') {
       await until(() => visible('.friends-open').length > 0, 5_000, 'the friends', false);
     }
+    // The draft opens with its coin toss, whose stage can change while axe runs (WebKit is slow
+    // enough): checked once the coin has gone. The toss itself is checked by the draft's flow, as
+    // each stage settles (draft-flow.ts).
+    await until(() => visible('.draft-pool > .coin-toss').length === 0, 8_000, 'the toss', false);
     findings.push(...(await check(name)));
     if (signedIn && screen === 'friends') await sheets(findings);
     if (signedIn && screen === 'profile') {
