@@ -33,8 +33,8 @@ export const FIRST_DRAFT_STEPS: Steps = {
   title: 'How a draft goes',
   items: [
     'Pick in turns. A ball they take is gone for you.',
-    '▲ beats the ball beside it, ▼ loses to it; ▲▲ and ▼▼ by more.',
-    'Tap a ball to see it against each of theirs. ! marks a ball of theirs that beats yours.',
+    '▲ favoured vs the ball beside it, ▼ weak vs it; ▲▲ and ▼▼ by more.',
+    'Tap a ball to see it against each of theirs. ! marks a ball of theirs favoured vs yours.',
   ],
   unordered: true,
 };
@@ -45,36 +45,42 @@ export interface DraftThem {
   readonly bot: boolean;
 }
 
+/** The other side as the turn banner names it: "Bot", or the friend's name. */
+export const pickerName = (them: DraftThem): string => (them.bot ? 'Bot' : them.name);
+
 /**
- * The line saying whose pick it is: the player's (which of how many), or theirs; live, with the
- * seconds left on it.
+ * Where a pick sits in its side's run of the snake (ADR 0095): one alone, or the first or second
+ * of two in a row.
  */
-export function turnLine(
-  turn: 'a' | 'b' | undefined,
-  picked: number,
-  size: number,
-  them: DraftThem,
-  first = false,
-  seconds?: number,
-): string {
-  const clock = seconds === undefined ? '' : ` · ${String(seconds)} s`;
-  // The coin toss decided who picks first (ADR 0095); the other side shows first in round 1.
-  if (turn === 'a' && first) return `You won the toss: your pick first${clock}`;
-  if (turn === 'b' && first) {
-    return `${them.name} won the toss: ${them.bot ? 'it picks' : 'they pick'} first…${clock}`;
+export type PickRun = 'one' | 'first of two' | 'second of two';
+
+/**
+ * The turn banner's words (2026-11-30): "Your pick", "Your pick: 1 of 2" and "2 of 2" when the
+ * player picks twice in a row, else "Bot picking…" or "Jo picking…". The seconds are shown beside
+ * it, never in it, so a screen reader hears the turn change and not every second.
+ */
+export function turnLine(turn: 'a' | 'b' | undefined, run: PickRun, them: DraftThem): string {
+  if (turn === 'a') {
+    if (run === 'first of two') return 'Your pick: 1 of 2';
+    if (run === 'second of two') return 'Your pick: 2 of 2';
+    return 'Your pick';
   }
-  if (turn === 'a') return `Your pick · ${String(picked + 1)} of ${String(size)}${clock}`;
-  if (turn === 'b') return `${them.name} is picking…${clock}`;
+  if (turn === 'b') return `${pickerName(them)} picking…`;
   return 'Draft done';
 }
+
+/** The tab's title while the player's pick waits and the page is in the background. */
+export const YOUR_PICK_TITLE = 'Your pick!';
+
+/** The banner's countdown turns the warning colour for the last this many seconds. */
+export const URGENT_SECONDS = 5;
 
 /** How long the line saying the clock took a pick for the player shows, before the turn line. */
 export const AUTO_PICK_NOTICE_MS = 3_000;
 
-/** The line when the clock took the player's pick (live): what they got, and the seconds left. */
-export function autoPickLine(ball: string, seconds?: number): string {
-  const clock = seconds === undefined ? '' : ` · ${String(seconds)} s`;
-  return `Time’s up: picked ${ball} for you${clock}`;
+/** The line when the clock took the player's pick (live): what they got. */
+export function autoPickLine(ball: string): string {
+  return `Time’s up: picked ${ball} for you`;
 }
 
 /** The main button: what it takes, or what is needed before it can. */
@@ -101,7 +107,10 @@ export const trayNamesOf = (them: DraftThem): Readonly<Record<'a' | 'b', string>
 export const againstOf = (them: DraftThem): string =>
   them.bot ? 'the bot’s picks' : `${them.name}’s picks`;
 
-/** The line under the trays: the chosen ball against theirs, or what a tap shows. */
+/**
+ * The line under the trays: the chosen ball against theirs, or what a tap shows. In the game's
+ * words (ADR 0024): a counter is "favoured", never "beats".
+ */
 export function versusLine(
   chosen: string | undefined,
   count: VersusCount | undefined,
@@ -111,21 +120,24 @@ export function versusLine(
     return theirsCount === 0 ? 'Marks show once they pick' : 'Tap a ball to compare it with theirs';
   }
   if (theirsCount === 0) return `${chosen}: nothing of theirs to face yet`;
-  const beats = count.beats > 0 ? `beats ${String(count.beats)} of theirs` : undefined;
-  const loses = count.losesTo > 0 ? `loses to ${String(count.losesTo)}` : undefined;
+  const beats = count.beats > 0 ? `favoured vs ${String(count.beats)} of theirs` : undefined;
+  const loses = count.losesTo > 0 ? `weak vs ${String(count.losesTo)}` : undefined;
   if (beats !== undefined && loses !== undefined) return `${chosen} ${beats} · ${loses}`;
   if (beats !== undefined) return `${chosen} ${beats}`;
   if (loses !== undefined) return `${chosen} ${loses} of theirs`;
   return `${chosen} is even with all of theirs`;
 }
 
-/** A ball of theirs that beats some of the player's, as read: "Frost beats your Archer and Titan". */
+/**
+ * A ball of theirs favoured against some of the player's, as read: "Frost, favoured vs your Archer
+ * and Titan".
+ */
 export function threatSpoken(name: string, beaten: readonly string[]): string {
   const list =
     beaten.length <= 1
       ? (beaten[0] ?? '')
       : `${beaten.slice(0, -1).join(', ')} and ${beaten.at(-1) ?? ''}`;
-  return `${name}, beats your ${list}`;
+  return `${name}, favoured vs your ${list}`;
 }
 
 /**

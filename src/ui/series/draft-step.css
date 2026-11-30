@@ -175,25 +175,6 @@
   height: 30px;
 }
 
-/* Whose pick it is, Pick for me beside it on the player's turn, the waiting ball on the bot's. */
-.draft-turn {
-  display: flex;
-  align-items: center;
-  gap: var(--space-small);
-  /* Pick for me's room (a compact button and its press depth), shown or not: nothing moves. */
-  min-height: calc(var(--button-height-compact) + var(--press-depth));
-}
-
-.draft-turn-text {
-  flex: 1;
-  margin: 0;
-  font-weight: 700;
-}
-
-.draft-turn[data-turn='b'] .draft-turn-text {
-  color: var(--color-text-muted);
-}
-
 /* A taken ball: out of the pool, greyed, its note saying whose it is. */
 .draft-step .ball-tile[aria-disabled='true'] {
   opacity: 0.45;

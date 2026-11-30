@@ -88,6 +88,7 @@ section('Countdown and coin', [
   ],
   ['Button tap', one('tap')],
   ['Pick locked in', one('lock')],
+  ['Your pick (the draft)', one('yourTurn')],
 ]);
 section('Fight', [
   ['Light bump', one('bump', 0.2)],

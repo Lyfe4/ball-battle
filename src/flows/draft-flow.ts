@@ -97,10 +97,14 @@ async function draft(level: string, teaches: boolean): Promise<void> {
     await until(() => visible('.draft-pool > .coin-toss').length === 0, 6_000, 'the toss to end');
     expect(poolTop(), 'the coin went; nothing moved').toBe(before);
   }
-  expect(textOf('.draft-turn-text')).toMatch(/won the toss/);
+  // The banner (2026-11-30): whose pick, the pool lit on the player's and dimmed on the bot's.
+  expect(textOf('.draft-turn-text')).toMatch(/^(Your pick|Bot picking…)$/);
+  expect(visible('.draft-pool')[0]?.dataset['turn']).toBe(turn());
   checkFits(`the ${level} draft's start`);
   await checkState(`the ${level} draft's start`);
   let picks = 0;
+  /** What the banner said on each of the player's picks. */
+  const banners = new Set<string>();
   for (;;) {
     const botFrom = turn() === 'b' ? Date.now() : undefined;
     await until(() => turn() !== 'b', 10_000, 'the bot to pick');
@@ -109,6 +113,10 @@ async function draft(level: string, teaches: boolean): Promise<void> {
       expect(Date.now() - botFrom, 'the bot’s beat').toBeGreaterThanOrEqual(BOT_PICK_MS - 100);
     }
     if (turn() !== 'a') break;
+    banners.add(textOf('.draft-turn-text') ?? '');
+    expect(visible('.draft-pool')[0]?.dataset['turn'], 'the pool lit on the player’s pick').toBe(
+      'a',
+    );
     const tiles = visible('.draft-step .ball-tile:not([aria-disabled="true"])');
     // The bot has picked: the pool wears hints against its balls.
     const theirs = visible('.draft-tray[data-side="b"] .draft-slot:not(.draft-slot-empty)');
@@ -133,13 +141,15 @@ async function draft(level: string, teaches: boolean): Promise<void> {
         (mark) => mark.textContent !== '',
       );
       expect(marks.length, 'a mark under each of the bot’s balls').toBe(theirs.length);
-      expect(textOf('.draft-versus')).toMatch(/ (beats|loses to|is even with) /);
+      // In the game's words: favoured, never "beats" (ADR 0024).
+      expect(textOf('.draft-versus')).toMatch(/ (favoured vs|weak vs|is even with) /);
+      expect(textOf('.draft-versus')).not.toMatch(/beats|loses/);
     }
     const mine = visible('.draft-tray[data-side="a"] .draft-slot:not(.draft-slot-empty)');
     if (mine.length > 0 && theirs.length > 0) {
       // Each of the bot's balls marked as a danger names a ball of the player's it beats.
       for (const slot of visible('.draft-tray[data-side="b"] .draft-slot[data-danger="true"]')) {
-        expect(slot.getAttribute('aria-label')).toMatch(/, beats your /);
+        expect(slot.getAttribute('aria-label')).toMatch(/, favoured vs your /);
       }
     }
     const take = visible('.draft-step .screen-footer .hud-button-primary')[0];
@@ -159,6 +169,11 @@ async function draft(level: string, teaches: boolean): Promise<void> {
     }
   }
   expect(picks, 'six picks of the player’s').toBe(6);
+  // The snake gives the player two in a row: the banner says which of the two.
+  expect([...banners].filter((line) => line.endsWith(' of 2')).toSorted()).toStrictEqual([
+    'Your pick: 1 of 2',
+    'Your pick: 2 of 2',
+  ]);
   // Straight on to round 1's pick, in the draft's place, with no coin toss of its own.
   await until(() => location.search.includes('step=answer'), 5_000, 'round 1’s pick');
   expect(visible('.coin-toss')).toHaveLength(0);

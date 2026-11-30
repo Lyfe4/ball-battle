@@ -79,7 +79,7 @@ export function draftStepViewOf(
     rulesLine: `${rematch}${setupLine(view.format, view.bestOf)} · ${PICKING_CHOICES.draft.text}`,
     them: { name: draftFriendOf(view), bot: false },
     ...(suggestion === undefined ? {} : { suggestion }),
-    ...(seconds === undefined ? {} : { seconds }),
+    ...(seconds === undefined ? {} : { seconds, pickSeconds: DRAFT_PICK_MS / 1000 }),
     ...(autoPick === undefined ? {} : { autoPick }),
     ...(times === undefined || serverNow === undefined
       ? {}

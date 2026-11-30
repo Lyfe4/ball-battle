@@ -9,7 +9,13 @@
 // screens/start-draft-view.ts: the seconds left on each pick, Take a request, and Leave match). It
 // draws what its controller says; it decides nothing itself. Before the first pick the coin toss
 // that decides who picks first plays over the pool (2026-11-30), the series' own coin: nothing can
-// be taken until it lands, and nothing moves when it goes.
+// be taken until it lands, and nothing moves when it goes. Whose pick it is can't be missed
+// (2026-11-30): the sticky turn banner (draft-turn.ts), the pool lit on the player's pick and
+// dimmed on theirs, a sound and a buzz as the pick becomes theirs, the tab's title in the
+// background (turn-alert.ts).
+import { reducedMotion } from '../../app/motion.ts';
+import type { TurnAlert } from '../../app/turn-alert.ts';
+import { cue } from '../../sound/sound.ts';
 import type { BallDefinition } from '../../sim/types.ts';
 import { createBallGrid } from '../balls/ball-grid.ts';
 import { busyOnClick } from '../busy-button.ts';
@@ -25,18 +31,18 @@ import {
   TOSS_TURN_LINE,
   trayNamesOf,
   turnLine,
+  type PickRun,
 } from '../draft-text.ts';
 import { createScreenHeader } from '../screen-header.ts';
 import { LEVEL_NAMES } from '../series-text.ts';
-import { waitingBall } from '../waiting.ts';
 import type { DraftState } from '../../sim/draft.ts';
 import { createCoinToss } from './coin-toss.ts';
 import { draftHintsOf } from './draft-hint-view.ts';
 import type { DraftStepView } from './draft-step-view.ts';
 import { createDraftTrays } from './draft-trays.ts';
+import { createDraftTurn, pageTurnAlert } from './draft-turn.ts';
 import { createLeaveConfirm } from './leave-confirm.ts';
 import { createLevelChoice } from './level-choice.ts';
-import { PICK_FOR_ME } from './lineup-step.ts';
 import { BOT_SEATS, playerSeats } from './seats.ts';
 
 export type { DraftStepView } from './draft-step-view.ts';
@@ -59,11 +65,23 @@ export interface DraftActions {
   readonly onLeave?: () => Promise<unknown>;
 }
 
-/** Who picks next in `draft`: the snake from who drafts first (ADR 0095). */
-function turnOf(draft: DraftState): 'a' | 'b' | undefined {
-  const made = draft.a.length + draft.b.length;
-  if (made >= 2 * draft.size) return undefined;
+/** Who picks at step `made` of `draft`: the snake from who drafts first (ADR 0095). */
+function sideAt(draft: DraftState, made: number): 'a' | 'b' | undefined {
+  if (made < 0 || made >= 2 * draft.size) return undefined;
   return made % 4 === 0 || made % 4 === 3 ? draft.first : draft.first === 'a' ? 'b' : 'a';
+}
+
+/** Who picks next in `draft`. */
+const turnOf = (draft: DraftState): 'a' | 'b' | undefined =>
+  sideAt(draft, draft.a.length + draft.b.length);
+
+/** Where the pick due sits in its side's run: alone, or the first or second of two in a row. */
+function runOf(draft: DraftState): PickRun {
+  const made = draft.a.length + draft.b.length;
+  const side = sideAt(draft, made);
+  if (side !== undefined && sideAt(draft, made + 1) === side) return 'first of two';
+  if (side !== undefined && sideAt(draft, made - 1) === side) return 'second of two';
+  return 'one';
 }
 
 export function createDraftStep(
@@ -83,18 +101,19 @@ export function createDraftStep(
   const teach = createCoach('draft-guide');
   const trays = createDraftTrays(byId);
 
-  const turn = element('div', 'draft-turn');
-  /** The waiting ball, in the page only while they pick (other screens look for a wait's ball). */
-  let thinking: HTMLElement | undefined;
-  const turnText = element('p', 'draft-turn-text');
-  turnText.setAttribute('role', 'status');
-  const pickForMe = element(
-    'button',
-    'hud-button hud-button-compact draft-pick-for-me',
-    PICK_FOR_ME,
+  const turn = createDraftTurn(() => {
+    if (view?.suggestion === undefined) return;
+    chosen = view.suggestion;
+    draw();
+    take.focus();
+  });
+  /** The sound, the buzz and the tab's title as a pick becomes the player's. */
+  const alert: TurnAlert = pageTurnAlert(
+    () => {
+      cue('yourTurn');
+    },
+    () => reducedMotion().matches,
   );
-  pickForMe.type = 'button';
-  turn.append(turnText, pickForMe);
 
   /** The ball chosen in the grid, not yet taken. */
   let chosen: string | undefined;
@@ -114,12 +133,6 @@ export function createDraftStep(
       draw();
       if (chosen !== undefined && yourTurn()) take.focus();
     },
-  });
-  pickForMe.addEventListener('click', () => {
-    if (view?.suggestion === undefined) return;
-    chosen = view.suggestion;
-    draw();
-    take.focus();
   });
 
   const take = element('button', 'hud-button hud-button-primary');
@@ -144,7 +157,7 @@ export function createDraftStep(
     draw();
   });
   pool.append(grid.element, toss.element);
-  root.append(header.element, mode, teach.element, trays.element, turn, pool);
+  root.append(header.element, mode, teach.element, trays.element, turn.element, pool);
   if (leave !== undefined) root.append(leave.element);
   root.append(footer);
 
@@ -181,24 +194,24 @@ export function createDraftStep(
     if (chosen !== undefined && taken.has(chosen)) chosen = undefined;
     const hints = draftHintsOf(byId, draft, taken, chosen, them);
     trays.update({ a: draft.a, b: draft.b }, draft.size, side, trayNamesOf(them), hints.trays);
-    const opening = draft.a.length + draft.b.length === 0;
     // The clock took the player's pick: said once, briefly, in the turn line (a status, so read out).
     const line = tossing
       ? TOSS_TURN_LINE
       : autoShown === undefined
-        ? turnLine(side, draft.a.length, draft.size, them, opening, view.seconds)
-        : autoPickLine(nameOf(autoShown.ball), side === 'a' ? view.seconds : undefined);
-    setText(turnText, line);
-    setAttr(turn, 'data-turn', tossing ? 'toss' : (side ?? 'done'));
-    const waits = side === 'b' && !tossing;
-    if (waits && thinking === undefined) {
-      thinking = waitingBall('small');
-      turn.prepend(thinking);
-    } else if (!waits && thinking !== undefined) {
-      thinking.remove();
-      thinking = undefined;
-    }
-    setHidden(pickForMe, !yourTurn() || view.suggestion === undefined);
+        ? turnLine(side, runOf(draft), them)
+        : autoPickLine(nameOf(autoShown.ball));
+    const whose = tossing ? 'toss' : (side ?? 'done');
+    turn.show({
+      turn: whose,
+      line,
+      ...(view.seconds === undefined || view.pickSeconds === undefined
+        ? {}
+        : { clock: { seconds: view.seconds, total: view.pickSeconds } }),
+      pickForMe: yourTurn() && view.suggestion !== undefined,
+    });
+    // The pool lit on the player's pick, dimmed while the other side picks.
+    setAttr(pool, 'data-turn', whose);
+    alert.turn(yourTurn());
     grid.update({
       pressed: chosen === undefined ? [] : [chosen],
       unavailable: taken,

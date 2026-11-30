@@ -21,6 +21,8 @@ export interface DraftStepView {
   readonly suggestion?: string;
   /** Live: the seconds left on the pick due. */
   readonly seconds?: number;
+  /** Live: the seconds a whole pick has (the banner's bar runs down from it). */
+  readonly pickSeconds?: number;
   /**
    * Live: the player's latest pick the clock took for them (its pick number and ball), so the screen
    * says so once, briefly, when it lands.

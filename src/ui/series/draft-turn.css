@@ -1,0 +1,161 @@
+/*
+ * The draft's turn banner (2026-11-30, draft-turn.ts): whose pick it is, big, and sticky at the top
+ * of the page so the pool scrolls under it. The player's pick wears their pick colour (the second
+ * accent), turning the warning colour (the accent) for the last seconds; the other side's pick is
+ * quiet, with the waiting ball. Live, a bar and the seconds run down under the words. Its height
+ * never changes with the turn: Pick for me's room is kept, the words stay on one line.
+ */
+.draft-turn {
+  position: sticky;
+  top: env(safe-area-inset-top, 0);
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'ball text action'
+    'bar bar seconds';
+  align-items: center;
+  column-gap: var(--space-small);
+  padding: 2px var(--space-gap);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.draft-turn > .waiting-ball {
+  grid-area: ball;
+}
+
+.draft-turn-text {
+  grid-area: text;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--font-size-lead);
+  font-weight: 800;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.draft-turn-seconds {
+  grid-area: seconds;
+  justify-self: end;
+  font-size: var(--font-size-small);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* Pick for me's room (a compact button and its press depth), shown or not: nothing moves. */
+.draft-turn::after {
+  content: '';
+  grid-area: action;
+  min-height: calc(var(--button-height-compact) + var(--press-depth));
+}
+
+.draft-pick-for-me {
+  grid-area: action;
+  /* Its own row height, under the room kept for it: it never makes the banner taller. */
+  z-index: 1;
+}
+
+.draft-turn-bar {
+  grid-area: bar;
+  overflow: hidden;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-sunken);
+}
+
+.draft-turn[data-clock='false'] :is(.draft-turn-bar, .draft-turn-seconds) {
+  display: none;
+}
+
+.draft-turn-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-text-muted);
+  transform-origin: left center;
+}
+
+/* The other side's last seconds: the bar and the seconds in the warning colour. */
+.draft-turn[data-turn='b'][data-urgent='true'] .draft-turn-fill {
+  background: var(--color-accent);
+}
+
+.draft-turn[data-turn='b'][data-urgent='true'] .draft-turn-seconds {
+  color: var(--color-accent);
+}
+
+/* The player's pick: the whole banner in their pick colour, its bar in the text's. */
+.draft-turn[data-turn='a'] {
+  background: var(--color-accent-2);
+  color: var(--color-accent-2-text);
+}
+
+.draft-turn[data-turn='a'] .draft-turn-bar {
+  background: var(--color-accent-2-slab);
+}
+
+.draft-turn[data-turn='a'] .draft-turn-fill {
+  background: var(--color-accent-2-text);
+}
+
+/* The player's last seconds: the warning colour, the whole banner. */
+.draft-turn[data-turn='a'][data-urgent='true'] {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.draft-turn[data-turn='a'][data-urgent='true'] .draft-turn-bar {
+  background: var(--color-accent-slab);
+}
+
+.draft-turn[data-turn='a'][data-urgent='true'] .draft-turn-fill {
+  background: var(--color-accent-text);
+}
+
+/*
+ * The pool lit on the player's pick (a ring in their pick colour, outside it: nothing moves), and
+ * its balls dimmed while the other side picks. Only the drawings dim: the names keep their contrast.
+ */
+.draft-pool {
+  border-radius: var(--radius);
+  outline: 3px solid transparent;
+  outline-offset: 4px;
+}
+
+.draft-pool[data-turn='a'] {
+  outline-color: var(--color-accent-2);
+}
+
+.draft-pool[data-turn='b'] .ball-tile-icon {
+  filter: saturate(0.3) brightness(0.7);
+}
+
+/* Beside and on a desktop the banner is the left column's width: the words a size down, on one line. */
+@media (min-aspect-ratio: 5/4) {
+  .draft-turn-text {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(:root:not([data-motion='reduce'])) .draft-turn {
+    transition:
+      background-color var(--motion-base) var(--ease-out),
+      color var(--motion-base) var(--ease-out);
+  }
+
+  :where(:root:not([data-motion='reduce'])) .draft-turn-fill {
+    transition: transform var(--motion-slow) var(--ease-out);
+  }
+
+  :where(:root:not([data-motion='reduce'])) .draft-pool {
+    transition: outline-color var(--motion-base) var(--ease-out);
+  }
+
+  :where(:root:not([data-motion='reduce'])) .draft-pool .ball-tile-icon {
+    transition: filter var(--motion-base) var(--ease-out);
+  }
+}
