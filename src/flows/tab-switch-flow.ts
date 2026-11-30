@@ -5,7 +5,10 @@
 // just before: a real tap would hide them from the browser's own score, but a player still sees
 // them. Before the fix, each switch between Play and Friends on a desktop scored 0.27: the panel
 // every screen sits in (`.hud`) moved from beside the demo court to the frame, and the tab on
-// show's wider icon pushed its word along.
+// show's wider icon pushed its word along. What Friends draws on the tap (from the inbox) keeps its
+// sections once its own read lands (ADR 0087: sections never reorder after a read): checked on the
+// tap itself, so it fails on any machine, not only where the read lands after a paint (CI, 2026-11-30:
+// the inbox's fake said a request waited and /friends' none, so the request's place went, 0.183).
 import { expect } from 'vitest';
 import { ACCOUNT_STORAGE_KEY } from '../app/online-device.ts';
 import { frames, settle, visible } from './page-support.ts';
@@ -21,10 +24,11 @@ const FRIENDS = [
 const SIGNED_IN = {
   '/api/v1/me': { name: 'robin_b', account: true, username: 'robin_b' },
   '/api/v1/me/inbox': { friends: FRIENDS, requests: 1, invites: [], turns: [] },
+  // The same account the inbox counts: its one friend request is listed here too.
   '/api/v1/friends': {
     code: '7KQ2M9XD',
     friends: FRIENDS,
-    incoming: [],
+    incoming: [{ id: 'r-1', name: 'Morgan' }],
     outgoing: [],
     blocked: [],
   },
@@ -68,6 +72,14 @@ function tabBoxes(): string[] {
   });
 }
 
+/** Friends' sections on show, each with how many rows: '' on another screen. */
+const sectionsOf = (): string =>
+  visible('.friends-group')
+    .map(
+      (group) => `${group.dataset['group'] ?? '?'}:${String(group.querySelectorAll('li').length)}`,
+    )
+    .join(',');
+
 /** Opens Play signed in and walks every tab and back, twice (above). */
 export async function checkTabSwitches(): Promise<void> {
   localStorage.setItem(ACCOUNT_STORAGE_KEY, '1');
@@ -80,14 +92,20 @@ export async function checkTabSwitches(): Promise<void> {
   const before = tabBoxes();
   const watch = watchShifts();
   const seen: Record<string, string[]> = {};
+  const sections: Record<string, string> = {};
   for (let round = 0; round < 2; round++) {
     for (const label of [...labels.slice(1), labels[0] ?? 'Play']) {
       tabLink(label).click();
+      // Drawn on the tap, before any read of its own has answered.
+      const drawn = sectionsOf();
       await settle();
       await frames(3);
       // Each screen's reads land (answered at once): what they fill in must not move anything.
       await new Promise((resolve) => setTimeout(resolve, 250));
-      seen[`${label} (${screenOn() ?? '?'})`] = tabBoxes();
+      const key = `${label} (${screenOn() ?? '?'})`;
+      seen[key] = tabBoxes();
+      if (drawn !== '')
+        sections[`${key}, round ${String(round + 1)}`] = `${drawn} → ${sectionsOf()}`;
     }
   }
   const shifts = watch?.stop() ?? [];
@@ -95,10 +113,18 @@ export async function checkTabSwitches(): Promise<void> {
   const moved = [
     ...new Set(shifts.flatMap((shift) => shift.sources.map((source) => named(source.node)))),
   ];
+  expect(Object.keys(sections), 'Friends drawn on the tap').not.toHaveLength(0);
   expect({
+    sections,
     tabs: Object.fromEntries(Object.entries(seen).map(([key, boxes]) => [key, boxes.join(' | ')])),
     shift: total <= TAB_SWITCH_CLS ? 'within' : `${total.toFixed(3)} from ${moved.join(', ')}`,
   }).toStrictEqual({
+    sections: Object.fromEntries(
+      Object.entries(sections).map(([key, change]) => {
+        const [before = ''] = change.split(' → ');
+        return [key, `${before} → ${before}`];
+      }),
+    ),
     tabs: Object.fromEntries(Object.keys(seen).map((key) => [key, before.join(' | ')])),
     shift: 'within',
   });
