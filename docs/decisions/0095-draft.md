@@ -153,7 +153,7 @@ lineups at once. Play by turns stays blind (decision 1).
   does not show first drafts first (`firstDrafterOf`), and round 1 never tosses again (the live
   series' first pick opens at its start, `firstPickOpensAt(…, drafted)`, so no coin shows). A
   drafted series has a toss seed in Showdown too (`seriesSeeds`' `drafted`), as the decoder wants.
-- **The clock** (`api/start.ts`): **12 s a pick** (`DRAFT_PICK_MS`), the first 6.5 s longer (the coin toss, 2026-11-30 addendum)
+- **The clock** (`api/start.ts`): **12 s a pick** (`DRAFT_PICK_MS`; 20 s since the 2026-11-30 later addendum), the first 6.5 s longer (the coin toss, 2026-11-30 addendum)
   (`DRAFT_LEAD_MS`: the other phone learns of the start and the toss is read). Twelve picks at
   most 2 min 24 s in Best of 5; the offline draft's picks take 3 to 8 s with the hints to read, and
   the round picks' 30 s is for a choice that is played at once, not one of twelve. Both players must
@@ -245,3 +245,53 @@ made to be told. Shared by the bot's and the online draft (`ui/series/draft-step
 - **Fits** 390 × 664, the sideways 812 × 375 and 667 × 320, and 1920 × 1080 (`draft-flow.ts`
   checks the trays, the turn and the pool's first row above the main action, and that neither the
   coin going nor a choice moves the pool).
+
+## Addendum (2026-11-30, later): the last pick's freeze, 20 s a pick, whose pick it is
+
+Calvin tested the live draft on staging: at the last pick the draft froze, round 1 never began,
+and "That didn't work" followed; and 12 s a pick was too fast, with whose pick it was easy to miss
+on a phone, above all the second of two in a row.
+
+- **The freeze.** The last pick made the series and wrote its lineups into the start's
+  `draft_a`/`draft_b` (`markMade`, shared with the lineups picked at once), and the start's view
+  sent them as the player's lineup so far (`StartView.draft`). The page reads that as a lineup of
+  at most 5 balls (`lineupOf`), so in a Best of 5 (6 balls a side) every answer after the last pick
+  failed to decode: the pick's answer was dropped, each read after it failed, and the page never
+  went into the match (staging: both series made, one never started and one started 35 s late by a
+  reload, lost by `disconnected`). A Best of 3 draft (4 balls) fitted. **Fix**: a drafted start's
+  view has no lineup so far (`draft: []`, its balls are `drafted.picks`), which also mends a page
+  already open; and a pick whose answer doesn't decode reads again instead of doing nothing (the
+  failure card with Try again if that can't be read either).
+- **Why the tests missed it.** Every database test sent a Best of 3 (`sendLive`), and every online
+  flow's device had chosen Best of 3 against a friend (`online-device-support.ts`), so only 4-ball
+  drafts ever ran; and the database tests read the server's answer as JSON, never through the
+  page's decoder. Now `start-draft-end.db.test.ts` drafts both sizes with either player picking
+  last, decodes every answer with `decodeStartView` and reads round 1 started, also when the clock
+  takes the last pick; `live-draft-end.online.test.ts` does the same on two phones at Best of 5
+  (shown to fail before the fix: "The draft never finished").
+- **20 s a pick** (`DRAFT_PICK_MS`), the first still `DRAFT_LEAD_MS` longer for the coin. Every
+  pick's clock starts when the one before it is made (or ran out), so the second of two in a row
+  has its own whole 20 s, pinned by a test. Twelve picks are at most 4 min in a Best of 5. The
+  lobby says "20 s a pick" (from the constant).
+- **Whose pick, impossible to miss** (`ui/series/draft-turn.ts`, `app/turn-alert.ts`), against the
+  bot and live alike:
+  - the turn line is a banner, sticky at the top of the page so the pool scrolls under it: "Your
+    pick", or "Your pick: 1 of 2" and "2 of 2" when the snake gives the player two in a row, in
+    the player's pick colour (the second accent); "Bot picking…" or "Jo picking…" quiet, with the
+    waiting ball. The coin's words still say who won the toss. A screen reader hears the turn
+    change (a status) and never each second;
+  - live, a bar and the seconds run down under the words, the warning colour (the accent) for the
+    last 5 s: on the player's pick the whole banner turns it;
+  - the pool is ringed in the pick colour on the player's pick, and its balls' drawings dimmed on
+    theirs (the names keep their contrast);
+  - as a pick becomes the player's: a short sound (`yourTurn`, three notes up, only with sound on)
+    and a short buzz on a phone that can (`navigator.vibrate`, never with Reduce motion); the
+    second of two in a row is the same turn, so it sounds once;
+  - in the background the tab's title is "Your pick!" while the pick waits, its own title back as
+    soon as the page is seen or the pick is gone.
+    Its height never changes with the turn (Pick for me's room is kept, the words on one line), and
+    the trays, the banner and the pool's first row still fit above the main action at 390 × 664,
+    812 × 375 and 667 × 320 (`draft-flow.ts`). Screenshots: `proposals-draft3/`.
+- **"Favoured", never "beats"**: the chosen ball's line under the trays says "Frost favoured vs 1
+  of theirs · weak vs 1", a threat is read "Kraken, favoured vs your Frost", and the coach's legend
+  says the same (ADR 0024's words).
