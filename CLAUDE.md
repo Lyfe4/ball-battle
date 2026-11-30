@@ -298,7 +298,7 @@ Each line is a rule; its ADR has the reasoning.
 - Every live start is a start (ADR 0080, `game.starts`, `src/server/start.ts`): a live challenge is
   sent without a lineup; Accept (or a rematch's yes) opens one screen (`?start=`). It is a draft
   (ADR 0095 phase 2, `start-draft.ts`, `draft-clock.ts`) whenever today's ruleset's bundle knows the
-  draft: picks in the snake order, every pick public, 12 s a pick (`DRAFT_PICK_MS`, the first 5 s
+  draft: picks in the snake order, every pick public, 12 s a pick (`DRAFT_PICK_MS`, the first 6.5 s
   longer), each written as `{pick, index}` (a stale index changes nothing); a pick that runs out is
   taken at random from its own HMAC seed as of its deadline, on read, on a pick and in the sweep.
   The series' id and seed key are fixed at the agreement, so the draft's toss is the series' own

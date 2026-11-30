@@ -5,7 +5,7 @@
  */
 .draft-trays {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   padding: var(--space-small);
   border-radius: var(--radius);
   background: var(--color-surface);
@@ -63,6 +63,113 @@
   background: var(--color-sunken);
 }
 
+/*
+ * Their row's hints (2026-11-30): under each of their balls, the chosen ball's mark against it, in
+ * room kept for it whether shown or not (nothing moves on a tap); on a ball of theirs that beats
+ * one of yours, a ring in the unfavoured colour and a "!" (the legend's danger).
+ */
+.draft-slot {
+  position: relative;
+}
+
+.draft-tray[data-side='b'] .draft-tray-slots {
+  padding-bottom: 13px;
+}
+
+.draft-slot-mark {
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: var(--font-size-tiny);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.draft-slot-mark[data-lean='favoured'] {
+  color: var(--color-favoured);
+}
+
+.draft-slot-mark[data-lean='unfavoured'] {
+  color: var(--color-unfavoured);
+}
+
+.draft-slot-mark[data-lean='even'] {
+  color: var(--color-text-muted);
+}
+
+/* A strong counter: the pill of every grid's strong mark (ball-grid.css). */
+.draft-slot-mark[data-level='strong'] {
+  padding: 1px 3px;
+  border-radius: 999px;
+  color: var(--color-page);
+  letter-spacing: -0.12em;
+}
+
+.draft-slot-mark[data-level='strong'][data-lean='favoured'] {
+  background: var(--color-favoured);
+}
+
+.draft-slot-mark[data-level='strong'][data-lean='unfavoured'] {
+  background: var(--color-unfavoured);
+}
+
+.draft-slot[data-danger='true'] {
+  box-shadow: 0 0 0 2px var(--color-unfavoured);
+}
+
+.draft-slot-danger {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-unfavoured);
+  color: var(--color-page);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.draft-slot-danger[hidden] {
+  display: none;
+}
+
+/* The chosen ball against theirs, in words: one line, its room kept. */
+.draft-versus {
+  margin: 0;
+  min-height: 1.25em;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The pool, and the coin toss over it while it plays: it covers the balls, never pushes them. */
+.draft-pool {
+  position: relative;
+  min-width: 0;
+}
+
+.draft-pool > .coin-toss {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  min-height: 100%;
+  align-content: start;
+  padding-top: var(--space-gap);
+  border-radius: var(--radius);
+  /* Opaque: the coin's words keep their contrast (axe), and the pool is out of play meanwhile. */
+  background: var(--color-page);
+}
+
 .draft-slot-icon {
   width: 30px;
   height: 30px;
@@ -73,7 +180,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-small);
-  min-height: 40px;
+  /* Pick for me's room (a compact button and its press depth), shown or not: nothing moves. */
+  min-height: calc(var(--button-height-compact) + var(--press-depth));
 }
 
 .draft-turn-text {
@@ -134,7 +242,7 @@
     grid-area: 7 / 1;
   }
 
-  .draft-step > .ball-grid {
+  .draft-step > .draft-pool {
     grid-area: 2 / 2 / -1 / 3;
   }
 
@@ -173,6 +281,19 @@
     gap: 2px;
     padding: 6px var(--space-small);
   }
+
+  .draft-tray[data-side='b'] .draft-tray-slots {
+    padding-bottom: 11px;
+  }
+
+  .draft-slot-mark {
+    top: 100%;
+    font-size: 10px;
+  }
+
+  .draft-versus {
+    font-size: var(--font-size-tiny);
+  }
 }
 
 @media (min-width: 64rem) and (min-aspect-ratio: 5/4) {
@@ -186,7 +307,20 @@
   }
 
   .draft-trays {
-    gap: 6px;
+    gap: 4px;
     padding: var(--space-small);
+  }
+
+  .draft-tray[data-side='b'] .draft-tray-slots {
+    padding-bottom: 13px;
+  }
+
+  .draft-slot-mark {
+    top: calc(100% + 1px);
+    font-size: var(--font-size-tiny);
+  }
+
+  .draft-versus {
+    font-size: var(--font-size-small);
   }
 }

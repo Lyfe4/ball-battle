@@ -1,16 +1,33 @@
 // The draft's two trays (ADR 0095): your balls and the bot's (or the friend's, live), a row each, every slot a small
 // drawing of the ball taken (empty until then), so both sides' picks are in view while the pool is
 // read. The side whose turn it is wears the chosen look on its row's name. Read-only: a drafted
-// ball is never given back.
+// ball is never given back. Their row also carries the hints in full (2026-11-30): under each of
+// their balls, the mark of the ball the player has chosen against it; a ring and "!" on each of
+// theirs that beats one of the player's; and a line under both rows saying it in words. The marks'
+// room is kept when they are empty, so nothing moves as a ball is chosen.
 import { drawBallIcon } from '../../render/ball-icon.ts';
+import type { Standing } from '../../sim/counter-map.ts';
 import type { Side } from '../../sim/series.ts';
 import type { BallDefinition } from '../../sim/types.ts';
-import { element, setAttr, setText } from '../dom.ts';
-import { TRAY_NAMES } from '../draft-text.ts';
+import { MARKS, STRONG_MARKS } from '../balls/marks.ts';
+import { element, setAttr, setHidden, setText } from '../dom.ts';
+import { threatSpoken, TRAY_NAMES } from '../draft-text.ts';
+import { markSymbol } from '../symbol-tooltip.ts';
+import type { SymbolKey } from '../symbols.ts';
 
 const SLOT_ICON_PX = 30;
 /** Enough slots for the biggest draft (ranked's 8); a smaller one hides the rest. */
 const MOST_SLOTS = 8;
+
+/** The hints on their row: the chosen ball against each of theirs, and their threats. */
+export interface TrayHints {
+  /** The chosen ball's name and its standing against each of their balls; none when no choice. */
+  readonly versus?: { readonly name: string; readonly of: ReadonlyMap<string, Standing> };
+  /** Their balls that beat some of the player's, with the names of those they beat. */
+  readonly threats: ReadonlyMap<string, readonly string[]>;
+  /** The line under the rows. */
+  readonly line: string;
+}
 
 export interface DraftTrays {
   readonly element: HTMLElement;
@@ -20,8 +37,35 @@ export interface DraftTrays {
     size: number,
     turn: Side | undefined,
     names?: Readonly<Record<Side, string>>,
+    hints?: TrayHints,
   ): void;
 }
+
+interface Mark {
+  readonly text: string;
+  readonly key: SymbolKey;
+  readonly lean: string;
+  readonly words: string;
+}
+
+/** The chosen ball's mark against one of theirs: the marks every screen uses (marks.ts). */
+const MARK_OF: Readonly<Record<Standing, Mark>> = {
+  2: {
+    text: STRONG_MARKS.favoured,
+    key: 'strongFavoured',
+    lean: 'favoured',
+    words: 'strongly favoured',
+  },
+  1: { text: MARKS.favoured, key: 'favoured', lean: 'favoured', words: 'favoured' },
+  0: { text: MARKS.even, key: 'even', lean: 'even', words: 'even' },
+  [-1]: { text: MARKS.unfavoured, key: 'unfavoured', lean: 'unfavoured', words: 'unfavoured' },
+  [-2]: {
+    text: STRONG_MARKS.unfavoured,
+    key: 'strongUnfavoured',
+    lean: 'unfavoured',
+    words: 'strongly unfavoured',
+  },
+};
 
 export function createDraftTrays(byId: ReadonlyMap<string, BallDefinition>): DraftTrays {
   const root = element('div', 'draft-trays');
@@ -35,18 +79,28 @@ export function createDraftTrays(byId: ReadonlyMap<string, BallDefinition>): Dra
       const item = element('li', 'draft-slot');
       const icon = element('canvas', 'draft-slot-icon');
       icon.setAttribute('aria-hidden', 'true');
-      item.append(icon);
-      return { item, icon, shown: '' };
+      // Their row only: the chosen ball's mark under the slot, and "!" on a threat.
+      const mark = element('span', 'draft-slot-mark');
+      mark.setAttribute('aria-hidden', 'true');
+      const danger = element('span', 'draft-slot-danger', '!');
+      danger.setAttribute('aria-hidden', 'true');
+      markSymbol(danger, 'danger');
+      danger.hidden = true;
+      item.append(icon, mark, danger);
+      return { item, icon, mark, danger, shown: '' };
     });
     list.append(...slots.map(({ item }) => item));
     row.append(name, list);
     root.append(row);
     return { side, row, slots };
   });
+  const line = element('p', 'draft-versus');
+  line.setAttribute('aria-live', 'polite');
+  root.append(line);
 
   return {
     element: root,
-    update(balls, size, turn, names = TRAY_NAMES) {
+    update(balls, size, turn, names = TRAY_NAMES, hints) {
       root.style.setProperty('--draft-slots', String(size));
       setAttr(root, 'data-them', names === TRAY_NAMES ? 'bot' : 'friend');
       for (const { side, row, slots } of rows) {
@@ -55,11 +109,27 @@ export function createDraftTrays(byId: ReadonlyMap<string, BallDefinition>): Dra
           slot.item.hidden = index >= size;
           const ball = byId.get(balls[side][index] ?? '');
           slot.item.classList.toggle('draft-slot-empty', ball === undefined);
-          setAttr(
-            slot.item,
-            'aria-label',
-            ball === undefined ? `Pick ${String(index + 1)}: not yet` : ball.name,
-          );
+          const versus = ball === undefined ? undefined : hints?.versus?.of.get(ball.id);
+          const mark = side === 'b' && versus !== undefined ? MARK_OF[versus] : undefined;
+          setText(slot.mark, mark?.text ?? '');
+          setAttr(slot.mark, 'data-lean', mark?.lean ?? '');
+          setAttr(slot.mark, 'data-level', versus === 2 || versus === -2 ? 'strong' : '');
+          markSymbol(slot.mark, mark?.key);
+          const beaten =
+            ball === undefined || side !== 'b' ? undefined : hints?.threats.get(ball.id);
+          setHidden(slot.danger, beaten === undefined);
+          setAttr(slot.item, 'data-danger', String(beaten !== undefined));
+          const chosen = hints?.versus?.name;
+          const spoken =
+            ball === undefined
+              ? `Pick ${String(index + 1)}: not yet`
+              : [
+                  beaten === undefined ? ball.name : threatSpoken(ball.name, beaten),
+                  ...(mark === undefined || chosen === undefined
+                    ? []
+                    : [`your ${chosen} ${mark.words}`]),
+                ].join(', ');
+          setAttr(slot.item, 'aria-label', spoken);
           // Drawn once per ball: a slot keeps its drawing until the draft starts again.
           const id = ball?.id ?? '';
           if (slot.shown !== id) {
@@ -76,6 +146,7 @@ export function createDraftTrays(byId: ReadonlyMap<string, BallDefinition>): Dra
           setAttr(list, 'aria-label', side === 'a' ? 'Your balls' : theirs);
         }
       }
+      setText(line, hints?.line ?? '');
     },
   };
 }

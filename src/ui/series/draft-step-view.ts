@@ -1,5 +1,6 @@
 // What the draft screen (ADR 0095, draft-step.ts) is told to show, DOM-free so the pure code that
 // builds it (the bot's draft, the live draft's `start-draft-view.ts`) is tested without a page.
+import type { TossTimes } from '../../app/coin-toss.ts';
 import type { DraftState } from '../../sim/draft.ts';
 import type { CoachTip } from '../coach-tip.ts';
 import type { DraftThem } from '../draft-text.ts';
@@ -25,4 +26,9 @@ export interface DraftStepView {
    * says so once, briefly, when it lands.
    */
   readonly autoPick?: { readonly index: number; readonly ball: string };
+  /**
+   * The coin toss for who picks first, before the first pick: its moments on the clock `now` reads
+   * (this device's against the bot, the server's live), and a key naming it so it plays once.
+   */
+  readonly toss?: { readonly key: string; readonly times: TossTimes; readonly now: () => number };
 }

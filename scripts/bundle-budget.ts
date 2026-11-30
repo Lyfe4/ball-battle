@@ -17,13 +17,15 @@
 // for as the page starts (sound/kit.ts), and the waiting card no longer brings a friend's sheet
 // (person-disc.ts): the online build's first script 148.8 to 139.3 kB, its scripts 191.8 to 192.1
 // kB (a chunk's own wrapping). Both budgets down to about 3 kB over that: 143 and 195 kB.
+// The draft's hints in full and its coin toss (ADR 0095 addendum of 2026-11-30) add about 1.6 kB to
+// what Play starts (the online build's scripts 195.0 kB): the scripts' budget up to 197 kB.
 import { gzipSync } from 'node:zlib';
 
 /**
  * Gzipped bytes allowed for all of a build's scripts, for its first script alone, and for all of
  * its stylesheets.
  */
-export const BUDGET = { scripts: 195 * 1024, firstScript: 143 * 1024, styles: 28 * 1024 } as const;
+export const BUDGET = { scripts: 197 * 1024, firstScript: 143 * 1024, styles: 28 * 1024 } as const;
 
 export interface BundledFile {
   readonly name: string;

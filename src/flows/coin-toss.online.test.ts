@@ -1,10 +1,13 @@
 // The live coin toss after the draft (ADR 0061, ADR 0095 phase 2), two phones: the draft's toss
 // decides who drafts first, and the other side shows first in round 1, so a drafted live match
-// never tosses again. Both phones see the toss on the draft ("You won the toss" on one), then round
-// 1's first pick opens on both with no coin, the side that drafted second showing first. (Reveal's
+// never tosses again. Both phones see the draft's coin toss land together, from the server's clock
+// (2026-11-30): "You pick first" on one, "… picks first, so you show first in round 1" on the
+// other, then "You won the toss" on the first drafter; round 1's first pick opens on both with no
+// coin, the side that drafted second showing first. (Reveal's
 // live coin itself, timed by the server for both phones, belongs to a start made before the draft:
 // ADR 0061's flows ran here until ruleset 26 drafted every live match.) Chromium only, against
 // `netlify dev` (`pnpm test:online`).
+import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { draftTogether, draftTurnOf } from './draft-online-support.ts';
 import { agreed, closePhones, openPhones, phone, type Phones } from './live-support.ts';
@@ -30,8 +33,29 @@ describe('a live Reveal match after its draft', () => {
       await agreed(BASE, sender, friend);
       await sender.locator('#online-lineup .draft-step:visible').waitFor();
       await friend.locator('#online-lineup .draft-step:visible').waitFor();
+      // One coin toss on both phones, landing together on the server's clock.
+      const landed = async (page: Page): Promise<{ at: number; words: string }> => {
+        const words = page.locator('#online-lineup .draft-pool .coin-toss-words:visible', {
+          hasText: /picks? first/,
+        });
+        await words.waitFor({ timeout: 20_000 });
+        return { at: Date.now(), words: await words.innerText() };
+      };
+      const [senderToss, friendToss] = await Promise.all([landed(sender), landed(friend)]);
+      expect(Math.abs(senderToss.at - friendToss.at)).toBeLessThan(1_500);
+      const said = [senderToss.words, friendToss.words];
+      expect(said.filter((words) => words === 'You pick first')).toHaveLength(1);
+      expect(
+        said.filter((words) => /^.+ picks first, so you show first in round 1$/.test(words)),
+      ).toHaveLength(1);
+      await expect
+        .poll(async () => [await draftTurnOf(sender), await draftTurnOf(friend)].toSorted(), {
+          timeout: 10_000,
+        })
+        .toStrictEqual(['a', 'b']);
       const first = (await draftTurnOf(sender)) === 'a' ? sender : friend;
       const second = first === sender ? friend : sender;
+      expect(first === sender ? senderToss.words : friendToss.words).toBe('You pick first');
       expect(await first.locator('.draft-turn-text:visible').innerText()).toMatch(
         /^You won the toss/,
       );

@@ -9,6 +9,8 @@ import type { Lean } from './matchups.ts';
 
 /** Drawing size on a tile, in CSS pixels: big enough that the designs carry the tile. */
 const TILE_ICON_PX = 56;
+/** The small drawing beside a mark of the ball it is against (the draft's hints). */
+const VS_ICON_PX = 16;
 
 export interface BallGridState {
   /** Tiles shown as chosen (aria-pressed). */
@@ -33,6 +35,11 @@ export interface BallGridState {
     readonly levels?: ReadonlyMap<string, Level | undefined>;
     /** Each mark's tooltip, naming both balls and who has the edge (ADR 0037). */
     readonly tips?: ReadonlyMap<string, readonly string[]>;
+    /**
+     * The ball each tile's mark is against, drawn small beside the mark (the draft, where every
+     * tile's mark is against one of several balls: so it says which).
+     */
+    readonly againstBall?: ReadonlyMap<string, BallDefinition>;
   };
 }
 
@@ -75,12 +82,15 @@ export function createBallGrid(
     mark.setAttribute('aria-hidden', 'true');
     const note = element('span', 'ball-tile-note');
     const name = element('span', 'ball-tile-name', ball.name);
-    tile.append(mark, icon, name, note);
+    const vs = element('canvas', 'ball-tile-vs');
+    vs.setAttribute('aria-hidden', 'true');
+    vs.hidden = true;
+    tile.append(mark, vs, icon, name, note);
     tile.addEventListener('click', () => {
       if (tile.getAttribute('aria-disabled') === 'true') return;
       options.onPick(ball.id);
     });
-    return { tile, mark, note, ball };
+    return { tile, mark, vs, note, ball, vsShown: '' };
   });
   grid.append(...tiles.map(({ tile }) => tile));
 
@@ -118,7 +128,8 @@ export function createBallGrid(
 
   function update(next: BallGridState): void {
     state = next;
-    for (const { tile, mark, note, ball } of tiles) {
+    for (const entry of tiles) {
+      const { tile, mark, vs, note, ball } = entry;
       tile.setAttribute('aria-pressed', String(next.pressed.includes(ball.id)));
       const reason = next.unavailable?.get(ball.id);
       if (reason === undefined) tile.removeAttribute('aria-disabled');
@@ -143,6 +154,13 @@ export function createBallGrid(
               : 'strongUnfavoured'
             : lean;
       markSymbol(mark, symbol, tip === undefined ? {} : { tip });
+      // Which ball the mark is against, drawn small beside it; drawn again only when it changes.
+      const versus = lean === 'even' ? undefined : next.marks?.againstBall?.get(ball.id);
+      vs.hidden = versus === undefined;
+      if (versus === undefined) delete tile.dataset['vs'];
+      else tile.dataset['vs'] = versus.id;
+      if (versus !== undefined && entry.vsShown !== versus.id) drawBallIcon(vs, versus, VS_ICON_PX);
+      entry.vsShown = versus?.id ?? '';
       const how = strong ? 'strongly' : 'slightly';
       const against =
         next.marks === undefined || lean === 'even'

@@ -7,22 +7,22 @@
 // a newcomer learns to take the balls that beat theirs. Pick for me chooses a good one. The same
 // screen drafts against the bot (screens/series-draft.ts) and against a friend live (phase 2,
 // screens/start-draft-view.ts: the seconds left on each pick, Take a request, and Leave match). It
-// draws what its controller says; it decides nothing itself.
-import { hintOf } from '../../app/draft-session.ts';
-import type { Level } from '../../sim/counter-map.ts';
+// draws what its controller says; it decides nothing itself. Before the first pick the coin toss
+// that decides who picks first plays over the pool (2026-11-30), the series' own coin: nothing can
+// be taken until it lands, and nothing moves when it goes.
 import type { BallDefinition } from '../../sim/types.ts';
 import { createBallGrid } from '../balls/ball-grid.ts';
-import { matchupTip, type Lean } from '../balls/matchups.ts';
 import { busyOnClick } from '../busy-button.ts';
 import { createCoach } from '../coach.ts';
 import { element, setAttr, setHidden, setText } from '../dom.ts';
 import {
-  againstOf,
   AUTO_PICK_NOTICE_MS,
   autoPickLine,
   DRAFT_TITLE,
+  draftTossWords,
   takeLabel,
   takenNotesOf,
+  TOSS_TURN_LINE,
   trayNamesOf,
   turnLine,
 } from '../draft-text.ts';
@@ -30,11 +30,14 @@ import { createScreenHeader } from '../screen-header.ts';
 import { LEVEL_NAMES } from '../series-text.ts';
 import { waitingBall } from '../waiting.ts';
 import type { DraftState } from '../../sim/draft.ts';
+import { createCoinToss } from './coin-toss.ts';
+import { draftHintsOf } from './draft-hint-view.ts';
 import type { DraftStepView } from './draft-step-view.ts';
 import { createDraftTrays } from './draft-trays.ts';
 import { createLeaveConfirm } from './leave-confirm.ts';
 import { createLevelChoice } from './level-choice.ts';
 import { PICK_FOR_ME } from './lineup-step.ts';
+import { BOT_SEATS, playerSeats } from './seats.ts';
 
 export type { DraftStepView } from './draft-step-view.ts';
 
@@ -55,12 +58,6 @@ export interface DraftActions {
   /** Live: Leave match, asked first (it forfeits). */
   readonly onLeave?: () => Promise<unknown>;
 }
-
-const LEANS: Readonly<Record<number, Lean>> = { 2: 'favoured', 1: 'favoured' };
-const leanOf = (standing: number): Lean =>
-  LEANS[standing] ?? (standing < 0 ? 'unfavoured' : 'even');
-const levelOf = (standing: number): Level | undefined =>
-  standing === 2 || standing === -2 ? 'strong' : standing === 0 ? undefined : 'edge';
 
 /** Who picks next in `draft`: the snake from who drafts first (ADR 0095). */
 function turnOf(draft: DraftState): 'a' | 'b' | undefined {
@@ -105,7 +102,9 @@ export function createDraftStep(
   let toldAuto = -1;
   let autoShown: { readonly ball: string; readonly timer: number } | undefined;
   let view: DraftStepView | undefined;
-  const yourTurn = () => view !== undefined && turnOf(view.draft) === 'a';
+  /** While the coin toss plays: nothing is taken until it lands. */
+  let tossing = false;
+  const yourTurn = () => view !== undefined && !tossing && turnOf(view.draft) === 'a';
 
   const grid = createBallGrid(balls, {
     label: 'Balls',
@@ -139,31 +138,40 @@ export function createDraftStep(
   leave?.setLive(true);
   const footer = element('div', 'screen-footer');
   footer.append(take);
-  root.append(header.element, mode, teach.element, trays.element, turn, grid.element);
+  // The pool, with the coin toss over it while it plays (it covers, never pushes, the balls).
+  const pool = element('div', 'draft-pool');
+  const toss = createCoinToss(() => {
+    draw();
+  });
+  pool.append(grid.element, toss.element);
+  root.append(header.element, mode, teach.element, trays.element, turn, pool);
   if (leave !== undefined) root.append(leave.element);
   root.append(footer);
+
+  /** Plays the toss in `next` (before the first pick); true while it is not over. */
+  function tossNow(next: DraftStepView): boolean {
+    const play = next.toss;
+    const { draft, them } = next;
+    const stage = toss.show(
+      play === undefined
+        ? undefined
+        : {
+            first: draft.first,
+            key: play.key,
+            seats: them.bot ? BOT_SEATS : playerSeats('a', them.name),
+            times: play.times,
+            now: play.now,
+            words: (at) => draftTossWords(at, draft.first === 'a', them),
+          },
+    );
+    return stage !== undefined && stage !== 'done';
+  }
 
   function draw(): void {
     if (view === undefined) return;
     const { draft, them } = view;
+    tossing = tossNow(view);
     const side = turnOf(draft);
-    trays.update({ a: draft.a, b: draft.b }, draft.size, side, trayNamesOf(them));
-    const opening = draft.a.length + draft.b.length === 0;
-    // The clock took the player's pick: said once, briefly, in the turn line (a status, so read out).
-    const line =
-      autoShown === undefined
-        ? turnLine(side, draft.a.length, draft.size, them, opening, view.seconds)
-        : autoPickLine(nameOf(autoShown.ball), side === 'a' ? view.seconds : undefined);
-    setText(turnText, line);
-    setAttr(turn, 'data-turn', side ?? 'done');
-    if (side === 'b' && thinking === undefined) {
-      thinking = waitingBall('small');
-      turn.prepend(thinking);
-    } else if (side !== 'b' && thinking !== undefined) {
-      thinking.remove();
-      thinking = undefined;
-    }
-    setHidden(pickForMe, side !== 'a' || view.suggestion === undefined);
     // A taken ball is out of the pool: greyed, with whose it is.
     const notes = takenNotesOf(them);
     const taken = new Map<string, string>([
@@ -171,35 +179,36 @@ export function createDraftStep(
       ...draft.b.map((id) => [id, notes.b] as const),
     ]);
     if (chosen !== undefined && taken.has(chosen)) chosen = undefined;
-    const hints = balls
-      .filter((ball) => !taken.has(ball.id))
-      .map((ball) => [ball.id, hintOf(ball.id, draft.b)] as const);
+    const hints = draftHintsOf(byId, draft, taken, chosen, them);
+    trays.update({ a: draft.a, b: draft.b }, draft.size, side, trayNamesOf(them), hints.trays);
+    const opening = draft.a.length + draft.b.length === 0;
+    // The clock took the player's pick: said once, briefly, in the turn line (a status, so read out).
+    const line = tossing
+      ? TOSS_TURN_LINE
+      : autoShown === undefined
+        ? turnLine(side, draft.a.length, draft.size, them, opening, view.seconds)
+        : autoPickLine(nameOf(autoShown.ball), side === 'a' ? view.seconds : undefined);
+    setText(turnText, line);
+    setAttr(turn, 'data-turn', tossing ? 'toss' : (side ?? 'done'));
+    const waits = side === 'b' && !tossing;
+    if (waits && thinking === undefined) {
+      thinking = waitingBall('small');
+      turn.prepend(thinking);
+    } else if (!waits && thinking !== undefined) {
+      thinking.remove();
+      thinking = undefined;
+    }
+    setHidden(pickForMe, !yourTurn() || view.suggestion === undefined);
     grid.update({
       pressed: chosen === undefined ? [] : [chosen],
       unavailable: taken,
-      marks: {
-        against: againstOf(them),
-        againstOf: new Map(
-          hints.flatMap(([id, hint]) =>
-            hint.against === undefined ? [] : [[id, nameOf(hint.against)] as const],
-          ),
-        ),
-        leans: new Map(hints.map(([id, hint]) => [id, leanOf(hint.standing)])),
-        levels: new Map(hints.map(([id, hint]) => [id, levelOf(hint.standing)])),
-        tips: new Map(
-          hints.flatMap(([id, hint]) =>
-            hint.against === undefined
-              ? []
-              : [[id, matchupTip(id, hint.against, nameOf, 'yours')] as const],
-          ),
-        ),
-      },
+      marks: hints.grid,
     });
     const ready = chosen !== undefined && yourTurn();
     // Not `disabled`, so the keyboard keeps it in the tab order (as the lineup's button).
     setAttr(take, 'aria-disabled', ready ? 'false' : 'true');
     const label = takeLabel(chosen === undefined ? undefined : nameOf(chosen), yourTurn(), them);
-    setText(take, label);
+    setText(take, tossing ? 'Wait for the toss' : label);
     teach.settle(draft.a.length > 0);
   }
 

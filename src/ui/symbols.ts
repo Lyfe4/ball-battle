@@ -15,7 +15,8 @@ export type SymbolKey =
   | 'replay'
   | 'suddenDeath'
   | 'more'
-  | 'fairPlay';
+  | 'fairPlay'
+  | 'danger';
 
 export interface SymbolEntry {
   /** The symbol as text; empty for one drawn as a swatch (a colour or a ring). */
@@ -57,6 +58,11 @@ export const SYMBOLS: Readonly<Record<SymbolKey, SymbolEntry>> = {
     mark: '▾',
     meaning: 'Opens the full series track',
     legendNote: 'on the score line during a round',
+  },
+  danger: {
+    mark: '!',
+    meaning: 'Danger: this ball of theirs beats one of yours',
+    legendNote: 'on their picks in a draft',
   },
   fairPlay: {
     mark: '✓',
