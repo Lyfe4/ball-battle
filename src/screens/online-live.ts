@@ -32,8 +32,6 @@ import { matchWorld, playToEnd } from '../sim/series-verify.ts';
 import type { NextMatch } from '../sim/series.ts';
 import type { DefinitionLookup, WorldState } from '../sim/types.ts';
 
-/** How often a page waiting on the other side of a series by turns asks whether it moved. */
-const TURNS_POLL_MS = 15_000;
 /** How often the pick timers on screen are redrawn (display only: no fight starts on it). */
 const DISPLAY_MS = 250;
 
@@ -228,20 +226,6 @@ export function liveArenaOf(
       host.redraw();
     },
   };
-}
-
-/**
- * When to ask about a series again, in ms: live, `liveEvery(view)` while open (the live driver's
- * `askEvery`); by turns, now and then while waiting on the other side.
- */
-export function nextAskOf(
-  view: SeriesView,
-  live: boolean,
-  liveEvery: (view: SeriesView) => number,
-): number | undefined {
-  if (view.status !== 'open') return undefined;
-  if (live) return liveEvery(view);
-  return dueOf(view).includes(view.you) ? undefined : TURNS_POLL_MS;
 }
 
 /** Who must pick now: in a live series, nobody before it starts or while a fight is still on. */
