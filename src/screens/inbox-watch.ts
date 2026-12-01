@@ -298,13 +298,7 @@ export function createInboxWatch(
   let release: (() => void) | undefined;
   let account = false;
   // Closing the page tells the server, so friends see this player leave in seconds (ADR 0099).
-  watchLeaving({
-    page: window,
-    signedIn: () => account,
-    echo: (ms) => {
-      poll.soon(ms);
-    },
-  });
+  watchLeaving({ page: window, signedIn: () => account });
 
   return {
     signedIn(isAccount) {

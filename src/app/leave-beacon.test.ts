@@ -1,58 +1,53 @@
-// A signed-in account's page closing sends the away once and tells its other tabs, which read soon
-// after if seen (ADR 0099); a page that isn't an account's says nothing.
+// A signed-in account's page closing sends the away once (ADR 0099); a page that isn't an
+// account's says nothing; a failed send is quiet.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LEAVE_ECHO_MS, watchLeaving } from './leave-beacon.ts';
+import { watchLeaving } from './leave-beacon.ts';
 
 const stops: (() => void)[] = [];
 afterEach(() => {
   for (const stop of stops.splice(0)) stop();
 });
 
-function tab(signedIn: boolean) {
+function tab(signedIn: boolean, send = vi.fn(() => Promise.resolve())) {
   const page = new EventTarget();
-  const sent = vi.fn(() => Promise.resolve());
-  const echoes: number[] = [];
-  stops.push(
-    watchLeaving({
-      signedIn: () => signedIn,
-      echo: (ms) => echoes.push(ms),
-      page,
-      send: sent,
-    }),
-  );
-  return { close: () => page.dispatchEvent(new Event('pagehide')), sent, echoes };
+  stops.push(watchLeaving({ signedIn: () => signedIn, page, send }));
+  return { close: () => page.dispatchEvent(new Event('pagehide')), send };
 }
 
-/** BroadcastChannel delivers on a later turn. */
-const delivered = () => new Promise((resolve) => setTimeout(resolve, 20));
-
 describe('the leave beacon', () => {
-  it('sends the away when a signed-in page closes, and the other tab reads soon after', async () => {
+  it('sends the away once each time a signed-in page closes', () => {
     const closing = tab(true);
-    const other = tab(true);
     closing.close();
-    await delivered();
-    expect(closing.sent).toHaveBeenCalledTimes(1);
-    expect(other.sent).not.toHaveBeenCalled();
-    expect(other.echoes).toStrictEqual([LEAVE_ECHO_MS]);
-    expect(closing.echoes, 'a tab never hears its own').toStrictEqual([]);
+    expect(closing.send).toHaveBeenCalledTimes(1);
+    closing.close();
+    expect(
+      closing.send,
+      'a page kept in the back-forward cache closes again',
+    ).toHaveBeenCalledTimes(2);
   });
 
-  it('says nothing for a page that is not signed in to an account', async () => {
+  it('says nothing for a page that is not signed in to an account', () => {
     const closing = tab(false);
-    const other = tab(true);
     closing.close();
-    await delivered();
-    expect(closing.sent).not.toHaveBeenCalled();
-    expect(other.echoes).toStrictEqual([]);
+    expect(closing.send).not.toHaveBeenCalled();
   });
 
   it('keeps quiet when the away fails: the window still ends it', async () => {
+    const closing = tab(
+      true,
+      vi.fn(() => Promise.reject(new Error('offline'))),
+    );
+    expect(() => closing.close()).not.toThrow();
+    await Promise.resolve();
+    expect(closing.send).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops listening when stopped', () => {
     const page = new EventTarget();
-    const send = vi.fn(() => Promise.reject(new Error('offline')));
-    stops.push(watchLeaving({ signedIn: () => true, echo: () => undefined, page, send }));
-    expect(() => page.dispatchEvent(new Event('pagehide'))).not.toThrow();
-    await delivered();
-    expect(send).toHaveBeenCalledTimes(1);
+    const send = vi.fn(() => Promise.resolve());
+    const stop = watchLeaving({ signedIn: () => true, page, send });
+    stop();
+    page.dispatchEvent(new Event('pagehide'));
+    expect(send).not.toHaveBeenCalled();
   });
 });

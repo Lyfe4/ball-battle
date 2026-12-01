@@ -135,10 +135,11 @@ describe("a friend's status by poke", () => {
     expect(await pokedBy(friends, () => seen(player))).toStrictEqual([['friends']]);
   });
 
-  it('a page closed and reloaded within the grace pokes nobody', async () => {
+  it('a page closed and reloaded within the grace pokes no friend', async () => {
     const { player, friends } = await withFriends();
     await seen(player);
-    expect(await pokedBy(friends, () => away(player))).toStrictEqual([[]]);
+    // The player's own other pages hear it, and read, which marks them seen again.
+    expect(await pokedBy([player, ...friends], () => away(player))).toStrictEqual([['inbox'], []]);
     expect(await pokedBy(friends, () => seen(player))).toStrictEqual([[]]);
     const [row] = await admin<{ online: boolean }[]>`
       select active_at > now() - game.online_window() - interval '1 second' as online

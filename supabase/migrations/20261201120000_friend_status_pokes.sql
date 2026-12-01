@@ -105,6 +105,21 @@ create trigger poke_friends_online after update of active_at on game.profiles
   )
   execute function game.poke_friends_online();
 
+-- A page closed on purpose (`POST /me/away`, Log out) moves the mark back: the player's own other
+-- pages, on any device, read their inbox at once, which marks them seen again inside the window, so
+-- a player still on elsewhere never reads as gone. A closed page hears nothing; a hidden one doesn't
+-- read, and its player isn't looking.
+create function game.poke_self_away() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform game.poke(new.user_id, 'inbox');
+  return null;
+end
+$$;
+create trigger poke_self_away after update of active_at on game.profiles
+  for each row when (new.account_at is not null and new.active_at < old.active_at)
+  execute function game.poke_self_away();
+
 -- A live lobby opened, or ended (accepted, cancelled, declined, made into lineups).
 create function game.poke_friends_lobby() returns trigger
 language plpgsql security definer set search_path = '' as $$

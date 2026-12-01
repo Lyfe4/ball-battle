@@ -78,11 +78,12 @@ async function logout(...[request, context]: Parameters<RouteHandler>): Promise<
         throw error;
       });
     }
-    // The page's poke topic goes quiet with the session (ADR 0082): the next one is new. Its
-    // friends see it leave as a closed page (ADR 0099), unless another of its devices is still on.
+    // Its friends see it leave as a closed page (ADR 0099), unless another of its devices is still
+    // on: that one hears it (a poke on the old topic, so first) and is seen again. Then the page's
+    // poke topic goes quiet with the session (ADR 0082): the next one is new.
     if (player !== undefined) {
-      await rotatePokeKey(context.deps.sql, player.userId);
       await markAway(context.deps.sql, player.userId, ONLINE_MS, LEAVE_GRACE_MS);
+      await rotatePokeKey(context.deps.sql, player.userId);
     }
     await signOut(context.deps.config, (player?.tokens ?? tokens).access);
   }
