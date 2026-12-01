@@ -34,6 +34,7 @@ const TABLES = [
   'queue_entries',
   'season_rewards',
   'series_seen',
+  'friend_status_sweep',
 ];
 
 describe('the game schema', () => {

@@ -63,6 +63,25 @@ export function markSeen(sql: Db, userId: string | null) {
           and (active_at is null or active_at < now() - interval '30 seconds')))`;
 }
 
+/**
+ * An account's page closed on purpose (ADR 0099): its friends see it online only `graceMs` more,
+ * not the rest of the online window. Moved back only, never forward; a guest has nothing to move.
+ * Pokes nobody itself: the friend-status sweep does once the grace runs out, unless a reload within
+ * it marks the player seen again, which keeps them online with no poke at all.
+ */
+export async function markAway(
+  sql: Db,
+  userId: string,
+  onlineMs: number,
+  graceMs: number,
+): Promise<void> {
+  await sql`
+    update game.profiles
+    set active_at = now() - make_interval(secs => ${(onlineMs - graceMs) / 1000})
+    where user_id = ${userId} and account_at is not null
+      and active_at > now() - make_interval(secs => ${(onlineMs - graceMs) / 1000})`;
+}
+
 /** The player's profile, if they still have one, marking them seen (`markSeen`). */
 export async function profileOf(
   sql: Db,

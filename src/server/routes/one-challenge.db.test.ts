@@ -71,12 +71,15 @@ const matchOf = async (player: Player) =>
 const cardOf = async (player: Player, token: string) =>
   (await linkInfo(player, token)).body as ChallengeInfo;
 
-/** Every poke a player's topic has had, as `event` names, oldest first. */
+/**
+ * Every poke a player's topic has had, as `event` names, oldest first; a friend's status (`friends`,
+ * ADR 0099) is `friend-status.db.test.ts`'s.
+ */
 async function pokesOf(userId: string): Promise<string[]> {
   const rows = await admin<{ event: string }[]>`
     select m.event from realtime.messages m
     join game.profiles p on m.topic = 'p:' || p.poke_key
-    where p.user_id = ${userId}
+    where p.user_id = ${userId} and m.event <> 'friends'
     order by m.inserted_at`;
   return rows.map((row) => row.event);
 }

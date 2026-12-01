@@ -8,6 +8,12 @@ import type { BestOf, Format } from '../sim/index.ts';
  * 0089 addendum of 2026-11-27), else in a live match or waiting in a lobby, else online (a request
  * within 150 s), else offline. Never shown for a request or a stranger.
  */
+/**
+ * A page closing on purpose (`POST /me/away`) leaves its player online this much longer: a reload
+ * comes back within it and its friends never see offline-then-online (ADR 0099).
+ */
+export const LEAVE_GRACE_MS = 10_000;
+
 export type FriendStatus = 'online' | 'with_you' | 'in_a_match' | 'offline';
 
 /** A friend, or the other side of a request. */
