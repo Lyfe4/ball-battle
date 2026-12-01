@@ -2,39 +2,8 @@
 // up, the safety read or just after the next deadline; a `match` poke and every change of state
 // read at once; and the socket wanted only while the screen paces.
 import { describe, expect, it } from 'vitest';
-import type { PokeEvent } from '../api/poke.ts';
-import type { PokeHub, PokeListener } from './poke-hub.ts';
+import { fakeHub } from './poke-hub-support.ts';
 import { createPokePace, DEADLINE_MARGIN_MS } from './poke-pace.ts';
-
-function fakeHub() {
-  const listeners = new Set<PokeListener>();
-  let wants = 0;
-  const hub: PokeHub & { up: boolean } = {
-    up: false,
-    want() {
-      wants += 1;
-      return () => {
-        wants -= 1;
-      };
-    },
-    listen(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    refresh: () => undefined,
-  };
-  return {
-    hub,
-    wants: () => wants,
-    poke: (event: PokeEvent) => {
-      for (const listener of listeners) listener.onPoke?.(event);
-    },
-    state(up: boolean) {
-      hub.up = up;
-      for (const listener of listeners) listener.onState?.(up);
-    },
-  };
-}
 
 describe('a screen’s reads on the poke', () => {
   it('keeps today’s cadence while the socket is down, or with no hub at all', () => {

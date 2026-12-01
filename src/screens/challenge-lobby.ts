@@ -54,7 +54,9 @@ export function createChallengeLobby(ask: () => Promise<unknown>): ChallengeLobb
   return {
     waiting: () => timer !== undefined,
     next(endsInMs) {
-      pace = createPokePace(pokes, LOBBY_SAFETY_MS, now);
+      // One pace for the lobby's whole wait: a new one on each read would want the socket again
+      // and listen again, never letting either go.
+      pace ??= createPokePace(pokes, LOBBY_SAFETY_MS, now);
       const paced = pace.delay(LOBBY_POLL_MS);
       // Just past the end, so the server's clock has passed it too.
       const ms = again

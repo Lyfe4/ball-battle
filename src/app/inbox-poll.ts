@@ -11,6 +11,10 @@
 // `poke` and the timer is only a safety read every INBOX_SAFETY_MS, expecting or not: news arrives
 // by poke. Every move to up reads once (pokes sent while down are lost); the moment it goes down,
 // the timers above apply again, exactly as without a socket.
+//
+// Pokes come in bursts (a friend's match starting pokes once per change, and several friends may
+// move at once, ADR 0099): the first reads at once, and any more within INBOX_POKE_GAP_MS of that
+// read's start wait for the gap and read once for all of them.
 
 /** How often a visible page with friends reads the inbox. */
 export const INBOX_MS = 30_000;
@@ -18,6 +22,8 @@ export const INBOX_MS = 30_000;
 export const INBOX_EXPECTING_MS = 2_000;
 /** How often while the poke socket is up: a safety read, for a poke Realtime lost. */
 export const INBOX_SAFETY_MS = 120_000;
+/** Pokes read at most this often: a burst after a read is one read, this long after it began. */
+export const INBOX_POKE_GAP_MS = 1_000;
 
 export interface InboxPollHost {
   /** Reads the inbox. */
@@ -28,6 +34,8 @@ export interface InboxPollHost {
   expecting(): boolean;
   readonly setTimer: (run: () => void, ms: number) => number;
   readonly clearTimer: (id: number) => void;
+  /** The time now, in ms (`Date.now`); tests give their own. */
+  readonly now?: () => number;
 }
 
 export interface InboxPoll {
@@ -48,14 +56,19 @@ export interface InboxPoll {
 }
 
 export function createInboxPoll(host: InboxPollHost): InboxPoll {
+  const now = host.now ?? Date.now;
   let on = false;
+  /** When the last read began (`now()`): pokes within INBOX_POKE_GAP_MS of it wait. */
+  let readAt = -Infinity;
   /** Read afresh after a wait: `stop` may have run while a read was out. */
   const isOn = () => on;
   let busy = false;
-  /** A poke arrived while a read was out: read again when it is back. */
+  /** Asked to read while a read was out (shown again, the socket up): read again when it is back. */
   let again = false;
+  /** A poke arrived while a read was out: read again a gap after that read began. */
+  let pokedAgain = false;
   let timer: number | undefined;
-  /** When the timer runs, by `Date.now()`. */
+  /** When the timer runs, by `now()`. */
   let due = 0;
   /** The poke socket is up: pokes bring news, the timer is only a safety read. */
   let up = false;
@@ -79,6 +92,7 @@ export function createInboxPoll(host: InboxPollHost): InboxPoll {
     }
     clear();
     busy = true;
+    readAt = now();
     try {
       await host.read();
     } catch {
@@ -87,7 +101,14 @@ export function createInboxPoll(host: InboxPollHost): InboxPoll {
     busy = false;
     if (again) {
       again = false;
+      pokedAgain = false;
       void poke();
+      return;
+    }
+    if (pokedAgain) {
+      pokedAgain = false;
+      // Poked while it read: once more, a gap after this read began.
+      if (isOn() && !host.hidden()) wait(Math.max(0, readAt + INBOX_POKE_GAP_MS - now()));
       return;
     }
     // Signed in and seen, it always keeps time: the safety read, at the least.
@@ -97,7 +118,7 @@ export function createInboxPoll(host: InboxPollHost): InboxPoll {
 
   function wait(ms: number): void {
     clear();
-    due = Date.now() + ms;
+    due = now() + ms;
     timer = host.setTimer(() => {
       timer = undefined;
       void poke();
@@ -112,10 +133,18 @@ export function createInboxPoll(host: InboxPollHost): InboxPoll {
     stop() {
       on = false;
       again = false;
+      pokedAgain = false;
       clear();
     },
     poke() {
-      void poke();
+      if (!on || host.hidden()) return;
+      if (busy) {
+        pokedAgain = true;
+        return;
+      }
+      const left = readAt + INBOX_POKE_GAP_MS - now();
+      if (left <= 0) void poke();
+      else if (timer === undefined || due > now() + left) wait(left);
     },
     visibility() {
       if (host.hidden()) clear();
@@ -123,7 +152,7 @@ export function createInboxPoll(host: InboxPollHost): InboxPoll {
     },
     quicken() {
       if (up || !on || busy || host.hidden() || !host.expecting()) return;
-      if (timer === undefined || due > Date.now() + INBOX_EXPECTING_MS) wait(INBOX_EXPECTING_MS);
+      if (timer === undefined || due > now() + INBOX_EXPECTING_MS) wait(INBOX_EXPECTING_MS);
     },
     soon(ms) {
       if (!on || host.hidden()) return;
@@ -132,7 +161,7 @@ export function createInboxPoll(host: InboxPollHost): InboxPoll {
         pending = Math.min(pending ?? ms, ms);
         return;
       }
-      if (timer === undefined || due > Date.now() + ms) wait(ms);
+      if (timer === undefined || due > now() + ms) wait(ms);
     },
     socket(next) {
       if (up === next) return;
@@ -143,7 +172,7 @@ export function createInboxPoll(host: InboxPollHost): InboxPoll {
       }
       // Down: a safety wait in progress is cut to today's, without a read at once.
       if (!on || busy || host.hidden() || timer === undefined) return;
-      if (due > Date.now() + cadence()) wait(cadence());
+      if (due > now() + cadence()) wait(cadence());
     },
   };
 }

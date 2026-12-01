@@ -107,3 +107,14 @@ export function isOlderDraft(held: StartView | undefined, next: StartView): bool
   if (held?.id !== next.id || held.drafted === null || next.drafted === null) return false;
   return next.drafted.picks.length < held.drafted.picks.length;
 }
+
+/**
+ * Ms until the next moment the clock decides on this start, as of `now` (server time): the lineups'
+ * deadline, or a drafted pick running out, whichever comes first and is still ahead; the latest
+ * when both are past. Nobody pokes these, so a paced screen reads just after (ADR 0099).
+ */
+export function nextDeadlineIn(view: StartView, now: number): number {
+  const at = [view.deadline, view.drafted?.pickBy ?? null].filter((one) => one !== null);
+  const ahead = at.filter((one) => one > now);
+  return (ahead.length > 0 ? Math.min(...ahead) : Math.max(...at)) - now;
+}

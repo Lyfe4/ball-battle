@@ -14,7 +14,8 @@ import { matchWorld } from '../sim/series-verify.ts';
 import type { DefinitionLookup } from '../sim/types.ts';
 import { createSeriesPanel, type SeriesPanelRoots, type SeriesPhase } from '../ui/series-panel.ts';
 import { liveFootLine } from './live-text.ts';
-import { createLiveDriver, dueAt, liveArenaOf, nextAskOf } from './online-live.ts';
+import { createLiveDriver, dueAt, liveArenaOf } from './online-live.ts';
+import { nextAskOf } from './series-ask.ts';
 import { createSeriesClient, sameView } from './online-series-client.ts';
 import { createLivePoke } from './live-poke.ts';
 import { createFairCheck } from './online-fair.ts';
@@ -91,7 +92,9 @@ export function createOnlinePlay(
       if (!visible || view === undefined || status !== 'ready') return undefined;
       // Live or by turns (ADR 0085): the other's move arrives by poke while the series is open.
       const poked = livePoke.showing(view.status === 'open');
-      return nextAskOf(view, isLive(), (shown) => live.askEvery(shown, readMs, poked));
+      // By turns, a hidden page asks nothing: it reads once when seen again (below, ADR 0099).
+      if (!isLive() && document.hidden) return undefined;
+      return nextAskOf(view, isLive(), (shown) => live.askEvery(shown, readMs, poked), poked);
     },
   });
   const livePoke = createLivePoke(client);
@@ -263,9 +266,11 @@ export function createOnlinePlay(
 
   // Back from the background (iPhone Safari pauses a hidden page): ask now, and put the fight
   // back at the server's moment, since the arena paused where it was.
+  // By turns, the one read that catches up on what a hidden page let pass (ADR 0099).
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible' || !visible || !isLive()) return;
-    placeLive(true);
+    if (document.visibilityState !== 'visible' || !visible) return;
+    if (!isLive() && view?.status !== 'open') return;
+    if (isLive()) placeLive(true);
     void client.load();
   });
 

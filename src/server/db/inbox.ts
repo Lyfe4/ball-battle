@@ -2,7 +2,7 @@
 // player that still wait. Status is read in one statement joined on accepted friendships only, so
 // a stranger, a request or a removed friend never learns anything.
 import type { FriendEntry, FriendStatus } from '../../api/friends.ts';
-import { AWAY_AFTER_MS, GRACE_MS, LOBBY_SEEN_MS } from '../../api/live.ts';
+import { LOBBY_SEEN_MS } from '../../api/live.ts';
 import type { BestOf, Format } from '../../sim/index.ts';
 import type { Sql, TransactionSql } from '../db.ts';
 import { COUNTED } from './record.ts';
@@ -15,6 +15,12 @@ type Db = Sql | TransactionSql;
  */
 export const ONLINE_MS = 150_000;
 
+/**
+ * How long past a drafted pick's clock its players still count as in a match: a pick that ran out
+ * is taken on their next read (ADR 0095), well within it. `game.pick_slack()` in SQL.
+ */
+export const PICK_SLACK_MS = 5_000;
+
 interface StatusRow {
   readonly id: string;
   readonly name: string;
@@ -26,8 +32,9 @@ interface StatusRow {
 
 /**
  * Each accepted friend's status: in a game with the reader (a live series or lineups of the two,
- * ADR 0089 addendum of 2026-11-27), else in a match (a live series they are still heard from on,
- * lineups, or a lobby waiting), else online (active within ONLINE_MS), else offline. With `headToHead` (the Friends
+ * ADR 0089 addendum of 2026-11-27), else in a match (`game.in_a_match`: a live series they are
+ * still heard from on, lineups, or a lobby waiting; the same rule the friends' pokes follow, ADR
+ * 0099), else online (active within ONLINE_MS), else offline. With `headToHead` (the Friends
  * list, ADR 0088; never the inbox, read every 30 s), the player's record against each, from their
  * series together that count (`COUNTED`), in the same statement; absent where they never played.
  */
@@ -51,21 +58,7 @@ export async function friendStatuses(
             and ((st.player_a = o.user_id and st.player_b = ${userId}::uuid)
               or (st.player_b = o.user_id and st.player_a = ${userId}::uuid)))
           then 'with_you'
-        when exists (
-          select 1 from game.series s
-          join game.presence pr on pr.series_id = s.id
-            and pr.side = case when s.player_a = o.user_id then 'a' else 'b' end
-          where s.live and s.status = 'open' and o.user_id in (s.player_a, s.player_b)
-            and pr.seen_at > now() - make_interval(secs => ${(AWAY_AFTER_MS + GRACE_MS) / 1000}))
-          or exists (
-          select 1 from game.challenges c
-          where c.creator = o.user_id and c.live and c.series_id is null and c.start_id is null
-            and c.cancelled_at is null and c.expires_at > now()
-            and c.creator_seen_at > now() - make_interval(secs => ${LOBBY_SEEN_MS / 1000}))
-          or exists (
-          select 1 from game.starts st
-          where st.series_id is null and st.deadline_at > now()
-            and o.user_id in (st.player_a, st.player_b))
+        when game.in_a_match(o.user_id)
           then 'in_a_match'
         when o.active_at > now() - make_interval(secs => ${ONLINE_MS / 1000}) then 'online'
         else 'offline'

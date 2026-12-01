@@ -25,7 +25,7 @@ import type { NoticeContent } from '../ui/notice-content.ts';
 import type { BallDefinition } from '../sim/types.ts';
 import type { LineupStep } from '../ui/series/lineup-step.ts';
 import { createDraftMoves } from './start-draft-moves.ts';
-import { isOlderDraft } from './start-draft-view.ts';
+import { isOlderDraft, nextDeadlineIn } from './start-draft-view.ts';
 import { startLine, startMadeLine, startWaiting } from './start-text.ts';
 
 /** How often the screen asks while the lineups are being picked. */
@@ -232,7 +232,8 @@ export function createStartLineup(
   }
 
   function ask(id: string, ms?: number): void {
-    const until = view?.id === id ? view.deadline - serverNow() : undefined;
+    // Just after the next deadline nobody pokes: the lineups' own, or a drafted pick's clock.
+    const until = view?.id === id ? nextDeadlineIn(view, serverNow()) : undefined;
     asking = window.setTimeout(
       () => {
         asking = undefined;

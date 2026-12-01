@@ -31,13 +31,14 @@ import { createWhoSource } from '../app/who-source.ts';
 import type { Avatars } from '../ui/online/account-button.ts';
 import { TABS } from '../app/tabs.ts';
 import type { HomePlay } from '../app/home-play-state.ts';
+import { createHomeAsk, homeAnswer } from '../app/home-ask.ts';
+import { pokes } from '../app/pokes.ts';
 import { showPlayRow } from '../ui/online/play-waiting.ts';
 
 /** The screens a tab opens (tabs.ts), where the avatar shows. */
 const TAB_SCREENS: ReadonlySet<string> = new Set(TABS.map((tab) => tab.screen));
 
 /** How often home asks again while it shows a way back to a live match. */
-const HOME_ASK_MS = 10_000;
 
 export interface OnlineMount {
   readonly handlers: Pick<
@@ -275,20 +276,22 @@ export function mountOnline(context: MountContext): OnlineMount {
   }
   // From the first frame of a page opened on Play: never a Play the server hasn't vouched for.
   showPlay();
-  let homeAsk: number | undefined;
-  const askHome = async (): Promise<void> => {
-    if (homeAsk !== undefined) window.clearTimeout(homeAsk);
-    homeAsk = undefined;
-    homePlay = await screens.backToMatch.refresh();
-    showPlay();
-    if (homePlay.kind === 'back' && !homeRoot.hidden) {
-      // A lobby shown is asked about again just after it would stop (ADR 0089 addendum): "Back
-      // to your lobby" never outlives it.
-      const stops = screens.backToMatch.stopsInMs();
-      const next = stops === undefined ? HOME_ASK_MS : Math.min(HOME_ASK_MS, stops + 500);
-      homeAsk = window.setTimeout(() => void askHome(), next);
-    }
-  };
+  // Asked again only while "Back to your match" shows on a seen home, by poke where it can
+  // (home-ask.ts, ADR 0099); a lobby shown is asked about just after it would stop (ADR 0089
+  // addendum): "Back to your lobby" never outlives it.
+  const homeAsk = createHomeAsk({
+    read: async () => {
+      homePlay = await screens.backToMatch.refresh();
+      showPlay();
+      return homeAnswer(homePlay.kind === 'back', screens.backToMatch.stopsInMs());
+    },
+    shown: () => !homeRoot.hidden,
+    hidden: () => document.hidden,
+    hub: pokes,
+  });
+  document.addEventListener('visibilitychange', () => {
+    homeAsk.visibility();
+  });
   const leftRoot = document.createElement('div');
   document.body.append(leftRoot);
   const leftNews = createIncomingBanner(leftRoot, 'Match', {
@@ -350,7 +353,7 @@ export function mountOnline(context: MountContext): OnlineMount {
       // A match this page knows of shows its way back at once; else Play waits for the answer.
       homePlay = screens.backToMatch.arrive();
       showPlay();
-      void askHome();
+      homeAsk.ask();
       // Just left a live match: said once, on the banner's look, with OK (ADR 0086).
       const they = takeLeft();
       if (they !== undefined) {

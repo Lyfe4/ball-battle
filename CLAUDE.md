@@ -247,6 +247,9 @@ Each line is a rule; its ADR has the reasoning.
   row per pair, named to the page by its own `id` (never a user id). A lookup is one exact username
   or code, counted first per account and network; a decline is kept 30 days and still reads as sent
   to its sender. Friends is its own tab (ADR 0081), not part of the account screen.
+- A friend's status change pokes their open friends with `friends` (ADR 0099): row triggers on a
+  change, never a heartbeat, and `game.sweep_friend_status` (pg_cron, 10 s) for what the clock
+  decides; one rule, `game.in_a_match`, for the poke and the read.
 - The inbox (`/me/inbox`, ADR 0079 PR (d)) is read on `inbox-poll.ts`'s time only: on a poke,
   with a 120 s safety read (30 s without pokes, with friends; never while hidden); keep the read
   complete. Status, turns, games and endings come from one statement each; a friend's live

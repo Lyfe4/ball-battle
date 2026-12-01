@@ -7,6 +7,7 @@ import {
   draftStepViewOf,
   draftTossOf,
   isOlderDraft,
+  nextDeadlineIn,
   nextPickOf,
   seatedDraft,
 } from './start-draft-view.ts';
@@ -120,3 +121,28 @@ describe('the live draft’s coin toss', () => {
     expect(draftStepViewOf(start(), 9, ROSTER, () => T)?.toss).toBeUndefined();
   });
 });
+
+describe('the next moment the clock decides on a start (ADR 0099)', () => {
+  it('is the pick clock while it comes before the lineups’ deadline', () => {
+    expect(nextDeadlineIn(start(), T)).toBe(9_000);
+  });
+
+  it('is the pick clock once the lineups’ first deadline has passed mid-draft', () => {
+    const drafting = start({
+      deadline: T - 1_000,
+      drafted: { ...draftedOf(), pickBy: T + 12_000 },
+    });
+    expect(nextDeadlineIn(drafting, T)).toBe(12_000);
+  });
+
+  it('is the lineups’ deadline for a start picked at once, and the latest when all are past', () => {
+    expect(nextDeadlineIn(start({ drafted: null }), T)).toBe(30_000);
+    expect(nextDeadlineIn(start({ deadline: T - 5_000 }), T + 10_000)).toBe(-1_000);
+  });
+});
+
+function draftedOf() {
+  const { drafted } = start();
+  if (drafted === null) throw new Error('No draft');
+  return drafted;
+}
