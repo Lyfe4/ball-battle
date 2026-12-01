@@ -22,6 +22,8 @@
   color: var(--color-text);
   font: inherit;
   cursor: pointer;
+  /* Its marks' layer is its own: over its drawing, never over anything laid over the grid. */
+  isolation: isolate;
 }
 
 .ball-tile[aria-disabled='true'] {
@@ -58,6 +60,8 @@
   position: absolute;
   top: 4px;
   right: 6px;
+  /* Over the drawing, which comes after it and paints over it once dimmed (a filter is a layer). */
+  z-index: 1;
   font-size: var(--font-size-tiny);
   line-height: 1;
 }
@@ -67,6 +71,7 @@
   position: absolute;
   top: 2px;
   right: 4px;
+  z-index: 1;
   width: 16px;
   height: 16px;
 }
