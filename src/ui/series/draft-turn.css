@@ -4,10 +4,21 @@
  * accent), turning the warning colour (the accent) for the last seconds; the other side's pick is
  * quiet, with the waiting ball. Live, a bar and the seconds run down under the words. Its height
  * never changes with the turn: Pick for me's room is kept, the words stay on one line.
+ *
+ * Stuck, it sits under a strip of the page colour (2026-12-01): Safari tints its status bar and
+ * toolbar from what touches the top edge, and the pink banner there turned the whole top pink. The
+ * strip is the safe-area inset (or a small gap without one), never more than the page's own top
+ * padding (layout.css), so before the page scrolls it covers nothing.
  */
 .draft-turn {
+  --draft-turn-top: max(var(--space-small), env(safe-area-inset-top, 0px));
+  /* Pick for me, compact and inside the banner with even room above and below its slab. */
+  --pick-for-me-height: 32px;
+  --pick-for-me-room: 6px;
+  --pick-for-me-reach: max(48px, var(--tap-target));
+
   position: sticky;
-  top: env(safe-area-inset-top, 0);
+  top: var(--draft-turn-top);
   z-index: 2;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -16,8 +27,7 @@
     'bar bar seconds';
   align-items: center;
   column-gap: var(--space-small);
-  /* No room above Pick for me's own: the height of the turn line before it (Firefox's text is taller). */
-  padding: 0 var(--space-gap);
+  padding: var(--pick-for-me-room) var(--space-gap);
   border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-text);
@@ -47,17 +57,32 @@
   line-height: 1;
 }
 
-/* Pick for me's room (a compact button and its press depth), shown or not: nothing moves. */
+/* The page-colour strip over the banner, at the very top of the window (never in the flow). */
+.draft-turn::before {
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--draft-turn-top);
+  background: var(--color-page);
+  content: '';
+  pointer-events: none;
+}
+
+/* Pick for me's room (the button and its press depth), shown or not: nothing moves. */
 .draft-turn::after {
   content: '';
   grid-area: action;
-  min-height: calc(var(--button-height-compact) + var(--press-depth));
+  min-height: calc(var(--pick-for-me-height) + var(--press-depth));
 }
 
 .draft-pick-for-me {
   grid-area: action;
-  /* Its own row height, under the room kept for it: it never makes the banner taller. */
   z-index: 1;
+  min-height: var(--pick-for-me-height);
+}
+
+/* Its tap target still 48 px tall, unseen above and below: the banner's whole height. */
+.draft-pick-for-me::before {
+  inset: calc((var(--pick-for-me-height) - var(--pick-for-me-reach)) / 2) 0;
 }
 
 .draft-turn-bar {
@@ -70,10 +95,6 @@
 
 .draft-turn[data-clock='false'] :is(.draft-turn-bar, .draft-turn-seconds) {
   display: none;
-}
-
-.draft-turn[data-clock='true'] {
-  padding-bottom: 4px;
 }
 
 .draft-turn-fill {
