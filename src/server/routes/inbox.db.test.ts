@@ -74,19 +74,19 @@ describe('the inbox', () => {
     expect((await inbox(asker)).friends).toStrictEqual([]);
   });
 
-  it('says online from the friend’s own requests within 150 s, offline after (ADR 0082)', async () => {
+  it('says online from the friend’s own requests within 60 s, offline after (ADR 0082, 0099)', async () => {
     const me = await account();
     const friend = await account();
     await befriend(me, friend);
     await touch(friend);
     expect(await statuses(me)).toStrictEqual({ [friend.username]: 'online' });
-    // An idle friend's page reads every 120 s with the poke socket up: still online.
-    await quiet(friend, 140);
+    // An idle friend's visible page pings every 25 s; one ping lost is 50 s: still online.
+    await quiet(friend, 55);
     expect(await statuses(me)).toStrictEqual({ [friend.username]: 'online' });
-    await quiet(friend, 155);
+    await quiet(friend, 65);
     expect(await statuses(me)).toStrictEqual({ [friend.username]: 'offline' });
-    // A request within 30 s of the last doesn't write; past it, it does.
-    await quiet(friend, 40);
+    // A request within 20 s of the last write doesn't write; past it, it does.
+    await quiet(friend, 25);
     await touch(friend);
     expect(await statuses(me)).toStrictEqual({ [friend.username]: 'online' });
   });

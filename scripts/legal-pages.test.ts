@@ -116,8 +116,8 @@ describe('the privacy policy and terms', () => {
     );
   });
 
-  it('name when an account was last active, its 150 s, and who a challenge went to (ADR 0079, 0082)', () => {
-    expect(ONLINE_MS).toBe(150_000);
+  it('name when an account was last active, its 60 s, and who a challenge went to (ADR 0079, 0082, 0099)', () => {
+    expect(ONLINE_MS).toBe(60_000);
     expect(privacy).toContain('When you were last active, as one time we overwrite');
     expect(privacy.replace(/\s+/g, ' ')).toContain(
       `in the last ${String(ONLINE_MS / 1000)} seconds`,

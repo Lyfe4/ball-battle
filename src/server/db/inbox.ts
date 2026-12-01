@@ -1,7 +1,7 @@
 // The inbox's SQL (ADR 0079, PR (d)): accepted friends' status, and live challenges sent to the
 // player that still wait. Status is read in one statement joined on accepted friendships only, so
 // a stranger, a request or a removed friend never learns anything.
-import type { FriendEntry, FriendStatus } from '../../api/friends.ts';
+import { ONLINE_MS, type FriendEntry, type FriendStatus } from '../../api/friends.ts';
 import { LOBBY_SEEN_MS } from '../../api/live.ts';
 import type { BestOf, Format } from '../../sim/index.ts';
 import type { Sql, TransactionSql } from '../db.ts';
@@ -9,11 +9,8 @@ import { COUNTED } from './record.ts';
 
 type Db = Sql | TransactionSql;
 
-/**
- * Online: a request of theirs within this long. The inbox asks every 30 s while visible, or every
- * 120 s with the poke socket up (ADR 0082), so a friend idle on an open page stays online.
- */
-export const ONLINE_MS = 150_000;
+/** Online: heard from within this long (ADR 0099 addendum of 2026-12-02: a visible page pings). */
+export { ONLINE_MS } from '../../api/friends.ts';
 
 /**
  * How long past a drafted pick's clock its players still count as in a match: a pick that ran out

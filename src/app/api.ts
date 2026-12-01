@@ -40,6 +40,17 @@ export function failureKindOf(answer: ApiFailure): FailureKind {
   return answer.status >= 500 ? 'error' : 'refused';
 }
 
+/**
+ * Told the URL of every answer the API gave (2xx or 304): online play's presence counts those that
+ * marked the player seen, so a page that asks often needn't ping (ADR 0099, `presence.ts`).
+ */
+let heard: ((url: string) => void) | undefined;
+
+/** Listens for the API's answers; `undefined` stops. One listener per page. */
+export function onHeard(listener: ((url: string) => void) | undefined): void {
+  heard = listener;
+}
+
 /** What the page calls the API with; tests give their own. */
 export type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 
@@ -116,6 +127,7 @@ export async function requestApi<T>(
     parsed = undefined;
   }
   if (response.ok || response.status === 304) {
+    heard?.(url);
     const serverNow = Number(response.headers.get(NOW_HEADER) ?? Number.NaN);
     return {
       ok: true,

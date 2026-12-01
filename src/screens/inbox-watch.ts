@@ -18,12 +18,12 @@
 //
 // Signed in, it wants the page's poke socket (ADR 0082, `pokes.ts`): an `inbox` or `friends` poke
 // (a friend's status changed, ADR 0099) reads at once, and while the socket is up the poll keeps
-// only a 120 s safety read (inbox-poll.ts). Closing the page says so (`leave-beacon.ts`).
+// only a 120 s safety read (inbox-poll.ts). Presence (pings, hidden, closing) is `presence.ts`.
 import type { InboxResponse, Invite } from '../api/friends.ts';
-import { callApi, failureKindOf } from '../app/api.ts';
+import { callApi, failureKindOf, onHeard } from '../app/api.ts';
 import { createInboxPoll } from '../app/inbox-poll.ts';
-import { watchLeaving } from '../app/leave-beacon.ts';
 import { pokes } from '../app/pokes.ts';
+import { watchPresence } from '../app/presence.ts';
 import { createIncomingBanner } from '../ui/online/incoming-banner.ts';
 import { challengeIncoming, stoppedIncoming } from './incoming-text.ts';
 import { failureLine } from './online-failure-text.ts';
@@ -297,12 +297,27 @@ export function createInboxWatch(
   /** Lets the poke socket go: set while signed in. */
   let release: (() => void) | undefined;
   let account = false;
-  // Closing the page tells the server, so friends see this player leave in seconds (ADR 0099).
-  watchLeaving({ page: window, signedIn: () => account });
+  // What friends see as Online (ADR 0099 addendum of 2026-12-02): pings while visible, says so when
+  // hidden or closing. Every answer of the page's own requests counts as a ping.
+  const presence = watchPresence({
+    signedIn: () => account,
+    hidden: () => document.hidden,
+    page: window,
+    doc: document,
+    ping: async () => (await callApi('POST', 'me/seen')).ok,
+    setTimer: (run, ms) => window.setTimeout(run, ms),
+    clearTimer: (id) => {
+      window.clearTimeout(id);
+    },
+  });
+  onHeard((url) => {
+    presence.heard(url);
+  });
 
   return {
     signedIn(isAccount) {
       account = isAccount;
+      presence.update();
       if (isAccount) {
         // Asked again after a sign-in or a switch: the player, and so the topic, may be new.
         if (release === undefined) release = pokes?.want();

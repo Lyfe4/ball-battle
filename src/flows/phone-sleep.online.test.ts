@@ -18,6 +18,7 @@ import {
   playAFriend,
   type Phones,
 } from './live-support.ts';
+import { HIDE, SHOW } from './visibility-support.ts';
 
 const BASE = process.env['ONLINE_BASE_URL'] ?? 'http://localhost:8888';
 /** Waking, the page says where things stand within this. */
@@ -30,16 +31,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await closePhones(phones);
 });
-
-/** The page told it is hidden, as a phone locking; then shown again (the prototype's getters). */
-const HIDE = `
-  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
-  Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
-  document.dispatchEvent(new Event('visibilitychange'));`;
-const SHOW = `
-  delete document.visibilityState;
-  delete document.hidden;
-  document.dispatchEvent(new Event('visibilitychange'));`;
 
 /**
  * The page asleep for `ms`, as a locked phone: it hears it is hidden, then its JavaScript stops

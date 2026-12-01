@@ -5,15 +5,22 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AWAY_AFTER_MS, GRACE_MS, LOBBY_SEEN_MS } from '../api/live.ts';
 import type { Sql } from './db.ts';
-import { LEAVE_GRACE_MS } from '../api/friends.ts';
+import { LEAVE_GRACE_MS, SEEN_WRITE_MS } from '../api/friends.ts';
 import { ONLINE_MS, PICK_SLACK_MS } from './db/inbox.ts';
-import { meAway } from './routes/away.ts';
 import { challengeOne } from './routes/challenges.ts';
-import { me, meInbox } from './routes/me.ts';
+import { meInbox } from './routes/me.ts';
 import { befriend, makeAccount, newAccount } from './test/friends-support.ts';
 import type { InboxResponse } from '../api/friends.ts';
 import { acceptLink, newLive, sendLive, tokenOf } from './test/live-support.ts';
 import { read, type Player } from './test/series-support.ts';
+import {
+  age as ageBy,
+  away,
+  pokedBy as pokedByIn,
+  seen,
+  sweepAfter as sweepAfterIn,
+  withFriends as withFriendsOf,
+} from './test/presence-support.ts';
 import { adminSql, testDeps } from './test/support.ts';
 
 const deps = testDeps();
@@ -38,57 +45,11 @@ afterAll(async () => {
   await admin.end();
 });
 
-async function pokesOf(userId: string): Promise<string[]> {
-  const rows = await admin<{ event: string }[]>`
-    select m.event from realtime.messages m
-    join game.profiles p on m.topic = 'p:' || p.poke_key
-    where p.user_id = ${userId}
-    order by m.inserted_at`;
-  return rows.map((row) => row.event);
-}
-
-/** What each player is poked with while `act` runs. */
-async function pokedBy(players: readonly Player[], act: () => Promise<unknown>) {
-  const before = await Promise.all(players.map((player) => pokesOf(player.userId)));
-  await act();
-  const after = await Promise.all(players.map((player) => pokesOf(player.userId)));
-  return after.map((events, i) => events.slice(before[i]?.length ?? 0));
-}
-
-/** A request of the player's: their page is heard from (the seen mark, `markSeen`). */
-const seen = (player: Player) => player.browser.call(me, 'GET', '/api/v1/me');
-const away = (player: Player) => player.browser.call(meAway, 'POST', '/api/v1/me/away');
-
-/** The seen mark `ms` older, as if that long went by with no request. */
-const age = (player: Player, ms: number) =>
-  admin`update game.profiles set active_at = active_at - ${`${String(ms)} milliseconds`}::interval
-    where user_id = ${player.userId}`;
-
-/**
- * Runs the sweep for the last 10 s after `prepare`, in one transaction that holds the sweep's row,
- * so pg_cron's own run (every 10 s) can't take the same moments first or again.
- */
-async function sweepAfter(prepare: (db: Sql) => Promise<unknown>): Promise<void> {
-  await admin.begin(async (db) => {
-    await db`select 1 from game.friend_status_sweep for update`;
-    await prepare(db as unknown as Sql);
-    await db`update game.friend_status_sweep set swept_to = now() - interval '10 seconds'`;
-    await db`select game.sweep_friend_status()`;
-  });
-}
-
-/** An account whose page is open, and `count` friends of theirs whose pages are open too. */
-async function withFriends(count = 1) {
-  const player = await newAccount(deps, admin);
-  const friends: Player[] = [];
-  for (let i = 0; i < count; i += 1) {
-    const friend = await newAccount(deps, admin);
-    await befriend(admin, player, friend);
-    await seen(friend);
-    friends.push(friend);
-  }
-  return { player, friends };
-}
+const pokedBy = (players: readonly Player[], act: () => Promise<unknown>) =>
+  pokedByIn(admin, players, act);
+const age = (player: Player, ms: number) => ageBy(admin, player, ms);
+const sweepAfter = (prepare: (db: Sql) => Promise<unknown>) => sweepAfterIn(admin, prepare);
+const withFriends = (count = 1) => withFriendsOf(deps, admin, count);
 
 describe("a friend's status by poke", () => {
   it('keeps its windows equal to the constants the status and the page read', async () => {
@@ -123,8 +84,8 @@ describe("a friend's status by poke", () => {
   it('pokes nobody on a heartbeat: a seen mark inside the window', async () => {
     const { player, friends } = await withFriends();
     await seen(player);
-    // Old enough for the seen mark to be written again (every 30 s), still inside the window.
-    await age(player, ONLINE_MS - 20_000);
+    // Old enough for the seen mark to be written again, still inside the window.
+    await age(player, SEEN_WRITE_MS + 1_000);
     expect(await pokedBy(friends, () => seen(player))).toStrictEqual([[]]);
   });
 
