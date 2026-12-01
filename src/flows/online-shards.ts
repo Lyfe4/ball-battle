@@ -19,6 +19,9 @@ export const ONLINE_SHARDS: readonly (readonly (readonly [file: string, seconds:
     // Estimated (2026-11-30): three Best of 5 drafts to round 1, one waiting out the last pick,
     // and a toss or two tried again for the other player to pick last.
     ['live-draft-end.online.test.ts', 150],
+    // Estimated (2026-11-27): six two-phone flows with sign-ins, about a minute each. Moved here
+    // (2026-12-02) to make room for friend-presence's four minutes.
+    ['friend-states.online.test.ts', 120],
   ],
   [
     ['live-match.online.test.ts', 230],
@@ -42,8 +45,6 @@ export const ONLINE_SHARDS: readonly (readonly (readonly [file: string, seconds:
     ['online-failures.online.test.ts', 5],
     // Estimated (2026-11-28): one two-phone flow through a lineup, offline and back, about 40 s.
     ['offline-lineup.online.test.ts', 40],
-    // Estimated (2026-11-27): six two-phone flows with sign-ins, about a minute each.
-    ['friend-states.online.test.ts', 120],
     // Estimated (2026-11-27): one two-phone flow with two sign-ins, about 90 s.
     ['one-game.online.test.ts', 90],
     // Measured locally (2026-11-29): four two-phone flows, each ended by a Leave.
@@ -52,6 +53,9 @@ export const ONLINE_SHARDS: readonly (readonly (readonly [file: string, seconds:
     ['live-beside-turns.online.test.ts', 60],
     // Estimated (2026-11-29): one drafted live match to its first pick, about a minute.
     ['coin-toss.online.test.ts', 60],
+    // Measured locally (2026-12-02): two phones; a page hidden past its grace, a ping lost and
+    // watched a minute and a half, five reloads watched; about four minutes.
+    ['friend-presence.online.test.ts', 235],
   ],
 ];
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { callApi, failureKindOf, type Fetch } from './api.ts';
+import { callApi, failureKindOf, onHeard, type Fetch } from './api.ts';
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -99,6 +99,32 @@ describe('callApi', () => {
       code: 'rate_limited',
       message: 'Slow down',
     });
+  });
+});
+
+describe('onHeard', () => {
+  afterEach(() => {
+    onHeard(undefined);
+  });
+
+  it('hears the URL of every answer, and of no failure', async () => {
+    const heard = vi.fn();
+    onHeard(heard);
+    const answer =
+      (status: number): Fetch =>
+      () =>
+        Promise.resolve(new Response(null, { status }));
+    await callApi('GET', 'me/inbox', undefined, {}, answer(200));
+    await callApi('GET', 'me/inbox', undefined, {}, answer(304));
+    await callApi('POST', 'me/seen', undefined, {}, answer(204));
+    await callApi('GET', 'me/inbox', undefined, {}, answer(401));
+    await callApi('GET', 'me/inbox', undefined, {}, answer(503));
+    await callApi('GET', 'me/inbox', undefined, {}, () => Promise.reject(new Error('offline')));
+    expect(heard.mock.calls).toStrictEqual([
+      ['/api/v1/me/inbox'],
+      ['/api/v1/me/inbox'],
+      ['/api/v1/me/seen'],
+    ]);
   });
 });
 

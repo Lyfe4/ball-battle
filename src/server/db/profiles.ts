@@ -1,4 +1,5 @@
 // game.profiles: one row per player (ADR 0052, section 5).
+import { SEEN_WRITE_MS } from '../../api/friends.ts';
 import type { Sql, TransactionSql } from '../db.ts';
 
 type Db = Sql | TransactionSql;
@@ -48,9 +49,9 @@ export async function createProfile(sql: Db, userId: string): Promise<Profile> {
 
 /**
  * Marks `userId` seen (at most once a day, so reads don't write on every request): the
- * inactive-guest cleanup reads `last_seen_at`. An account is also marked active at most every 30 s
- * (`active_at`, ADR 0079 PR (d)): its friends see it online for 150 s after. A guest never writes
- * it. A part of a statement (`profileOf`, and the series read that is also the session's).
+ * inactive-guest cleanup reads `last_seen_at`. An account is also marked active at most every
+ * SEEN_WRITE_MS (`active_at`, ADR 0079 PR (d), ADR 0099): its friends see it online for ONLINE_MS
+ * after, and a visible page pings well within that. A guest never writes it. A part of a statement (`profileOf`, and the series read that is also the session's).
  */
 export function markSeen(sql: Db, userId: string | null) {
   return sql`
@@ -60,7 +61,8 @@ export function markSeen(sql: Db, userId: string | null) {
         active_at = case when account_at is not null then now() else active_at end
       where user_id = ${userId}::uuid and (last_seen_at < now() - interval '1 day'
         or (account_at is not null
-          and (active_at is null or active_at < now() - interval '30 seconds')))`;
+          and (active_at is null
+            or active_at < now() - make_interval(secs => ${SEEN_WRITE_MS / 1000}))))`;
 }
 
 /**
@@ -80,6 +82,39 @@ export async function markAway(
     set active_at = now() - make_interval(secs => ${(onlineMs - graceMs) / 1000})
     where user_id = ${userId} and account_at is not null
       and active_at > now() - make_interval(secs => ${(onlineMs - graceMs) / 1000})`;
+}
+
+/**
+ * `POST /me/away`'s read in one statement (ADR 0099 addendum of 2026-12-02): the player's profile
+ * while the session is signed in, the seen mark moved back as `markAway` moves it, and never marked
+ * seen first. An away is the page going, not a sign of life: marking it seen would undo another away
+ * that landed just before (a page's hidden and closing requests may arrive in either order).
+ */
+export async function awayOf(
+  sql: Db,
+  reader: Reader,
+  onlineMs: number,
+  graceMs: number,
+): Promise<{ readonly profile: Profile | undefined }> {
+  const back = sql`now() - make_interval(secs => ${(onlineMs - graceMs) / 1000})`;
+  const [row] = await sql<
+    { readonly name: string; readonly username: string | null; readonly account: boolean }[]
+  >`
+    with live as (
+      select user_id, coalesce(username, display_name) as name, username,
+        account_at is not null as account
+      from game.profiles where user_id = ${reader.userId} and ${sessionLive(sql, reader.sessionId)}
+    ), moved as (
+      update game.profiles p set active_at = ${back}
+      from live where p.user_id = live.user_id and live.account and p.active_at > ${back}
+    )
+    select name, username, account from live`;
+  return {
+    profile:
+      row === undefined
+        ? undefined
+        : { userId: reader.userId, name: row.name, username: row.username, account: row.account },
+  };
 }
 
 /** The player's profile, if they still have one, marking them seen (`markSeen`). */

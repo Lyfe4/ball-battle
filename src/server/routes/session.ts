@@ -11,8 +11,8 @@ import { AuthError, signOut, signUpGuest } from '../auth.ts';
 import { deleteUser } from '../auth-admin.ts';
 import { expectAuth, newTicket } from '../auth-tickets.ts';
 import { clearedSessionCookie, readSession, sessionCookie } from '../cookie.ts';
-import { LEAVE_GRACE_MS } from '../../api/friends.ts';
-import { ONLINE_MS } from '../db/inbox.ts';
+import { LEAVE_GRACE_MS, ONLINE_MS } from '../../api/friends.ts';
+
 import { rotatePokeKey } from '../db/poke.ts';
 import { createProfile, markAway } from '../db/profiles.ts';
 import { guard, jsonBody } from '../guard.ts';

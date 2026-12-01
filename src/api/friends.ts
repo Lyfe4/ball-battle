@@ -6,8 +6,28 @@ import type { BestOf, Format } from '../sim/index.ts';
 /**
  * An accepted friend's status (PR (d)): in a live match or lineups with the reader (`with_you`, ADR
  * 0089 addendum of 2026-11-27), else in a live match or waiting in a lobby, else online (a request
- * within 150 s), else offline. Never shown for a request or a stranger.
+ * within ONLINE_MS), else offline. Never shown for a request or a stranger.
  */
+
+// Presence (ADR 0099, 2026-12-02 addendum). An open, visible account page is heard from at least
+// every PRESENCE_PING_MS (any request of its own counts; a tiny `POST /me/seen` when there was
+// none); the server writes the seen mark at most every SEEN_WRITE_MS; a player not heard from for
+// ONLINE_MS is offline. A hidden page sends nothing: it says so once (`/me/away?why=hidden`) and is
+// offline HIDDEN_GRACE_MS later unless it shows again; a page closing says so too
+// (`/me/away`) and is offline LEAVE_GRACE_MS later unless it reloads. `presence.test.ts` pins how
+// these fit: one lost ping never reads as offline, and a page shown again is always written.
+
+/** Online: heard from within this long. Two pings in a row lost (about a minute of silence). */
+export const ONLINE_MS = 60_000;
+/** The server skips writing the seen mark when it was written within this long. */
+export const SEEN_WRITE_MS = 20_000;
+/** A visible page is heard from at least this often. */
+export const PRESENCE_PING_MS = 25_000;
+/**
+ * A page hidden (another app, another tab, a phone face down) stays online this much longer: a
+ * quick switch away and back never shows to friends.
+ */
+export const HIDDEN_GRACE_MS = 40_000;
 /**
  * A page closing on purpose (`POST /me/away`) leaves its player online this much longer: a reload
  * comes back within it and its friends never see offline-then-online (ADR 0099).
