@@ -16,11 +16,13 @@
 //
 // The link the sender shares still works without any of this: the banner only saves a message.
 //
-// Signed in, it wants the page's poke socket (ADR 0082, `pokes.ts`): an `inbox` poke reads at once,
-// and while the socket is up the poll keeps only a 120 s safety read (inbox-poll.ts).
+// Signed in, it wants the page's poke socket (ADR 0082, `pokes.ts`): an `inbox` or `friends` poke
+// (a friend's status changed, ADR 0099) reads at once, and while the socket is up the poll keeps
+// only a 120 s safety read (inbox-poll.ts). Closing the page says so (`leave-beacon.ts`).
 import type { InboxResponse, Invite } from '../api/friends.ts';
 import { callApi, failureKindOf } from '../app/api.ts';
 import { createInboxPoll } from '../app/inbox-poll.ts';
+import { watchLeaving } from '../app/leave-beacon.ts';
 import { pokes } from '../app/pokes.ts';
 import { createIncomingBanner } from '../ui/online/incoming-banner.ts';
 import { challengeIncoming, stoppedIncoming } from './incoming-text.ts';
@@ -285,7 +287,8 @@ export function createInboxWatch(
   });
   pokes?.listen({
     onPoke: (event) => {
-      if (event === 'inbox') poll.poke();
+      // `friends`: a friend's status changed (ADR 0099); the inbox carries it.
+      if (event === 'inbox' || event === 'friends') poll.poke();
     },
     onState: (up) => {
       poll.socket(up);
@@ -293,10 +296,20 @@ export function createInboxWatch(
   });
   /** Lets the poke socket go: set while signed in. */
   let release: (() => void) | undefined;
+  let account = false;
+  // Closing the page tells the server, so friends see this player leave in seconds (ADR 0099).
+  watchLeaving({
+    page: window,
+    signedIn: () => account,
+    echo: (ms) => {
+      poll.soon(ms);
+    },
+  });
 
   return {
-    signedIn(account) {
-      if (account) {
+    signedIn(isAccount) {
+      account = isAccount;
+      if (isAccount) {
         // Asked again after a sign-in or a switch: the player, and so the topic, may be new.
         if (release === undefined) release = pokes?.want();
         else pokes?.refresh();

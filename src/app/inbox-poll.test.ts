@@ -4,7 +4,13 @@
 // none after sign-out. With the poke socket up (ADR 0082): a read on each poke and on
 // every move to up, a safety read every 120 s, and today's timers again the moment it goes down.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createInboxPoll, INBOX_EXPECTING_MS, INBOX_MS, INBOX_SAFETY_MS } from './inbox-poll.ts';
+import {
+  createInboxPoll,
+  INBOX_EXPECTING_MS,
+  INBOX_MS,
+  INBOX_POKE_GAP_MS,
+  INBOX_SAFETY_MS,
+} from './inbox-poll.ts';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -188,11 +194,11 @@ describe('the inbox poll', () => {
       expect(reads()).toBe(3);
     });
 
-    it('reads on a poke, at once', async () => {
+    it('reads on a poke, at once, a gap after the last read', async () => {
       const { inbox, reads } = poll();
       inbox.start();
       inbox.socket(true);
-      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(INBOX_POKE_GAP_MS);
       const before = reads();
       inbox.poke();
       await vi.advanceTimersByTimeAsync(0);
@@ -227,9 +233,59 @@ describe('the inbox poll', () => {
       expect(reads()).toBe(2);
       await vi.advanceTimersByTimeAsync(INBOX_SAFETY_MS * 3);
       expect(reads()).toBe(5);
+      await vi.advanceTimersByTimeAsync(INBOX_POKE_GAP_MS);
       inbox.poke();
       await vi.advanceTimersByTimeAsync(0);
       expect(reads()).toBe(6);
+    });
+
+    it('reads a burst of pokes once, a gap after the read before it began (ADR 0099)', async () => {
+      const { inbox, reads } = poll();
+      inbox.start();
+      inbox.socket(true);
+      await vi.advanceTimersByTimeAsync(INBOX_POKE_GAP_MS * 2);
+      const before = reads();
+      inbox.poke();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(reads(), 'the first poke reads at once').toBe(before + 1);
+      inbox.poke();
+      inbox.poke();
+      inbox.poke();
+      await vi.advanceTimersByTimeAsync(INBOX_POKE_GAP_MS - 1);
+      expect(reads(), 'the rest wait for the gap').toBe(before + 1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(reads(), 'and read once for all of them').toBe(before + 2);
+      await vi.advanceTimersByTimeAsync(INBOX_POKE_GAP_MS * 5);
+      expect(reads(), 'then nothing until the safety read').toBe(before + 2);
+    });
+
+    it('reads a poke that came during a read a gap after that read began, not at once', async () => {
+      let release: () => void = () => undefined;
+      let reads = 0;
+      const inbox = createInboxPoll({
+        read: () => {
+          reads += 1;
+          return new Promise<void>((resolve) => {
+            release = resolve;
+          });
+        },
+        hidden: () => false,
+        expecting: () => false,
+        setTimer: (run, ms) => Number(setTimeout(run, ms)),
+        clearTimer: (id) => {
+          clearTimeout(id);
+        },
+      });
+      inbox.start();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(reads).toBe(1);
+      inbox.poke();
+      await vi.advanceTimersByTimeAsync(300);
+      release();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(reads, 'not straight after the read').toBe(1);
+      await vi.advanceTimersByTimeAsync(INBOX_POKE_GAP_MS - 300);
+      expect(reads).toBe(2);
     });
   });
 });

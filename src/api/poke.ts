@@ -1,9 +1,12 @@
 // GET /api/v1/me/poke (ADR 0082): where this player's page may listen for pokes, or that it may not.
-// A poke is an empty broadcast (`inbox` or `match`) on a public Realtime channel whose topic is the
-// player's own unguessable key; on one, the page does the read it would have done anyway.
+// A poke is an empty broadcast (`inbox`, `match` or `friends`) on a private Realtime channel whose
+// topic is the player's own unguessable key; on one, the page does the read it would have done anyway.
 
-/** The events a poke can carry; anything else on the channel is ignored. */
-export const POKE_EVENTS = ['inbox', 'match'] as const;
+/**
+ * The events a poke can carry; anything else on the channel is ignored. `friends`: a friend's status
+ * changed (ADR 0099), which the inbox reads.
+ */
+export const POKE_EVENTS = ['inbox', 'match', 'friends'] as const;
 export type PokeEvent = (typeof POKE_EVENTS)[number];
 
 /** Pokes are off (switched off, or this build's functions have none): poll as always. */
