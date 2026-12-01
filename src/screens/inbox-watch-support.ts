@@ -31,6 +31,10 @@ export function watch(busy = false, foldMs = INVITE_FOLD_MS, first = INBOX) {
         new Response(JSON.stringify(inbox), { headers: { 'Content-Type': 'application/json' } }),
       );
     }
+    // Presence (a ping, a page hidden or closing, ADR 0099) changes nothing the inbox holds.
+    if (path === '/api/v1/me/seen' || path === '/api/v1/me/away') {
+      return Promise.resolve(new Response(null, { status: 204 }));
+    }
     inbox = { ...inbox, invites: [] };
     return Promise.resolve(new Response(null, { status: 204 }));
   });
