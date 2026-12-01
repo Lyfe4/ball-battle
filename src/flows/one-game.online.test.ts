@@ -4,7 +4,8 @@
 // lineup" from its first frame, never a Play to press (a sampler on every frame watches). Friends
 // and "Who do you want to play?" offer no new challenge, only "You're in a game with Jo" and Back
 // to it, Jo's row saying "In a game with you". Every send is refused by the server whatever the
-// page shows (`in_a_match`), and a stale tab's send says why. Jo's lineup never changes meanwhile.
+// page shows (`in_a_match`), and another tab's open sheet turns into Back to it in place (ADR
+// 0099). Jo's lineup never changes meanwhile.
 // `netlify dev` serving an online build with accounts; Chromium only.
 import { chromium, type Browser, type Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -159,12 +160,10 @@ describe('one game at a time', () => {
       for (const body of [{ live: true, friend: friendship }, { live: true }]) {
         expect(await sendFrom(desk, body)).toStrictEqual({ status: 409, code: 'in_a_match' });
       }
-      // The stale tab's Send a link: refused, and it says why above the button.
-      await staleSheet.locator('.who-sheet-send').click();
-      await staleSheet
-        .locator('.who-sheet-failure')
-        .getByText('You’re in a match already', { exact: false })
-        .waitFor();
+      // The other tab's "Who do you want to play?", open all along, heard it (Jo's status poked its
+      // friends, ADR 0099): in place, one line and Back to it, no send left to refuse.
+      await staleSheet.getByText(`You’re in a game with ${jo}`).waitFor();
+      await staleSheet.locator('.who-sheet-send', { hasText: 'Back to it' }).waitFor();
 
       // Back to it leads to the lineup.
       await card.getByRole('button', { name: 'Back to it' }).click();

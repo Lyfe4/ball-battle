@@ -29,6 +29,8 @@ export const ONLINE_SHARDS: readonly (readonly (readonly [file: string, seconds:
     // Measured locally (2026-11-29): three phones asleep past a clock, a minute or more each; the
     // draft's sleep is half a minute longer (2026-11-30, estimated), and a minute more at 20 s a pick.
     ['phone-sleep.online.test.ts', 334],
+    // Estimated (2026-12-01): two phones, a reload watched 22 s, a leave seen after the grace.
+    ['friend-status.online.test.ts', 75],
   ],
   [
     ['slime-live.online.test.ts', 167],
