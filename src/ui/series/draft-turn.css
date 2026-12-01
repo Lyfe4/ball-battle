@@ -14,7 +14,7 @@
   --draft-turn-top: max(var(--space-small), env(safe-area-inset-top, 0px));
   /* Pick for me, compact and inside the banner with even room above and below its slab. */
   --pick-for-me-height: 32px;
-  --pick-for-me-room: 6px;
+  --pick-for-me-room: 4px;
   --pick-for-me-reach: max(48px, var(--tap-target));
 
   position: sticky;
@@ -80,7 +80,7 @@
   min-height: var(--pick-for-me-height);
 }
 
-/* Its tap target still 48 px tall, unseen above and below: the banner's whole height. */
+/* Its tap target still 48 px tall, unseen above and below (the banner keeps its 44 px). */
 .draft-pick-for-me::before {
   inset: calc((var(--pick-for-me-height) - var(--pick-for-me-reach)) / 2) 0;
 }
