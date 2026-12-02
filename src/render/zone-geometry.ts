@@ -7,7 +7,7 @@ import { theme } from './theme.ts';
  * A stable integer for a zone id: the number in "zone-<n>", or a string hash for anything else.
  * Ids come from the world's counter, so a replay gives every zone the same number.
  */
-function idNumber(zoneId: string): number {
+export function idNumber(zoneId: string): number {
   const match = /^zone-(\d+)$/.exec(zoneId);
   if (match?.[1] !== undefined) return Number(match[1]);
   let hash = 0;

@@ -1,44 +1,80 @@
+import { DROP_EVERY_TICKS } from '../../sim/balls/inferno.ts';
 import { theme } from '../theme.ts';
 import type { BallDesign, Painter } from './types.ts';
 
-/** A flame: a round base and a point, as fractions of r. */
-interface Flame {
-  readonly baseY: number;
-  readonly baseRadius: number;
-  readonly tipY: number;
-}
+/** A point of the flame's outline, as fractions of r: [control x, control y, x, y]. */
+type Curve = readonly [number, number, number, number];
 
-const OUTER: Flame = { baseY: 0.2, baseRadius: 0.42, tipY: -0.7 };
-const INNER: Flame = { baseY: 0.3, baseRadius: 0.2, tipY: -0.18 };
+/**
+ * The flame (ADR 0100 addendum): a round base rising in curved sides to three tongues, the
+ * tallest leaning a little left, so it reads as fire, not a drop (the Venom's), at every size.
+ * Clockwise from the bottom, each a quadratic curve. The main tip is lifted by `flicker`.
+ */
+const BOTTOM = [0, 0.62] as const;
+const OUTLINE: readonly Curve[] = [
+  [0.56, 0.58, 0.5, 0.12],
+  [0.52, -0.16, 0.3, -0.42],
+  [0.26, -0.2, 0.14, -0.14],
+  [0.2, -0.48, -0.04, -0.82],
+  [-0.2, -0.5, -0.2, -0.22],
+  [-0.3, -0.18, -0.42, -0.3],
+  [-0.54, -0.08, -0.5, 0.14],
+  [-0.56, 0.58, 0, 0.62],
+];
+/** The heart: a small flame of its own, which swells toward each drop. */
+const HEART_BOTTOM = [0, 0.5] as const;
+const HEART: readonly Curve[] = [
+  [0.3, 0.48, 0.24, 0.2],
+  [0.22, -0.02, 0.02, -0.24],
+  [-0.18, 0.02, -0.24, 0.2],
+  [-0.3, 0.48, 0, 0.5],
+];
 
-/** A teardrop: the base circle, and two lines up to the tip that meet the circle at tangents. */
-function flame(p: Painter, r: number, { baseY, baseRadius, tipY }: Flame, flicker: number): void {
-  const cy = baseY * r;
-  const radius = baseRadius * r;
-  const tip = tipY * r - flicker;
-  // The angle, from straight up, at which a tangent line from the tip touches the base circle.
-  const half = Math.acos(radius / (cy - tip));
+function shape(
+  p: Painter,
+  r: number,
+  start: readonly [number, number],
+  curves: readonly Curve[],
+  scale: number,
+  lift: number,
+): void {
   p.beginPath();
-  p.moveTo(0, tip);
-  p.arc(0, cy, radius, -Math.PI / 2 - half, -Math.PI / 2 + half, true);
+  p.moveTo(start[0] * r * scale, start[1] * r * scale);
+  for (const [cx, cy, x, y] of curves) {
+    // Only the tallest tip flickers: the point highest up.
+    const up = y <= -0.8 ? lift : 0;
+    p.quadraticCurveTo(cx * r * scale, cy * r * scale, x * r * scale, y * r * scale - up);
+  }
   p.closePath();
   p.fill();
 }
 
+/** How far toward its next drop, 0 just dropped to 1 dropping: the heart's swell. */
+export function dropBuild(tick: number): number {
+  const into = ((tick % DROP_EVERY_TICKS) + DROP_EVERY_TICKS) % DROP_EVERY_TICKS;
+  return into / DROP_EVERY_TICKS;
+}
+
 /**
- * A flame in the dark accent with a pale yellow heart: the ball that leaves fire behind it
- * (ADR 0034). Its tip flickers in steps of the sim tick. At small size the heart goes and the one
- * tongue stays.
+ * A flame in the dark accent with a pale yellow heart: the ball that leaves fire behind it (ADR
+ * 0034). Its tallest tip flickers in steps of the sim tick, and its heart swells toward each patch
+ * it drops (every 26 ticks) and shrinks back as it drops one, at every size. Reduced motion: the
+ * flame holds still and the heart keeps its middle size.
  */
 export const infernoDesign: BallDesign = {
   facing: 'none',
   strike: 'burn',
-  draw(p, { radius: r, accent, tick, simple }) {
-    const flicker = (Math.floor(tick / 4) % 3) * theme.infernoFlicker * r;
+  draw(p, { radius: r, accent, tick, still }) {
+    const moving = still !== true;
+    const flicker = moving ? (Math.floor(tick / 4) % 3) * theme.infernoFlicker * r : 0;
     p.fillStyle = accent;
-    flame(p, r, OUTER, flicker);
-    if (simple) return;
+    shape(p, r, BOTTOM, OUTLINE, 1, flicker);
+    const build = moving ? dropBuild(tick) : 0.5;
+    const swell = theme.infernoHeartMin + (1 - theme.infernoHeartMin) * build;
+    p.save();
+    p.translate(0, 0.5 * r * (1 - swell));
     p.fillStyle = theme.infernoHeart;
-    flame(p, r, INNER, flicker / 2);
+    shape(p, r, HEART_BOTTOM, HEART, swell, 0);
+    p.restore();
   },
 };

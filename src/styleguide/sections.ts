@@ -42,6 +42,8 @@ export interface Tile {
   readonly minionOut?: boolean;
   /** Drawn as with reduced motion: a design's own movement holds still. */
   readonly still?: boolean;
+  /** Drawn this many ticks after the guide's usual tick (a ball whose look follows the clock). */
+  readonly ticksOn?: number;
 }
 
 /** Ability state for a cooldown ball `charge` of the way to its next shot or strike. */
