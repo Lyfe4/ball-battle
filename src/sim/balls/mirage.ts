@@ -63,7 +63,7 @@ export function copyPosition(position: Vec2, state: MirageState, size: number): 
 export const mirage = defineBall<MirageState>({
   id: 'mirage',
   name: 'Mirage',
-  description: 'Shots and lightning go for the shimmering copy beside it.',
+  description: 'Shots and lightning go for its shimmering copy.',
   color: '#fda4af',
   ability: { name: 'Copy', shownBy: { kind: 'hook', hook: 'onTick' }, tipOn: 'copy' },
   howItWorks: [
