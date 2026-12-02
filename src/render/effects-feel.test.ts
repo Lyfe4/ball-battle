@@ -29,6 +29,16 @@ const collision = (tick: number): SimEvent => ({
   impulse: 800,
 });
 
+const shot = (tick: number, targetId = 'ball-1'): SimEvent => ({
+  type: 'projectileHit',
+  tick,
+  projectileId: `projectile-${String(tick)}`,
+  ownerId: 'ball-0',
+  targetId,
+  point: { x: 500, y: 500 },
+  amount: 20,
+});
+
 const knockout = (tick: number): SimEvent[] => [
   collision(tick),
   hit(20, 0, tick),
@@ -150,16 +160,29 @@ describe('battle feel effects', () => {
 
   it('caps particles however many hits land at once', () => {
     const effects = createEffects();
-    const events = Array.from({ length: 50 }, (_, i) => [collision(i), hit(30, 10, i)]).flat();
+    const events = Array.from({ length: 50 }, (_, i): SimEvent[] => [
+      shot(i, `ball-${String(i)}`),
+      { ...hit(30, 10, i), targetId: `ball-${String(i)}`, cause: 'ability', via: 'projectile' },
+    ]).flat();
     effects.apply(events, 0);
+    expect(effects.particles(0).length).toBeGreaterThan(0);
     expect(effects.particles(0).length).toBeLessThanOrEqual(theme.particleCap);
+  });
+
+  it('leaves a bump to its burst (hit-marks.ts): no dots, the squash still', () => {
+    const effects = createEffects();
+    effects.apply([collision(10), hit(theme.fullImpactDamage, 30)], 0);
+    expect(effects.particles(0)).toStrictEqual([]);
+    expect(effects.squash('ball-1', 0)).toBeDefined();
+    effects.apply([shot(11), { ...hit(20, 10, 11), cause: 'ability', via: 'projectile' }], 0);
+    expect(effects.particles(0).length).toBeGreaterThan(0);
   });
 
   it('keeps every effect list bounded over whole matches', () => {
     for (const [a, b] of [
       ['storm', 'storm'],
       ['archer', 'archer'],
-      ['brawler', 'speedster'],
+      ['spartan', 'speedster'],
     ] as const) {
       const effects = createEffects();
       let world = createWorld(8, [getDefinition(BALL_LOOKUP, a), getDefinition(BALL_LOOKUP, b)]);

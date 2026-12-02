@@ -24,6 +24,7 @@ import type {
   WorldState,
 } from '../sim/types.ts';
 import { createTipRing, LEAVE_MS, tipMark } from './arena-tip-ring.ts';
+import { HEAD_ON_HINT, HEAD_ON_SENTENCE, headOnBumpOf } from '../app/head-on-tip.ts';
 import { element, setHidden, setText } from './dom.ts';
 
 /**
@@ -58,8 +59,10 @@ export interface ArenaTips {
 
 interface Hint {
   readonly ballId: string;
-  /** Its ball's definition id: the key it was taken under. */
+  /** Its ball's definition id, so a Slime's surviving half can take over. */
   readonly key: string;
+  /** The key it was taken under: the ball's definition id, or HEAD_ON_HINT. */
+  readonly taken: string;
   readonly definition: BallDefinition;
   readonly title: string;
   /** The ability's own one- or two-word name ("Bombs"): the tag beside the ring. */
@@ -104,7 +107,7 @@ export function createArenaTips(
   const nextFor = (balls: readonly BallState[], nowMs: number) => {
     for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
       if (ballOf(next.ballId, next.key, balls) !== undefined) return { ...next, startMs: nowMs };
-      tips.giveBackHint(next.key);
+      tips.giveBackHint(next.taken);
     }
     return undefined;
   };
@@ -132,7 +135,7 @@ export function createArenaTips(
   return {
     start(teaching) {
       // Hints still waiting when a fight ends were never seen.
-      for (const waiting of queue) tips.giveBackHint(waiting.key);
+      for (const waiting of queue) tips.giveBackHint(waiting.taken);
       queue = [];
       begin(undefined);
       ring.hide();
@@ -151,6 +154,7 @@ export function createArenaTips(
             queue.push({
               ballId: ball.id,
               key: ball.definitionId,
+              taken: ball.definitionId,
               definition,
               color: ballColor(definition.color, isRepeat),
               isRepeat,
@@ -160,6 +164,27 @@ export function createArenaTips(
               target: tipTargetOf(ability.tipOn, event, ball, world.balls),
             });
           }
+        }
+      }
+      const bump = headOnBumpOf(events);
+      if (bump !== undefined) {
+        const index = world.balls.findIndex((ball) => ball.id === bump.sourceId);
+        const source = world.balls[index];
+        const definition = source === undefined ? undefined : lookup.get(source.definitionId);
+        if (source !== undefined && definition !== undefined && tips.takeHint(HEAD_ON_HINT)) {
+          const isRepeat = isRepeatOfEarlierBall(world.balls, index);
+          queue.push({
+            ballId: source.id,
+            key: source.definitionId,
+            taken: HEAD_ON_HINT,
+            definition,
+            color: ballColor(definition.color, isRepeat),
+            isRepeat,
+            title: 'Head-on',
+            label: 'Head-on',
+            sentence: HEAD_ON_SENTENCE,
+            target: tipTargetOf('struck', bump, source, world.balls),
+          });
         }
       }
       if (showing === undefined) begin(nextFor(world.balls, nowMs));

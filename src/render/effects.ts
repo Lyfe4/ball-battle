@@ -38,6 +38,8 @@ export interface Strike {
   readonly ownerId: string;
   readonly position: Vec2;
   readonly radius: number;
+  /** Whether it struck a ball: a miss strikes the empty ground (ADR 0100). */
+  readonly hit: boolean;
   readonly strength: number;
 }
 
@@ -161,7 +163,9 @@ export function createEffects(): Effects {
         const amount = theme.squashImpact * strength;
         squashes.set(impact.targetId, { normal: impact.normal, amount, startMs: nowMs });
       }
-      if (impact.point !== undefined && !reduced) {
+      // A bump shows its own burst by how head-on it was (hit-marks.ts, ADR 0100): dots only for
+      // the rest (a shot, a minion's bite).
+      if (impact.point !== undefined && impact.normal === undefined && !reduced) {
         particles.push(...burst(impact.point, strength, burstSeed(tick, impact.targetId), nowMs));
       }
     }
@@ -200,7 +204,8 @@ export function createEffects(): Effects {
         }
         if (event.type === 'zoneStruck') {
           const { zoneId, ownerId, position, radius } = event;
-          strikeStarts.push({ zoneId, ownerId, position, radius, start: nowMs });
+          const hit = event.hitIds.length > 0;
+          strikeStarts.push({ zoneId, ownerId, position, radius, hit, start: nowMs });
         }
         if (event.type === 'ballDefeated') {
           const seed = burstSeed(event.tick, event.ballId);

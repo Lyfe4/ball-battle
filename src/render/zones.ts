@@ -16,6 +16,7 @@ export function drawZones(
   ctx: CanvasRenderingContext2D,
   world: WorldState,
   definitions: DefinitionLookup,
+  reducedMotion = false,
 ): void {
   const pulse = 0.5 + 0.5 * Math.cos((world.tick * 2 * Math.PI) / theme.zonePulsePeriodTicks);
   for (const zone of world.zones) {
@@ -56,8 +57,44 @@ export function drawZones(
     ctx.beginPath();
     ctx.arc(x, y, zone.radius - theme.zoneOutlineWidth / 2, 0, Math.PI * 2);
     ctx.stroke();
+    const owner = world.balls.find((ball) => ball.id === zone.ownerId);
+    if (owner !== undefined && BALL_DESIGNS.get(owner.definitionId)?.strike === undefined) {
+      drawLanding(ctx, zone, world.tick, reducedMotion);
+    }
     ctx.restore();
   }
+}
+
+/**
+ * A lightning circle's last moment (ADR 0100): for its last zoneEdgeTicks, white marks round its
+ * edge tick inward to the strike, so the moment to be out reads before it lands. With reduced
+ * motion they hold their length and fade in.
+ */
+function drawLanding(
+  ctx: CanvasRenderingContext2D,
+  zone: WorldState['zones'][number],
+  tick: number,
+  still: boolean,
+): void {
+  const left = zone.strikeTick - tick;
+  if (left > theme.zoneEdgeTicks || left < 0) return;
+  const near = 1 - left / theme.zoneEdgeTicks;
+  const { x, y } = zone.position;
+  const outer = zone.radius;
+  const inner = outer * (1 - theme.zoneEdgeLength * (still ? 1 : near));
+  ctx.globalAlpha = still ? near : 0.5 + 0.5 * near;
+  ctx.strokeStyle = theme.zoneEdgeColor;
+  ctx.lineWidth = theme.zoneEdgeWidth;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let index = 0; index < theme.zoneEdgeMarks; index++) {
+    const angle = (index / theme.zoneEdgeMarks) * Math.PI * 2;
+    const ux = Math.cos(angle);
+    const uy = Math.sin(angle);
+    ctx.moveTo(x + ux * outer, y + uy * outer);
+    ctx.lineTo(x + ux * Math.min(inner, outer - 2), y + uy * Math.min(inner, outer - 2));
+  }
+  ctx.stroke();
 }
 
 /**
@@ -117,7 +154,7 @@ function drawShockwave(
 
 /**
  * Zones that just struck, in the style of their owner's design: by default a fading flash over the
- * area and a lightning bolt down to its centre; a shockwave is a clean ring sweeping out to the
+ * area and a lightning bolt down to its centre (a miss: a scorch and a thin bolt, ADR 0100); a shockwave is a clean ring sweeping out to the
  * zone's edge.
  */
 export function drawStrikes(
@@ -145,6 +182,10 @@ export function drawStrikes(
     }
     // A burning patch shows its burns itself (drawBurn): no flash or bolt.
     if (style === 'burn') continue;
+    if (!strike.hit) {
+      drawMiss(ctx, strike);
+      continue;
+    }
     ctx.save();
     ctx.globalAlpha = strength * theme.strikeFlashMaxAlpha;
     ctx.fillStyle = theme.strikeFlash;
@@ -152,18 +193,58 @@ export function drawStrikes(
     ctx.arc(position.x, position.y, radius, 0, Math.PI * 2);
     ctx.fill();
 
-    const points = boltPoints(zoneId, position);
     ctx.globalAlpha = strength;
-    ctx.strokeStyle = theme.boltColor;
-    ctx.lineWidth = theme.boltWidth;
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    points.forEach((point, index) => {
-      if (index === 0) ctx.moveTo(point.x, point.y);
-      else ctx.lineTo(point.x, point.y);
-    });
-    ctx.stroke();
+    drawBolt(ctx, zoneId, position, theme.boltWidth);
     ctx.restore();
   }
+}
+
+function drawBolt(
+  ctx: CanvasRenderingContext2D,
+  zoneId: string,
+  position: Strike['position'],
+  width: number,
+): void {
+  ctx.strokeStyle = theme.boltColor;
+  ctx.lineWidth = width;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  boltPoints(zoneId, position).forEach((point, index) => {
+    if (index === 0) ctx.moveTo(point.x, point.y);
+    else ctx.lineTo(point.x, point.y);
+  });
+  ctx.stroke();
+}
+
+/**
+ * A strike that hit nothing (ADR 0100): a thin bolt into the empty ground and a scorch where it
+ * landed, the circle's edge fading; no flash over the circle, which says "something was hit".
+ * Nothing moves, so reduced motion draws it the same.
+ */
+function drawMiss(ctx: CanvasRenderingContext2D, strike: Strike): void {
+  const { zoneId, position, radius, strength } = strike;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, strength * 1.5);
+  ctx.fillStyle = theme.scorch;
+  ctx.beginPath();
+  ctx.ellipse(
+    position.x,
+    position.y,
+    theme.scorchRadius,
+    theme.scorchRadius * 0.7,
+    0,
+    0,
+    Math.PI * 2,
+  );
+  ctx.fill();
+  ctx.globalAlpha = strength * theme.missRingAlpha;
+  ctx.strokeStyle = theme.boltColor;
+  ctx.lineWidth = theme.missRingWidth;
+  ctx.beginPath();
+  ctx.arc(position.x, position.y, radius - theme.missRingWidth / 2, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = strength * theme.missBoltAlpha;
+  drawBolt(ctx, zoneId, position, theme.missBoltWidth);
+  ctx.restore();
 }

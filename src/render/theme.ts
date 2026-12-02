@@ -5,6 +5,7 @@
 import { BALLOON_BANSHEE_KRAKEN } from './theme-balloon-banshee-kraken.ts';
 import { MIRAGE_JOUSTER } from './theme-mirage-jouster.ts';
 import { HUNTER_TORTOISE } from './theme-hunter-tortoise.ts';
+import { HIT_MARKS } from './theme-hit-marks.ts';
 import { RA_POSEIDON_HYDRA } from './theme-ra-poseidon-hydra.ts';
 
 export const theme = {
@@ -180,6 +181,7 @@ export const theme = {
   ...RA_POSEIDON_HYDRA,
   ...MIRAGE_JOUSTER,
   ...HUNTER_TORTOISE,
+  ...HIT_MARKS,
   /** The Battery's stored charge, and how strongly its empty inside is tinted with the casing. */
   batteryCharge: '#fde047',
   batteryWellAlpha: 0.12,

@@ -5,6 +5,8 @@ import { aimLineOf, laserAlpha } from './aim-line.ts';
 import { ownerColor } from './ball-colors.ts';
 import type { Spark } from './effects.ts';
 import { drawBoomerangBar } from './ball-designs/boomerang.ts';
+import { drawTrace } from './draw-hit-marks.ts';
+import type { TraceMark } from './hit-marks.ts';
 import { BALL_DESIGNS } from './ball-designs/index.ts';
 import { theme } from './theme.ts';
 
@@ -140,8 +142,20 @@ export function drawSparks(ctx: CanvasRenderingContext2D, sparks: readonly Spark
   ctx.restore();
 }
 
-/** Every locked aim in the world, as a thin laser line. Drawn under the balls. */
-export function drawAimLines(ctx: CanvasRenderingContext2D, world: WorldState): void {
+/**
+ * Every locked aim in the world, as a thin laser line, and each laser just fired, held a beat as a
+ * fading trace (ADR 0100). Drawn under the balls.
+ */
+export function drawAimLines(
+  ctx: CanvasRenderingContext2D,
+  world: WorldState,
+  traces: readonly TraceMark[] = [],
+): void {
+  for (const trace of traces) {
+    ctx.save();
+    drawTrace(ctx, trace);
+    ctx.restore();
+  }
   for (const ball of world.balls) {
     const line = aimLineOf(ball, world.tick, world.arena.size);
     if (line === undefined) continue;
