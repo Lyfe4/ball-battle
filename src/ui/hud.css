@@ -155,6 +155,23 @@
   flex: 1 1 100%;
 }
 
+/*
+ * Between rounds on a phone held upright (feedback 1, 3B): a Best of 5's pick rows run past the fold
+ * at 390 x 664, so the way out stays in reach at the foot of the screen, as a setup's footer does,
+ * the page's colour covering what scrolls under it. It is the page's last part, so at the end of the
+ * page it rests in its own place and hides nothing.
+ */
+@media not all and (min-aspect-ratio: 5/4) {
+  .hud:has(> .series[data-phase='between']) > .hud-foot {
+    position: sticky;
+    bottom: 0;
+    /* Above what scrolls under it, as the screen footer (screen-header.css). */
+    z-index: 3;
+    padding-block: var(--space-small) calc(var(--space-small) + env(safe-area-inset-bottom));
+    background: var(--color-page);
+  }
+}
+
 /* A phone turned sideways keeps speed and Leave series on one row; a desktop gives each its own. */
 @media (min-width: 64rem) and (min-aspect-ratio: 5/4) {
   .hud-foot {
