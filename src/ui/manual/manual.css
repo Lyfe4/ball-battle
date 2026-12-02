@@ -132,6 +132,29 @@
   line-height: 1.4;
 }
 
+/* Words (ADR 0101): each term its text uses, the term then what it means. */
+.ball-detail-words-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0 var(--space-gap) var(--space-small);
+  font-size: var(--font-size-small);
+  line-height: 1.4;
+}
+
+.ball-detail-word {
+  font-weight: 600;
+}
+
+.ball-detail-word:not(:first-child) {
+  margin-top: var(--space-small);
+}
+
+.ball-detail-word-meaning {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
 .ball-detail-how[hidden] {
   display: none;
 }

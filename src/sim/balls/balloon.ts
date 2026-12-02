@@ -25,7 +25,7 @@ export const balloon = defineBall({
   color: '#ff6b6b',
   ability: { name: 'Float', shownBy: { kind: 'hitReduced' }, tipOn: 'self' },
   howItWorks: [
-    `Fire, bombs, shockwaves and lightning land at ${percentOf(AREA_SHARE)}: they pass under it.`,
+    `Lightning, shockwaves, bombs, fire and snares land at ${percentOf(AREA_SHARE)}: they pass under it.`,
     `Every shot hits it for ${percentOf(SHOT_TIMES)}. Bumps land as they are.`,
   ],
   radius: STANDARD_BALL_RADIUS,

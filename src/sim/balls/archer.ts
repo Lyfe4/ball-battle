@@ -79,7 +79,7 @@ export const archer = defineBall<ArcherState>({
   ability: { name: 'Arrows', shownBy: { kind: 'projectileFired' }, tipOn: 'self' },
   howItWorks: [
     `Every ${secondsOf(COOLDOWN_TICKS)} s it shoots an arrow at the nearest enemy for ${ARROW_DAMAGE}, aimed where that enemy is heading.`,
-    'Its own bump is weak, so it wins from afar.',
+    'Its own bump is weak, so it wins with its arrows.',
   ],
   radius: STANDARD_BALL_RADIUS,
   speed: 780,
