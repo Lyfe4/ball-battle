@@ -90,6 +90,9 @@ export function createBallDetail(
   how.append(howSummary, howRules);
   // The terms its text uses, defined once for the whole game (ADR 0101).
   const words = createBallWords();
+  // One above the other on a phone; side by side on a desktop, so an entry still fits 800 high.
+  const folds = element('div', 'ball-detail-folds');
+  folds.append(how, words.element);
 
   const strongHeading = element('h2', 'ball-detail-heading ball-detail-strong', 'Strong vs');
   const strong = element('ul', 'ball-detail-matchups');
@@ -113,7 +116,7 @@ export function createBallDetail(
     return node;
   };
   root.append(
-    group('ball-detail-profile', hero, stats, how, words.element),
+    group('ball-detail-profile', hero, stats, folds),
     group('ball-detail-strong-group', strongHeading, strong),
     group('ball-detail-weak-group', weakHeading, weak),
     group('ball-detail-even-group', evenHeading, even),
