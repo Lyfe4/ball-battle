@@ -36,13 +36,13 @@ export function thirstyUntilOf(ball: BallState): number | undefined {
 export const vampire = defineBall<VampireState>({
   id: 'vampire',
   name: 'Vampire',
-  description: 'Heals off its bumps; a hit from afar speeds it up.',
+  description: 'Heals off its bumps; any other hit speeds it up.',
   color: '#a855f7',
   ability: { name: 'Lifesteal', shownBy: { kind: 'healed' }, tipOn: 'self' },
   howItWorks: [
     `It heals ${percentOf(LIFESTEAL)} of what its bumps deal, rounded, never past full health.`,
     'Only bumps heal it: a ball it never touches feeds it nothing.',
-    `Any hit that isn't a bump makes it ${percentOf(THIRST_SPEED - 1)} faster for ${secondsOf(THIRST_TICKS)} s.`,
+    `Any hit but a bump or spikes makes it ${percentOf(THIRST_SPEED - 1)} faster for ${secondsOf(THIRST_TICKS)} s, even poison.`,
   ],
   radius: STANDARD_BALL_RADIUS,
   speed: 750,

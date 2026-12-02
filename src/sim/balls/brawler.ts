@@ -9,7 +9,7 @@ export const brawler = defineBall({
   color: '#ef4444',
   howItWorks: [
     'No ability: just its bump.',
-    'Like every ball’s, its bump does full damage head-on and less when it glances.',
+    'Like every ball’s, its bump does full damage head-on, down to a quarter at a glance.',
   ],
   radius: STANDARD_BALL_RADIUS,
   speed: 770,

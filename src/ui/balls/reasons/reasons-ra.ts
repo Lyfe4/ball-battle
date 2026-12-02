@@ -25,7 +25,8 @@ export const RA_REASONS: Readonly<Record<string, string>> = {
   'ra|speedster': 'The Speedster resets Ra’s charge often, but runs into the flare as often.',
   'ra|battery': 'The Battery stores a third of Ra’s flare and bumps it back: an even trade.',
   'ra|chrono': 'The Chrono rewinds Ra’s flare, and Ra charges between its bumps.',
-  'ra|necromancer': 'The Necromancer’s skulls chip Ra’s charge; a flare clears them and hits it.',
+  'ra|necromancer':
+    'The Necromancer’s skulls reset Ra’s charge; a flare passes them by and hits it.',
   'ra|sniper': 'The Sniper’s shots reset Ra’s charge, but come slowly enough for some flares.',
   'ra|storm': 'The Storm’s strikes reset Ra’s charge; Ra’s flares reach it wherever it waits.',
   'ra|titan': 'The grown Titan bumps hard but seldom; its bumps and Ra’s flares trade evenly.',
