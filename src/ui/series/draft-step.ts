@@ -204,7 +204,8 @@ export function createDraftStep(
     if (chosen !== undefined && taken.has(chosen)) chosen = undefined;
     const hints = draftHintsOf(byId, draft, taken, chosen, them);
     trays.update({ a: draft.a, b: draft.b }, draft.size, side, trayNamesOf(them), hints.trays);
-    ballLine?.show(byId.get(told ?? ''));
+    // After a reload nothing was just chosen: the line tells the player's last pick.
+    ballLine?.show(byId.get(told ?? draft.a.at(-1) ?? ''));
     // The first draft's coach fills a phone until the first pick settles it: the line waits for
     // that moment, which already moves the screen, so a tap on a ball still moves nothing.
     if (ballLine !== undefined) {

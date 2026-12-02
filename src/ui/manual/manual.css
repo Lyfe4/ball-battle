@@ -9,6 +9,8 @@
 .manual-steps {
   display: flex;
   gap: var(--stack-gap);
+  /* At 200% text a phone's bar ("‹ Speedster · 3 of 35 · Archer ›") wraps rather than widen the page. */
+  min-width: 0;
 }
 
 .ball-detail,
@@ -226,6 +228,8 @@
 
 .manual-steps > * {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* Where the ball sits in the roster: only in the phone's bar (below). */
@@ -436,7 +440,7 @@
   font-family: var(--font-family-symbol);
   font-size: var(--font-size-small);
   letter-spacing: -0.12em;
-  text-align: center;
+  white-space: nowrap;
 }
 
 .ball-detail-mark[data-lean='favoured'] {

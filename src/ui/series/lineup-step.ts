@@ -232,7 +232,8 @@ export function createLineupStep(
       ),
     });
     if (told !== undefined && !draft.includes(told)) told = undefined;
-    line?.show(byId.get(told ?? ''));
+    // After a reload nothing was just chosen: the line tells the tray's last ball.
+    line?.show(byId.get(told ?? draft.at(-1) ?? ''));
     const complete = completeLineup(draft, size) !== undefined;
     // Acted on: with the slots full, the coach keeps only its title line.
     teach.settle(complete);
