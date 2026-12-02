@@ -1,7 +1,7 @@
 // The style guide's tiles: every ball in each ability state, then every status ring. One
 // section per ball design; a new ball adds its section here.
 import { COOLDOWN_TICKS as ARCHER_COOLDOWN } from '../sim/balls/archer.ts';
-import { CHARGE_TICKS } from '../sim/balls/sniper.ts';
+import { CHARGE_TICKS, COOLDOWN_TICKS } from '../sim/balls/sniper.ts';
 import { COOLDOWN_TICKS as STORM_COOLDOWN } from '../sim/balls/storm.ts';
 import type { StatusKind } from '../sim/status.ts';
 import type { AbilityState, BallState, Vec2 } from '../sim/types.ts';
@@ -40,6 +40,8 @@ export interface Tile {
   readonly statuses?: readonly StatusKind[];
   /** One of its own minions in play, off the tile (a Necromancer whose skull is out). */
   readonly minionOut?: boolean;
+  /** Drawn as with reduced motion: a design's own movement holds still. */
+  readonly still?: boolean;
 }
 
 /** Ability state for a cooldown ball `charge` of the way to its next shot or strike. */
@@ -53,6 +55,11 @@ export const right: Vec2 = { x: 1, y: 0 };
 const locked = (aim: Vec2, charge: number): AbilityState => ({
   nextChargeTick: 0,
   charge: { fireTick: TICK + Math.round((1 - charge) * CHARGE_TICKS), aim: { x: aim.x, y: aim.y } },
+});
+/** A Sniper `share` of the way through its reload (its last shot `share` × 1.75 s ago). */
+const reloading = (share: number): AbilityState => ({
+  nextChargeTick: TICK + Math.round((1 - share) * COOLDOWN_TICKS),
+  charge: null,
 });
 const upRight: Vec2 = { x: 0.8, y: -0.6 };
 const downLeft: Vec2 = { x: -0.6, y: 0.8 };
@@ -175,11 +182,26 @@ export const SECTIONS: readonly (readonly [string, readonly Tile[]])[] = [
     ],
   ],
   [
-    'Sniper: a scope crosshair; while locked, its centre turns red and a laser runs to the wall',
+    'Sniper: a scope crosshair whose ring fills clockwise over its 1.75 s reload; on a lock it turns laser red and its arms close in as a laser runs to the wall; a muzzle flash as it fires (ADR 0100 addendum)',
     [
-      { label: 'idle', id: 'sniper' },
+      { label: 'just fired', id: 'sniper', abilityState: reloading(0.02) },
+      {
+        label: 'just fired, reduced motion',
+        id: 'sniper',
+        abilityState: reloading(0.02),
+        still: true,
+      },
+      { label: 'reloading', id: 'sniper', abilityState: reloading(0.4) },
+      { label: 'nearly reloaded', id: 'sniper', abilityState: reloading(0.85) },
+      { label: 'reloaded', id: 'sniper', abilityState: reloading(1) },
       { label: 'just locked', id: 'sniper', abilityState: locked(right, 0) },
       { label: 'about to fire', id: 'sniper', abilityState: locked(right, 1) },
+      {
+        label: 'locked, reduced motion',
+        id: 'sniper',
+        abilityState: locked(right, 1),
+        still: true,
+      },
       { label: 'locked down-left', id: 'sniper', abilityState: locked(downLeft, 0.5) },
       { label: 'mirror B', id: 'sniper', repeat: true },
     ],

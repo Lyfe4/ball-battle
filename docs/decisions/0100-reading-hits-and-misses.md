@@ -71,3 +71,22 @@ with reduced motion.
   the switch goes) or the sticker is removed.
 - Not done here: the Hunter's ×2 mark on slow prey (the report's follow-up), and a mark naming
   each shooter's aim rule (the report's 5B).
+
+## Addendum: the Sniper's scope shows its reload and its lock (2026-12-03)
+
+The same feedback ranked the Sniper fourth among the early balls whose look hid their state (ADR
+0071's rule): its 1.75 s reload showed nothing, and its lock was a red centre dot about 1.5 px
+across on a phone. Kept here rather than in a new record in the 0071/0072 series, since it
+belongs to the same batch and reads the same way: state only, no sim change.
+
+- **The scope ring is the reload**: faint all round, it fills clockwise from the top over the
+  cooldown (`COOLDOWN_TICKS`, read from `nextChargeTick`), full while it waits for a target.
+- **On a lock** the whole crosshair turns laser red and heavier (1.25×), the centre dot grows, and
+  the arms close in on it over the 0.2 s lock. That reads at phone size, where the dot alone
+  didn't.
+- **A muzzle flash**: a white four-point star over the centre for 8 ticks after the shot, read
+  from the state (the shot left `COOLDOWN_TICKS` before the next charge), fading.
+- **Reduced motion**: the arms hold half-closed through a lock; the flash fades and never grows.
+  The ring's fill is state, not wavering, so it shows either way.
+- `sniperLookOf` (`ball-designs/sniper.ts`) reads all three, tested; the style guide shows each
+  state large and at phone size, with and without reduced motion (tiles take `still`).

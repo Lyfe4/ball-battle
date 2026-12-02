@@ -101,6 +101,7 @@ function drawTile(tile: Tile, radiusPx: number, detail?: 'full' | 'simple'): HTM
     design: BALL_DESIGNS.get(tile.id),
     cssPixelsPerUnit: radiusPx / ball.radius,
     ...(detail === undefined ? {} : { detail }),
+    ...(tile.still === true ? { still: true } : {}),
   });
   if (tile.healShare !== undefined) {
     const pulse = {
