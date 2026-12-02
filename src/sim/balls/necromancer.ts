@@ -54,7 +54,7 @@ export function randomDirection(random: () => number): Vec2 {
 export const necromancer = defineBall<NecromancerState>({
   id: 'necromancer',
   name: 'Necromancer',
-  description: 'Keeps a skeleton out that bites and draws aimed shots.',
+  description: 'Keeps a skull out that bites and draws aimed attacks.',
   color: '#4d7c0f',
   ability: { name: 'Skeletons', shownBy: { kind: 'minionSpawned' }, tipOn: 'minion' },
   howItWorks: [

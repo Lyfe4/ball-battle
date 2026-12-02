@@ -32,7 +32,7 @@ export const battery = defineBall<BatteryState>({
   color: '#2563eb',
   ability: { name: 'Store', shownBy: { kind: 'hitReduced' }, tipOn: 'self' },
   howItWorks: [
-    `A strike, blast or burst of ${BIG_HIT} or more lands at ${percentOf(1 - STORE_SHARE)}: it stores the rest, up to ${CAPACITY}.`,
+    `Any hit of ${BIG_HIT} or more but a bump or a shot lands at ${percentOf(1 - STORE_SHARE)}: it stores the rest, up to ${CAPACITY}.`,
     'Its next bump adds everything stored. Bumps and shots are never stored.',
   ],
   radius: STANDARD_BALL_RADIUS,

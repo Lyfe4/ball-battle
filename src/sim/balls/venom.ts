@@ -19,7 +19,7 @@ export const POISON_TICKS = 3 * POISON_INTERVAL_TICKS + 1;
 export const venom = defineBall({
   id: 'venom',
   name: 'Venom',
-  description: 'Bumps poison its enemy: a few small hits follow.',
+  description: `Bumps poison its enemy: ${String(Math.floor(POISON_TICKS / POISON_INTERVAL_TICKS))} more hits of ${String(POISON_DAMAGE)} follow.`,
   color: '#84cc16',
   ability: { name: 'Poison', shownBy: { kind: 'status', status: 'poisoned' }, tipOn: 'struck' },
   howItWorks: [

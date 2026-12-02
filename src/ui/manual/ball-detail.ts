@@ -14,6 +14,7 @@ import { element, setText } from '../dom.ts';
 import { showReason } from '../balls/reason-slot.ts';
 import { onReasons, reasonOf } from '../balls/reasons.ts';
 import { wholeNumber } from '../whole-number.ts';
+import { createBallWords } from './ball-words.ts';
 import { markSymbol } from '../symbol-tooltip.ts';
 import { hearBall, soundOn } from '../../sound/sound.ts';
 
@@ -35,7 +36,7 @@ const EVEN_ICON_PX = 24;
 
 /**
  * One ball's manual entry, phone first: the drawing large, its one line, three stat bars from zero
- * against the roster (health, contact hit and base speed), then who it is strong and weak vs, with
+ * against the roster (health, bump and base speed), then who it is strong and weak vs, with
  * the counter map's reason for each, and the balls it is even with. Every opponent is a button to
  * that ball's entry, so the manual is browsed by its counters. Try it sets up a quick match against
  * a ball it is strong vs (or its counter, if there is none).
@@ -68,7 +69,7 @@ export function createBallDetail(
   hero.append(icon, text);
 
   const stats = element('dl', 'ball-detail-stats');
-  const statRows = (['Health', 'Contact hit', 'Speed'] as const).map((label) => {
+  const statRows = (['Health', 'Bump', 'Speed'] as const).map((label) => {
     const term = element('dt', 'ball-detail-stat', label);
     const value = element('dd', 'ball-detail-value');
     const bar = element('span', 'ball-detail-bar');
@@ -87,6 +88,11 @@ export function createBallDetail(
   const howSummary = element('summary', 'ball-detail-how-summary', 'How it works');
   const howRules = element('ul', 'ball-detail-how-rules');
   how.append(howSummary, howRules);
+  // The terms its text uses, defined once for the whole game (ADR 0101).
+  const words = createBallWords();
+  // One above the other on a phone; side by side on a desktop, so an entry still fits 800 high.
+  const folds = element('div', 'ball-detail-folds');
+  folds.append(how, words.element);
 
   const strongHeading = element('h2', 'ball-detail-heading ball-detail-strong', 'Strong vs');
   const strong = element('ul', 'ball-detail-matchups');
@@ -110,7 +116,7 @@ export function createBallDetail(
     return node;
   };
   root.append(
-    group('ball-detail-profile', hero, stats, how),
+    group('ball-detail-profile', hero, stats, folds),
     group('ball-detail-strong-group', strongHeading, strong),
     group('ball-detail-weak-group', weakHeading, weak),
     group('ball-detail-even-group', evenHeading, even),
@@ -202,6 +208,7 @@ export function createBallDetail(
       howRules.replaceChildren(...rules.map((rule) => element('li', 'ball-detail-how-rule', rule)));
       how.hidden = rules.length === 0;
       how.open = false;
+      words.show(ball);
       const lines = matchupsOf(id, roster);
       strong.replaceChildren(...matchupRows(id, lines.strong));
       weak.replaceChildren(...matchupRows(id, lines.weak));

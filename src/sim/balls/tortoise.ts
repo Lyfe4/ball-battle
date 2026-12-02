@@ -27,7 +27,7 @@ export function throughShell(amount: number): number {
 export const tortoise = defineBall<TortoiseState>({
   id: 'tortoise',
   name: 'Tortoise',
-  description: 'Its shell takes 3 off every hit: small hits land half.',
+  description: `Its shell takes ${String(SHELL)} off every hit, but never over half.`,
   color: '#8a9a3b',
   ability: { name: 'Shell', shownBy: { kind: 'hitReduced' }, tipOn: 'self' },
   howItWorks: [
