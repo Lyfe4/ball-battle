@@ -4,6 +4,7 @@
 // and Back returns to the lineup as it was left. The draft's line: the same, Back to the held draft.
 import { describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import { FORMATS_TAUGHT_STORAGE_KEY } from '../app/first-series.ts';
 import { BALLS } from '../sim/balls/index.ts';
 import { aboutLabel, BALL_LINE_EMPTY } from '../ui/series/ball-line-text.ts';
 import { back, settle, tossed, until, visible } from './page-support.ts';
@@ -20,6 +21,8 @@ const tray = () => visible('.lineup-tray-name').map((node) => node.textContent);
 
 describe('the chosen ball’s line', () => {
   it('says what the ball just chosen does, in room kept for it, and links to its page', async () => {
+    // Past this device's first draft, so its coach (which the line waits behind) isn't up.
+    localStorage.setItem(FORMATS_TAUGHT_STORAGE_KEY, 'draft');
     await openAs({ online: false, accounts: false }, '?mode=bo3&fmt=reveal&step=lineup');
     await until(() => line() !== undefined, 5_000, 'the lineup’s line', false);
     await document.fonts.load('1em "Bricolage Grotesque"');
@@ -33,7 +36,7 @@ describe('the chosen ball’s line', () => {
       tile(ball.name).click();
       await settle();
       expect(line()?.textContent, ball.id).toBe(
-        `${ball.name}: ${ball.description} ${aboutLabel(ball)}`,
+        `${ball.name}: ${ball.description}${aboutLabel(ball)}`,
       );
       if ((line()?.getBoundingClientRect().height ?? 0) > room + 0.5) grown.push(ball.id);
       if (top('.lineup-step .ball-grid') !== gridTop) grown.push(`${ball.id} moved the grid`);
@@ -49,7 +52,8 @@ describe('the chosen ball’s line', () => {
     const link = line()?.querySelector('a');
     expect(link?.getAttribute('href')).toBe('/?view=manual&ball=frost');
     if (link === undefined || link === null) throw new Error('No link');
-    await userEvent.click(link);
+    // A plain click: the chevron's CSS alt text keeps Playwright from finding the link by name.
+    link.click();
     await until(
       () => location.search === '?view=manual&ball=frost',
       5_000,
@@ -80,7 +84,7 @@ describe('the chosen ball’s line', () => {
     expect(chosen?.description === undefined ? '' : text).toContain(chosen?.description ?? '?');
     const link = visible('.draft-step .ball-line a')[0];
     if (link === undefined || chosen === undefined) throw new Error('No link');
-    await userEvent.click(link);
+    link.click();
     await until(
       () => location.search === `?view=manual&ball=${chosen.id}`,
       5_000,

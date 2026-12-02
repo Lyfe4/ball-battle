@@ -1,10 +1,11 @@
 /*
  * The chosen ball's line (ball-line.ts): under the lineup's tray and the draft's trays, its name,
- * its one-liner and a link to its manual page. Its room is two lines from the first frame, so a
- * tap changes words, never the layout; the longest line fits two at 375 px (`ball-line` flow).
+ * its one-liner (two lines at most at 375 px) and, on a line of its own, a link to its manual page.
+ * Its room is those three lines from the first frame, so a tap changes words, never the layout
+ * (`ball-line.touch.browser.test.ts` checks every ball).
  */
 .ball-line {
-  min-height: calc(2 * 1.35em + 2 * var(--space-small));
+  min-height: calc(3 * 1.35em + 2 * var(--space-small));
   margin: 0;
   padding: var(--space-small) var(--space-gap);
   border-radius: var(--radius);
@@ -18,8 +19,9 @@
 }
 
 .ball-line-about {
+  display: block;
+  width: fit-content;
   padding: 0;
-  white-space: nowrap;
 }
 
 /*

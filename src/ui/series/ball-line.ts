@@ -38,7 +38,7 @@ export function createBallLine(link: BallInfoLink): BallLine {
       setHidden(name, ball === undefined);
       setHidden(about, ball === undefined);
       setText(name, ball === undefined ? '' : `${ball.name}: `);
-      setText(text, ball === undefined ? BALL_LINE_EMPTY : `${ball.description} `);
+      setText(text, ball === undefined ? BALL_LINE_EMPTY : ball.description);
       if (ball !== undefined) {
         setText(about, aboutLabel(ball));
         setAttr(about, 'href', link.href(ball.id));

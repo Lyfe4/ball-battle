@@ -205,6 +205,11 @@ export function createDraftStep(
     const hints = draftHintsOf(byId, draft, taken, chosen, them);
     trays.update({ a: draft.a, b: draft.b }, draft.size, side, trayNamesOf(them), hints.trays);
     ballLine?.show(byId.get(told ?? ''));
+    // The first draft's coach fills a phone until the first pick settles it: the line waits for
+    // that moment, which already moves the screen, so a tap on a ball still moves nothing.
+    if (ballLine !== undefined) {
+      setHidden(ballLine.element, view.tip !== undefined && draft.a.length === 0);
+    }
     // The clock took the player's pick: said once, briefly, in the turn line (a status, so read out).
     const line = tossing
       ? TOSS_TURN_LINE
