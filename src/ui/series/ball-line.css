@@ -1,0 +1,33 @@
+/*
+ * The chosen ball's line (ball-line.ts): under the lineup's tray and the draft's trays, its name,
+ * its one-liner and a link to its manual page. Its room is two lines from the first frame, so a
+ * tap changes words, never the layout; the longest line fits two at 375 px (`ball-line` flow).
+ */
+.ball-line {
+  min-height: calc(2 * 1.35em + 2 * var(--space-small));
+  margin: 0;
+  padding: var(--space-small) var(--space-gap);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font-size: var(--font-size-small);
+  line-height: 1.35;
+}
+
+.ball-line-empty {
+  color: var(--color-text-muted);
+}
+
+.ball-line-about {
+  padding: 0;
+  white-space: nowrap;
+}
+
+/*
+ * Beside and on a desktop the left column ends with it, under the main action and any coach: the
+ * grid's last row (every part above it keeps its place).
+ */
+@media (min-aspect-ratio: 5/4) {
+  :is(.lineup-step, .draft-step) > .ball-line {
+    grid-area: -2 / 1;
+  }
+}

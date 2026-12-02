@@ -42,6 +42,8 @@ import type { DraftStepView } from './draft-step-view.ts';
 import { createDraftTrays } from './draft-trays.ts';
 import { createDraftTurn, pageTurnAlert } from './draft-turn.ts';
 import { createLeaveConfirm } from './leave-confirm.ts';
+import type { BallInfoLink } from '../balls/ball-link.ts';
+import { createBallLine } from './ball-line.ts';
 import { createLevelChoice } from './level-choice.ts';
 import { BOT_SEATS, playerSeats } from './seats.ts';
 
@@ -63,6 +65,8 @@ export interface DraftActions {
   readonly onLevel?: (level: string) => void;
   /** Live: Leave match, asked first (it forfeits). */
   readonly onLeave?: () => Promise<unknown>;
+  /** Against the bot: the chosen ball's line under the trays, linking to its manual page. */
+  readonly ballLink?: BallInfoLink;
 }
 
 /** Who picks at step `made` of `draft`: the snake from who drafts first (ADR 0095). */
@@ -100,6 +104,9 @@ export function createDraftStep(
   mode.append(modeName, level.element, levelText);
   const teach = createCoach('draft-guide');
   const trays = createDraftTrays(byId);
+  const ballLine = actions.ballLink === undefined ? undefined : createBallLine(actions.ballLink);
+  /** The ball the line tells of: the last one tapped, kept through a visit to its page. */
+  let told: string | undefined;
 
   const turn = createDraftTurn(() => {
     if (view?.suggestion === undefined) return;
@@ -130,6 +137,7 @@ export function createDraftStep(
     onPick: (id) => {
       if (view === undefined || turnOf(view.draft) === undefined) return;
       chosen = chosen === id ? undefined : id;
+      if (chosen !== undefined) told = chosen;
       draw();
       if (chosen !== undefined && yourTurn()) take.focus();
     },
@@ -157,7 +165,9 @@ export function createDraftStep(
     draw();
   });
   pool.append(grid.element, toss.element);
-  root.append(header.element, mode, teach.element, trays.element, turn.element, pool);
+  root.append(header.element, mode, teach.element, trays.element);
+  if (ballLine !== undefined) root.append(ballLine.element);
+  root.append(turn.element, pool);
   if (leave !== undefined) root.append(leave.element);
   root.append(footer);
 
@@ -194,6 +204,7 @@ export function createDraftStep(
     if (chosen !== undefined && taken.has(chosen)) chosen = undefined;
     const hints = draftHintsOf(byId, draft, taken, chosen, them);
     trays.update({ a: draft.a, b: draft.b }, draft.size, side, trayNamesOf(them), hints.trays);
+    ballLine?.show(byId.get(told ?? ''));
     // The clock took the player's pick: said once, briefly, in the turn line (a status, so read out).
     const line = tossing
       ? TOSS_TURN_LINE

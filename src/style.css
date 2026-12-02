@@ -33,6 +33,7 @@
 @import './ui/balls/reason-slot.css';
 @import './ui/series/series-setup.css';
 @import './ui/series/draft-step.css';
+@import './ui/series/ball-line.css';
 @import './ui/series/draft-turn.css';
 @import './ui/series/series-bar.css';
 @import './ui/series-panel.css';
