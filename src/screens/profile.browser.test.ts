@@ -242,7 +242,10 @@ describe('Profile', () => {
     );
     await titled('robin_b');
     // 10 rounds on the account, 2 of this device's still on their way: 12, 7 favoured.
-    await until(() => texts('.profile-picks .profile-fact').length === 2, 'the picks');
+    await until(
+      () => texts('.profile-picks:not([data-loading]) .profile-fact').length === 2,
+      'the picks',
+    );
     expect(texts('.profile-picks .profile-fact')).toStrictEqual(['Favoured58%', 'Rounds12']);
     expect(texts('.profile-picks .friends-card-note')).toStrictEqual([
       'Favoured in 58% of rounds. Every round you finished, online and against the bot, on every device.',

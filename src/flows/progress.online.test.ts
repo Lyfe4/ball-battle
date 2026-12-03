@@ -91,11 +91,10 @@ describe('progress on the account', () => {
     await expect.poll(() => stored(laptop, 'ballbattle.hintsSeen')).toBe('archer');
     // Your picks: one total, on the phone that never played them.
     await laptop.getByRole('button', { name: `Profile, ${username}` }).click();
-    await laptop.locator('.profile-picks .profile-fact').first().waitFor();
-    expect(await laptop.locator('.profile-picks .profile-fact').allInnerTexts()).toStrictEqual([
-      'Favoured\n50%',
-      'Rounds\n2',
-    ]);
+    // Read with the record: the card holds its place with placeholders until then.
+    const picks = laptop.locator('.profile-picks:not([data-loading]) .profile-fact');
+    await picks.first().waitFor();
+    expect(await picks.allInnerTexts()).toStrictEqual(['Favoured\n50%', 'Rounds\n2']);
 
     // Safari's wipe of the laptop's storage: home waits for `/me` (the player hint), then knows the
     // player is past the first series rather than guiding them through it again.
