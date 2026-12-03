@@ -3,13 +3,17 @@
 // longer for a bigger hit: light under HIT_SOLID damage, solid under HIT_HEAVY, heavy from it. A
 // bump squashes it on the side it was hit from, the dent on the touching side so the two balls
 // visibly meet, and throws sparks in the hitter's colour off its far side, away from the hitter. A
-// shot or a bite throws them from the exact point it struck, back the way the shot came. An area
+// shot or a bite throws them the same way: out of the far side, from where its line of travel
+// leaves the ball, on along that line. An area
 // hit (a strike, a bomb, fire) only flashes and takes its chunk off the bar. Heavy hits, and every
 // head-on bump, add a soft ring; a two-way head-on bump also flashes where the two balls meet.
 // Pure: numbers and plain data in and out, no canvas. Drawn by draw-hits.ts, timed by effects.ts.
-import { ARENA_SIZE, STANDARD_BALL_RADIUS } from '../sim/constants.ts';
+import { STANDARD_BALL_RADIUS } from '../sim/constants.ts';
 import type { SimEvent, Vec2, WorldState } from '../sim/types.ts';
 import { clamp01 } from './curves.ts';
+import { keptOnCourt, throughBall, type SparkStart } from './spark-start.ts';
+
+export { keptOnCourt, type SparkStart } from './spark-start.ts';
 
 export type HitTier = 'light' | 'solid' | 'heavy';
 
@@ -37,42 +41,8 @@ export const MEET_MS = 130;
 /** Sparks leave a bump from this far through the ball, in radii from the contact point. */
 const FAR_SIDE = 1.9;
 
-/** Sparks starting this close to a wall and flying at it would be lost in it. */
-const WALL_ROOM = 120;
-
-/**
- * A bump's sparks where they can be seen: a ball pinned on a wall would throw them off its far side
- * into the wall, out of sight. They start mirrored back across a wall they would pass, and near a
- * wall they glance along it, a little away from it, as if they skidded off it.
- */
-export function keptOnCourt(spark: SparkStart): SparkStart {
-  // Mirrored back across a wall it would start past, origin and way both.
-  const mirror = (at: number, dir: number): [number, number] =>
-    at < 0 ? [-at, -dir] : at > ARENA_SIZE ? [2 * ARENA_SIZE - at, -dir] : [at, dir];
-  const [x, sx] = mirror(spark.origin.x, spark.dir.x);
-  const [y, sy] = mirror(spark.origin.y, spark.dir.y);
-  // The wall it would fly into, per axis: -1 the one at 0, 1 the one at ARENA_SIZE, 0 none.
-  const wall = (at: number, dir: number) =>
-    at < WALL_ROOM && dir < 0 ? -1 : at > ARENA_SIZE - WALL_ROOM && dir > 0 ? 1 : 0;
-  const wx = wall(x, sx);
-  const wy = wall(y, sy);
-  if (wx === 0 && wy === 0) return { origin: { x, y }, dir: { x: sx, y: sy } };
-  // Along the wall (or out of a corner), a little away from it.
-  const along = (w: number, other: number) => (w !== 0 ? -0.3 * w : other >= 0 ? 1 : -1);
-  const dx = along(wx, sx);
-  const dy = along(wy, sy);
-  const length = Math.sqrt(dx * dx + dy * dy);
-  return { origin: { x, y }, dir: { x: dx / length, y: dy / length } };
-}
-
 export const tierOf = (damage: number): HitTier =>
   damage >= HIT_HEAVY ? 'heavy' : damage >= HIT_SOLID ? 'solid' : 'light';
-
-/** Where a hit's sparks leave from and the way they fly (a unit vector). */
-export interface SparkStart {
-  readonly origin: Vec2;
-  readonly dir: Vec2;
-}
 
 /** One ball's hit this tick. */
 export interface Hit {
@@ -90,11 +60,6 @@ export interface Hit {
   readonly ring: boolean;
   readonly seed: number;
 }
-
-const unit = (x: number, y: number): Vec2 => {
-  const length = Math.hypot(x, y);
-  return length === 0 ? { x: 0, y: -1 } : { x: x / length, y: y / length };
-};
 
 /** A seed from a tick and a ball id, so each hit's sparks differ but a replay draws the same. */
 function seedOf(tick: number, ballId: string): number {
@@ -133,14 +98,8 @@ export function hitsOf(
       const shot =
         event.type === 'projectileHit'
           ? previous?.projectiles.find((one) => one.id === event.projectileId)
-          : undefined;
-      const centre = ballAt(event.targetId)?.position ?? event.point;
-      // Back the way the shot came; a bite (or a shot not found), straight out of the ball.
-      const dir =
-        shot === undefined
-          ? unit(event.point.x - centre.x, event.point.y - centre.y)
-          : unit(0 - shot.velocity.x, 0 - shot.velocity.y);
-      struck.set(event.targetId, { origin: event.point, dir });
+          : previous?.minions.find((one) => one.id === event.minionId);
+      struck.set(event.targetId, throughBall(event.point, shot, ballAt(event.targetId)));
     }
   }
   const dealt = new Map<

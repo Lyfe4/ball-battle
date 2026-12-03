@@ -6,6 +6,7 @@ import type { BrowserCommand } from 'vitest/node';
 import { fontPreload } from './scripts/font-preload.ts';
 import { LOCAL_SECURITY_HEADERS } from './scripts/security-headers.ts';
 import { firstVisitCounter, firstVisitRequests } from './scripts/first-visit.ts';
+import { slowChunks } from './scripts/slow-chunk.ts';
 
 /** Before every browser test file: no series saved by another file's flow (ADR 0042). */
 const BROWSER_SETUP = 'src/flows/browser-setup.ts';
@@ -99,7 +100,7 @@ function phoneProject(
 ): TestProjectInlineConfiguration {
   return {
     extends: true,
-    plugins: [fixedSeeds, framedImports, firstVisitCounter],
+    plugins: [fixedSeeds, framedImports, firstVisitCounter, slowChunks],
     test: {
       name,
       include: [`src/**/*.${suffix}.browser.test.ts`, ...also],
@@ -206,7 +207,7 @@ export default defineConfig({
       },
       {
         extends: true,
-        plugins: [fixedSeeds, framedImports],
+        plugins: [fixedSeeds, framedImports, slowChunks],
         test: {
           name: 'browsers',
           // The known match results, and flows through the real page (`*.browser.test.ts`).
@@ -236,7 +237,7 @@ export default defineConfig({
       },
       {
         extends: true,
-        plugins: [fixedSeeds, framedImports],
+        plugins: [fixedSeeds, framedImports, slowChunks],
         test: {
           // Flows that need a desktop screen (a mouse hover, the arena beside a result), at a fixed
           // size: resizing the viewport during a run upset the session history of later files in
@@ -257,7 +258,7 @@ export default defineConfig({
       },
       {
         extends: true,
-        plugins: [fixedSeeds, framedImports],
+        plugins: [fixedSeeds, framedImports, slowChunks],
         test: {
           // Flows that must also hold on a full HD screen (`*.full.browser.test.ts`, ADR 0038), where
           // the legend bug was found: fixed at 1920 x 1080 for the same reason as browsers-wide.

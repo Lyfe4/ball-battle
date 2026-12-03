@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BALL_LOOKUP } from '../sim/balls/index.ts';
 import { getDefinition } from '../sim/definitions.ts';
-import { step } from '../sim/step.ts';
 import type { DamageEvent, SimEvent, WorldState } from '../sim/types.ts';
 import { createWorld } from '../sim/world.ts';
 import {
@@ -168,13 +167,17 @@ describe('a bump', () => {
 });
 
 describe('a shot, a bite and an area hit', () => {
-  it('throws a shot’s sparks from the exact point it struck, back the way it came', () => {
+  it('throws a shot’s sparks out of the far side, where its line leaves the ball, on along it', () => {
     const before = world();
+    const target = before.balls[1];
+    if (target === undefined) throw new Error('expected two balls');
+    const still = { ...target, position: { x: 500, y: 500 }, velocity: { x: 0, y: 0 } };
+    // Coming in along y = 470, 30 above the centre: it leaves a radius-50 ball at x = 540.
     const shot = {
       id: 'projectile-0',
       ownerId: 'ball-0',
-      position: { x: 300, y: 300 },
-      velocity: { x: 600, y: 800 },
+      position: { x: 430, y: 470 },
+      velocity: { x: 1200, y: 0 },
       radius: 6,
       damage: 11,
       ticksLeft: 30,
@@ -185,23 +188,25 @@ describe('a shot, a bite and an area hit', () => {
         tick: 10,
         projectileId: 'projectile-0',
         ownerId: 'ball-0',
-        targetId: 'ball-1',
-        point: { x: 312.5, y: 316 },
+        targetId: target.id,
+        point: { x: 446, y: 470 },
         amount: 11,
       },
-      damage('ball-0', 'ball-1', 11, { cause: 'ability', via: 'projectile', multiplier: 1 }),
+      damage('ball-0', target.id, 11, { cause: 'ability', via: 'projectile', multiplier: 1 }),
     ];
-    const hit = only(hitsOf(events, { ...before, projectiles: [shot] }).hits, 'ball-1');
-    expect(hit.spark?.origin).toStrictEqual({ x: 312.5, y: 316 });
-    expect(hit.spark?.dir.x).toBeCloseTo(-0.6, 9);
-    expect(hit.spark?.dir.y).toBeCloseTo(-0.8, 9);
+    const balls = [before.balls[0], still].filter((ball) => ball !== undefined);
+    const hit = only(hitsOf(events, { ...before, balls, projectiles: [shot] }).hits, target.id);
+    expect(hit.spark?.origin.x).toBeCloseTo(540, 9);
+    expect(hit.spark?.origin.y).toBeCloseTo(470, 9);
+    expect(hit.spark?.dir).toStrictEqual({ x: 1, y: 0 });
     expect(hit).toMatchObject({ normal: undefined, tier: 'solid', sourceId: 'ball-0' });
   });
 
-  it('throws a bite’s sparks from where it bit, straight out of the ball', () => {
+  it('throws a bite’s sparks out of the far side, on through the ball', () => {
     const before = world();
     const target = before.balls[1];
     if (target === undefined) throw new Error('expected two balls');
+    const still = { ...target, velocity: { x: 0, y: 0 } };
     const point = { x: target.position.x, y: target.position.y - 55 };
     const events: SimEvent[] = [
       {
@@ -215,8 +220,11 @@ describe('a shot, a bite and an area hit', () => {
       },
       damage('ball-0', target.id, 8, { cause: 'ability', via: 'minion', multiplier: 1 }),
     ];
-    const hit = only(hitsOf(events, before).hits, target.id);
-    expect(hit.spark).toStrictEqual({ origin: point, dir: { x: 0, y: -1 } });
+    const balls = [before.balls[0], still].filter((ball) => ball !== undefined);
+    const hit = only(hitsOf(events, { ...before, balls }).hits, target.id);
+    expect(hit.spark?.dir).toStrictEqual({ x: 0, y: 1 });
+    expect(hit.spark?.origin.x).toBeCloseTo(target.position.x, 9);
+    expect(hit.spark?.origin.y).toBeCloseTo(target.position.y + target.radius, 9);
   });
 
   it('gives an area hit the flash and its chunk only: no squash, sparks or ring', () => {
@@ -228,31 +236,6 @@ describe('a shot, a bite and an area hit', () => {
 
   it('never shows a hit that dealt nothing', () => {
     expect(hitsOf([collision, damage('ball-0', 'ball-1', 0)]).hits).toStrictEqual([]);
-  });
-
-  it('starts every shot’s sparks at its hit point through whole matches', () => {
-    for (const [a, b] of [
-      ['archer', 'brawler'],
-      ['sniper', 'spartan'],
-    ] as const) {
-      let state = createWorld(3, [getDefinition(BALL_LOOKUP, a), getDefinition(BALL_LOOKUP, b)]);
-      let shots = 0;
-      while (state.match.status === 'running') {
-        const result = step(state, BALL_LOOKUP);
-        const { hits } = hitsOf(result.events, state);
-        for (const event of result.events) {
-          if (event.type !== 'projectileHit') continue;
-          const bumped = result.events.some(
-            (other) => other.type === 'collision' && other.ballIds.includes(event.targetId),
-          );
-          if (bumped || event.amount <= 0) continue;
-          shots += 1;
-          expect(only(hits, event.targetId).spark?.origin).toStrictEqual(event.point);
-        }
-        state = result.world;
-      }
-      expect(shots).toBeGreaterThan(0);
-    }
   });
 });
 
