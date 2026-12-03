@@ -8,13 +8,13 @@
 // the device's storage (so a reload keeps round 1's pick where it was, ADR 0042) until the series
 // starts: it is never written to the URL before the series is decided.
 import { loadBotLevel, saveBotLevel } from '../app/bot-level.ts';
-import { firstSeries } from '../app/first-series-device.ts';
-import { bestAnswer, FIRST_SERIES, starterTrio } from '../app/first-series-setup.ts';
+import { bestAnswer, FIRST_SERIES } from '../app/first-series-setup.ts';
 import { firstSeriesSeedSliced } from '../app/first-series-seed.ts';
 import { drafts, loadPlaySetup, savePlaySetup, SETUP_FORMATS } from '../app/modes.ts';
-import type { DraftSession } from '../app/draft-session.ts';
+import { isHeldDraft, type DraftSession } from '../app/draft-session.ts';
 import type { LineupKind } from '../sim/draft.ts';
 import { createDraftFlow } from './series-draft.ts';
+import { createSetupGuide } from './setup-guide.ts';
 import { loadSetup, saveSetup } from '../app/series-save.ts';
 import { generateSeed } from '../app/fresh-seed.ts';
 import { beginSession, botOf, resolvePicks } from '../app/series-session.ts';
@@ -34,16 +34,8 @@ import {
   type SeriesState,
 } from '../sim/series.ts';
 import type { BallDefinition } from '../sim/types.ts';
-import {
-  FIRST_SERIES_GUIDE,
-  FIRST_VISIT,
-  firstPickSteps,
-  formatSteps,
-  SERIES_STEPS,
-} from '../ui/first-series-text.ts';
-import type { CoachTip } from '../ui/coach.ts';
 import type { Draft } from '../ui/lineup-draft.ts';
-import { createLineupStep, type LineupGuide } from '../ui/series/lineup-step.ts';
+import { createLineupStep } from '../ui/series/lineup-step.ts';
 import { createAnswerStep } from '../ui/series/answer-step.ts';
 import { createResumeCard } from '../ui/series/resume-card.ts';
 import { createRulesStep } from '../ui/series/rules-step.ts';
@@ -80,6 +72,10 @@ export interface SeriesSetupFlow {
   show(step: SetupStep, link: SeriesLink): void;
   /** After a series: its lineup and format, for when the player sets up the next one. */
   keep(setup: SeriesSetup): void;
+  /** A draft left under way (`isHeldDraft`), which home offers to resume (feedback 1, 3A). */
+  heldDraft(): DraftSession | undefined;
+  /** Forgets the held draft: home's New series, as it forgets a held series. */
+  forgetDraft(): void;
 }
 
 export function createSeriesSetup(
@@ -104,53 +100,9 @@ export function createSeriesSetup(
   /** A draft under way (ADR 0095), kept until its series starts. */
   let drafting: DraftSession | undefined = saved.drafting;
 
-  /**
-   * The guided first series (ADR 0090): a first visit's Best of 3 · Reveal, against the Easy bot on
-   * a seed where the bot shows first; its lineup teaches and offers Pick for me.
-   */
-  const guided = () =>
-    !firstSeries.done() && format === FIRST_SERIES.format && bestOf === FIRST_SERIES.bestOf;
-  /**
-   * The formats whose first-time box is up on this page: taken once per device (first-series.ts),
-   * it stays up until a series in that format starts, so a Back and forth doesn't lose it.
-   */
-  const teaching = new Set<Format>();
+  const guide = createSetupGuide(ballIds, lookup, () => ({ format, bestOf }));
   /** Counts the steps opened, so a search that outlives its lineup starts nothing. */
   let openings = 0;
-  function formatBox(shown: Format): CoachTip | undefined {
-    if (!teaching.has(shown) && !firstSeries.takeFormatBox(shown)) return undefined;
-    teaching.add(shown);
-    const steps = formatSteps(shown);
-    return steps === undefined ? undefined : { steps };
-  }
-
-  /** What the lineup teaches now: the first series', or Blind's first time. */
-  function lineupGuide(): LineupGuide | undefined {
-    if (guided()) {
-      return {
-        tip: { steps: SERIES_STEPS, step: { at: 1, of: FIRST_SERIES_GUIDE } },
-        pickForMe: starterTrio(ballIds),
-        line: FIRST_VISIT.play,
-      };
-    }
-    const tip = format === 'blind' ? formatBox('blind') : undefined;
-    return tip === undefined ? undefined : { tip };
-  }
-
-  /** What round 1's pick teaches: the first answer's ▲, or Showdown's first time. */
-  function answerTip(state: SeriesState): CoachTip | undefined {
-    if (formatOf(state.setup) === 'showdown') return formatBox('showdown');
-    const shown = shownFirst(state);
-    if (shown === undefined) return undefined;
-    const steps = firstPickSteps(lookup.get(shown)?.name ?? shown);
-    return { steps, step: { at: 2, of: FIRST_SERIES_GUIDE } };
-  }
-
-  /** The bot's ball shown first in the guided series' round 1, which the first pick answers. */
-  function shownFirst(state: SeriesState): string | undefined {
-    if (!guided() || formatOf(state.setup) !== FIRST_SERIES.format) return undefined;
-    return state.picks.find((pick) => pick.round === 0 && pick.side === 'b')?.ball;
-  }
 
   /** Keeps the tray and the revealed series on the device, as they are now. */
   function remember(): void {
@@ -216,7 +168,7 @@ export function createSeriesSetup(
       draft = own;
       // The first series' seed is chosen for this lineup (ADR 0090 addendum "Tuned to teach"):
       // searched between frames, the button busy meanwhile; a seed, never a rule.
-      if (!guided()) {
+      if (!guide.guided()) {
         startWith(own, generateSeed(), level);
         return undefined;
       }
@@ -259,7 +211,7 @@ export function createSeriesSetup(
       return;
     }
     remember();
-    teaching.delete('blind');
+    guide.taught('blind');
     host.start(setup);
   }
 
@@ -276,7 +228,7 @@ export function createSeriesSetup(
       // Started, the series is saved as a series: the answer step can't be reopened (ADR 0025).
       revealed = undefined;
       remember();
-      teaching.delete(formatOf(series));
+      guide.taught(formatOf(series));
       host.start(series, ball);
     },
   });
@@ -336,15 +288,15 @@ export function createSeriesSetup(
     } else if (step === 'lineup') {
       revealed = undefined;
       remember();
-      lineup.open(format, draft, guided() ? FIRST_SERIES.level : level, bestOf);
-      lineup.guide(lineupGuide());
+      lineup.open(format, draft, guide.guided() ? FIRST_SERIES.level : level, bestOf);
+      lineup.guide(guide.lineup());
     } else if (revealed !== undefined) {
       // The series as it starts: the toss, and the bot's shown ball when it won it. The same seeded
       // choices the series makes when it starts, so what is shown here is what plays.
       const state = resolvePicks(beginSession(revealed), botOf(revealed)).state;
-      const shown = shownFirst(state);
+      const shown = guide.shownFirst(state);
       const best = shown === undefined ? undefined : bestAnswer(state.setup.a, shown);
-      answer.open(state, answerTip(state), best);
+      answer.open(state, guide.answer(state), best);
     }
   }
 
@@ -374,6 +326,11 @@ export function createSeriesSetup(
       draft = setup.a;
       format = setup.format ?? 'blind';
       bestOf = bestOfOf(setup);
+      remember();
+    },
+    heldDraft: () => (drafting !== undefined && isHeldDraft(drafting) ? drafting : undefined),
+    forgetDraft() {
+      drafting = undefined;
       remember();
     },
   };
