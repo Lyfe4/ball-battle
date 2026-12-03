@@ -263,3 +263,25 @@ vs Normal bot"). The draft is introduced the way the other new ways are: a line 
 ways to play" card, a "New" tag on Draft in What to play until a draft is played, and a coach on
 the first draft. Unlike the format boxes, the draft's coach shows on any device past its first
 series (`takeDraftBox`), since the draft is new to players who were past it before it existed.
+
+## Addendum (2026-12-03): a slower start in tutorial games, and a favoured loss said once
+
+Feedback 1 (`proposals-feedback1/PROPOSAL.md`, 4B and 8A): at 1x the first fights were too fast
+to follow, and a newcomer read a favoured ball's loss as "X always beats Y" being wrong.
+
+1. **A slower start, in tutorial games only** (`src/app/tutorial-pace.ts`). A tutorial series is the
+   guided first series, or a device's first series of a way that shows a first-time "How it goes"
+   coach: its first draft, first Showdown, first Blind (the series set up while that coach was up).
+   Each of its rounds starts at 0.75x and eases to 1x over its first 10 s of sim time, linearly by
+   the round's tick. It is presentation time only (ADR 0007): it scales how fast real time plays,
+   times the chosen speed, so the same ticks run in the same order and the result is the same
+   (`tutorial-pace-playback.test.ts` plays rounds frame by frame both ways against a headless
+   run). Offline against the bot only: a live fight plays at the server's rate, and every other
+   series plays at today's speed from its first tick. A reload keeps the guided series' slower
+   starts (it is known from the device), not a coached series' (the coach is gone by then).
+   The guided series' seed tuning (addendum of 2026-11-28) is unchanged.
+2. **"Favoured is never certain: about 2 in 3."** The first time a device sees its favoured ball
+   (▲ or ▲▲, the map's marks, ADR 0024) lose a round, that round's story carries this one line,
+   once ever (`Tips.takeFavouredLoss`, stored like the slow-frames line; "Show all tips again"
+   resets it, the hints switch leaves it alone: it is a line on the result, not a tip in the
+   arena). A sudden death is no upset (`roundUpset`), so it never says it there.
