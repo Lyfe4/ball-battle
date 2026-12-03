@@ -2,25 +2,35 @@ import { sideOf } from '../sim/side.ts';
 import type { BallState, DefinitionLookup } from '../sim/types.ts';
 import { theme } from './theme.ts';
 
-/** Mixes a `#rrggbb` colour towards white by `amount` (0 = unchanged, 1 = white). */
-export function lighten(hex: string, amount: number): string {
+/** A `#rrggbb` colour's red, green and blue (0 to 255), or undefined for anything else. */
+function channelsOf(hex: string): readonly [number, number, number] | undefined {
   const match = /^#([0-9a-f]{6})$/i.exec(hex);
-  if (match?.[1] === undefined) return hex;
+  if (match?.[1] === undefined) return undefined;
   const value = Number.parseInt(match[1], 16);
-  const channel = (shift: number): string => {
-    const original = (value >> shift) & 0xff;
-    const mixed = Math.round(original + (255 - original) * amount);
-    return mixed.toString(16).padStart(2, '0');
-  };
-  return `#${channel(16)}${channel(8)}${channel(0)}`;
+  return [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff];
 }
+
+/** `from` mixed towards `to` by `t` (0 = `from`, 1 = `to`), both `#rrggbb`; `from` if either isn't. */
+export function mix(from: string, to: string, t: number): string {
+  const a = channelsOf(from);
+  const b = channelsOf(to);
+  if (a === undefined || b === undefined) return from;
+  const hex = a.map((value, i) =>
+    Math.round(value + ((b[i] ?? value) - value) * t)
+      .toString(16)
+      .padStart(2, '0'),
+  );
+  return `#${hex.join('')}`;
+}
+
+/** Mixes a `#rrggbb` colour towards white by `amount` (0 = unchanged, 1 = white). */
+export const lighten = (hex: string, amount: number): string => mix(hex, '#ffffff', amount);
 
 /** A `#rrggbb` colour as `rgba(...)` at `alpha` (0 to 1), for gradients that fade it out. */
 export function withAlpha(hex: string, alpha: number): string {
-  const match = /^#([0-9a-f]{6})$/i.exec(hex);
-  if (match?.[1] === undefined) return hex;
-  const value = Number.parseInt(match[1], 16);
-  return `rgba(${String((value >> 16) & 0xff)}, ${String((value >> 8) & 0xff)}, ${String(value & 0xff)}, ${String(alpha)})`;
+  const channels = channelsOf(hex);
+  if (channels === undefined) return hex;
+  return `rgba(${channels.join(', ')}, ${String(alpha)})`;
 }
 
 /**
