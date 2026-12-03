@@ -4,6 +4,7 @@
 // builds a new world for drawing and never changes the sim's (ADR 0001 rule 4).
 import { DT } from '../sim/constants.ts';
 import type { BallState, Vec2, WorldState } from '../sim/types.ts';
+import { clamp01 } from './curves.ts';
 
 function lerp(from: Vec2, to: Vec2, alpha: number): Vec2 {
   return { x: from.x + (to.x - from.x) * alpha, y: from.y + (to.y - from.y) * alpha };
@@ -34,7 +35,7 @@ export function interpolateWorld(
   current: WorldState,
   alpha: number,
 ): WorldState {
-  const t = Math.min(1, Math.max(0, alpha));
+  const t = clamp01(alpha);
   if (previous === current || t === 1) return current;
 
   const ballsBefore = new Map(previous.balls.map((ball) => [ball.id, ball]));

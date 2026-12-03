@@ -2,7 +2,7 @@ import { ballColor, isRepeatOfEarlierBall } from '../render/ball-colors.ts';
 import { readableTextOn } from '../render/contrast.ts';
 import { isFirstOfSide, sideHealth } from '../sim/side.ts';
 import type { DefinitionLookup, WorldState } from '../sim/types.ts';
-import { element, setHidden, setText } from './dom.ts';
+import { element, setHidden, setText, newButton } from './dom.ts';
 import { createMatchStory } from './match-story.ts';
 import { describeResult } from './result-text.ts';
 import { wholeNumber } from './whole-number.ts';
@@ -66,11 +66,9 @@ export function createHud(
   result.setAttribute('aria-live', 'polite');
 
   const buttons = element('div', 'hud-actions');
-  const replay = element('button', 'hud-button', 'Replay');
-  replay.type = 'button';
+  const replay = newButton('hud-button', 'Replay');
   replay.addEventListener('click', actions.onReplay);
-  const newMatch = element('button', 'hud-button hud-button-primary', 'New match');
-  newMatch.type = 'button';
+  const newMatch = newButton('hud-button hud-button-primary', 'New match');
   newMatch.addEventListener('click', actions.onNewMatch);
   buttons.append(replay, newMatch);
 

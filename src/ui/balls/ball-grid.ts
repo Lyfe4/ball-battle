@@ -1,7 +1,7 @@
 import { drawBallIcon } from '../../render/ball-icon.ts';
 import type { BallDefinition } from '../../sim/types.ts';
 import { MARKS, STRONG_MARKS } from './marks.ts';
-import { element, setText } from '../dom.ts';
+import { element, setText, newButton } from '../dom.ts';
 import { markSymbol } from '../symbol-tooltip.ts';
 import { gridMove } from '../grid-nav.ts';
 import type { Level } from '../../sim/counter-map.ts';
@@ -72,8 +72,7 @@ export function createBallGrid(
   let state: BallGridState = { pressed: [] };
 
   const tiles = balls.map((ball) => {
-    const tile = element('button', 'ball-tile choice');
-    tile.type = 'button';
+    const tile = newButton('ball-tile choice');
     tile.dataset['ballId'] = ball.id;
     const icon = element('canvas', 'ball-tile-icon');
     icon.setAttribute('aria-hidden', 'true');

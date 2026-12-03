@@ -1,6 +1,7 @@
 import { isCharged } from '../../sim/balls/chrono.ts';
 import { theme } from '../theme.ts';
 import type { BallDesign } from './types.ts';
+import { fillCircle, strokeCircle } from '../circle.ts';
 
 /** The clock face: its rim, its hour marks and its hands, as fractions of r. */
 const FACE = { rim: 0.66, markIn: 0.48, markOut: 0.6, hour: 0.3, minute: 0.48, hub: 0.09 } as const;
@@ -31,9 +32,7 @@ export const chronoDesign: BallDesign = {
     p.strokeStyle = accent;
     p.lineCap = 'round';
     p.lineWidth = line;
-    p.beginPath();
-    p.arc(0, 0, FACE.rim * r, 0, Math.PI * 2);
-    p.stroke();
+    strokeCircle(p, 0, 0, FACE.rim * r);
     if (!simple) {
       p.beginPath();
       for (const [x, y] of MARKS) {
@@ -52,9 +51,7 @@ export const chronoDesign: BallDesign = {
     p.lineTo(Math.cos(hour) * FACE.hour * r, Math.sin(hour) * FACE.hour * r);
     p.stroke();
     p.fillStyle = accent;
-    p.beginPath();
-    p.arc(0, 0, FACE.hub * r, 0, Math.PI * 2);
-    p.fill();
+    fillCircle(p, 0, 0, FACE.hub * r);
     p.restore();
   },
 };

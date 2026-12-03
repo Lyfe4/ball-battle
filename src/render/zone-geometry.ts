@@ -2,6 +2,7 @@
 import { createStream, deriveSeed } from '../sim/rng.ts';
 import type { Vec2 } from '../sim/types.ts';
 import { theme } from './theme.ts';
+import { clamp01 } from './curves.ts';
 
 /**
  * A stable integer for a zone id: the number in "zone-<n>", or a string hash for anything else.
@@ -40,7 +41,7 @@ export function strikeProgress(
 ): number {
   const span = zone.strikeTick - zone.spawnTick;
   if (span <= 0) return 1;
-  return Math.min(1, Math.max(0, (tick - zone.spawnTick) / span));
+  return clamp01((tick - zone.spawnTick) / span);
 }
 
 /** How a lasting zone (the Inferno's burning patch, ADR 0034) looks on a tick. */

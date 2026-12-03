@@ -1,6 +1,7 @@
 // Counter-map entries for the Kraken (ADR 0075): every pair of it with another ball, measured at
 // 500 seeds in ruleset 22. The map is in counter-map.ts; its checks in scripts/counter-map.ts.
 import type { CounterEntry } from './counter-map.ts';
+import { pair } from './counter-pair.ts';
 
 /**
  * Its tentacles rise where its enemy is heading, hold it almost still and crush it, more for a
@@ -11,145 +12,29 @@ import type { CounterEntry } from './counter-map.ts';
  * Ghost slips the grab.
  */
 export const KRAKEN_ENTRIES: readonly CounterEntry[] = [
-  {
-    x: 'kraken',
-    y: 'brawler',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'kraken',
-    y: 'speedster',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'kraken',
-    y: 'vampire',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'kraken',
-    y: 'archer',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'kraken',
-    y: 'storm',
-    intended: 'y',
-    level: 'strong',
-  },
-  {
-    x: 'kraken',
-    y: 'frost',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'kraken',
-    y: 'thorns',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'kraken',
-    y: 'venom',
-    intended: 'even',
-  },
-  {
-    x: 'kraken',
-    y: 'berserker',
-    intended: 'even',
-  },
-  {
-    x: 'kraken',
-    y: 'sniper',
-    intended: 'y',
-    level: 'strong',
-  },
-  {
-    x: 'kraken',
-    y: 'quake',
-    intended: 'even',
-  },
-  {
-    x: 'kraken',
-    y: 'magnet',
-    intended: 'even',
-  },
-  {
-    x: 'kraken',
-    y: 'ghost',
-    intended: 'y',
-    level: 'strong',
-  },
-  {
-    x: 'kraken',
-    y: 'necromancer',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'kraken',
-    y: 'chrono',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'kraken',
-    y: 'titan',
-    intended: 'x',
-    level: 'strong',
-  },
-  {
-    x: 'kraken',
-    y: 'inferno',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'kraken',
-    y: 'boomerang',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'kraken',
-    y: 'bomber',
-    intended: 'even',
-  },
-  {
-    x: 'kraken',
-    y: 'spartan',
-    intended: 'y',
-    level: 'strong',
-  },
-  {
-    x: 'kraken',
-    y: 'bloom',
-    intended: 'even',
-  },
-  {
-    x: 'kraken',
-    y: 'hex',
-    intended: 'even',
-  },
-  {
-    x: 'kraken',
-    y: 'spider',
-    intended: 'x',
-    level: 'strong',
-  },
-  {
-    x: 'kraken',
-    y: 'battery',
-    intended: 'even',
-  },
-  {
-    x: 'kraken',
-    y: 'slime',
-    intended: 'even',
-  },
+  pair('kraken', 'brawler', 'x', 'edge'),
+  pair('kraken', 'speedster', 'y', 'edge'),
+  pair('kraken', 'vampire', 'x', 'edge'),
+  pair('kraken', 'archer', 'y', 'edge'),
+  pair('kraken', 'storm', 'y', 'strong'),
+  pair('kraken', 'frost', 'x', 'edge'),
+  pair('kraken', 'thorns', 'x', 'edge'),
+  pair('kraken', 'venom', 'even'),
+  pair('kraken', 'berserker', 'even'),
+  pair('kraken', 'sniper', 'y', 'strong'),
+  pair('kraken', 'quake', 'even'),
+  pair('kraken', 'magnet', 'even'),
+  pair('kraken', 'ghost', 'y', 'strong'),
+  pair('kraken', 'necromancer', 'x', 'edge'),
+  pair('kraken', 'chrono', 'x', 'edge'),
+  pair('kraken', 'titan', 'x', 'strong'),
+  pair('kraken', 'inferno', 'x', 'edge'),
+  pair('kraken', 'boomerang', 'y', 'edge'),
+  pair('kraken', 'bomber', 'even'),
+  pair('kraken', 'spartan', 'y', 'strong'),
+  pair('kraken', 'bloom', 'even'),
+  pair('kraken', 'hex', 'even'),
+  pair('kraken', 'spider', 'x', 'strong'),
+  pair('kraken', 'battery', 'even'),
+  pair('kraken', 'slime', 'even'),
 ];

@@ -22,7 +22,7 @@ function files(dir: string): { path: string; text: string }[] {
 describe('a text link only navigates', () => {
   it('is a link, or a named button that goes somewhere', () => {
     const found = files(SRC).flatMap((file) =>
-      [...file.text.matchAll(/element\('button', 'text-link ([\w-]+)/g)].map(
+      [...file.text.matchAll(/(?:element\('button', |newButton\()'text-link ([\w-]+)/g)].map(
         (match) => `${file.path} ${match[1] ?? ''}`,
       ),
     );

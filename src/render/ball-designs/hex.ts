@@ -1,5 +1,6 @@
 import { theme } from '../theme.ts';
 import type { BallDesign, Painter } from './types.ts';
+import { fillCircle } from '../circle.ts';
 
 /** A hexagon of circumradius `size` around (x, y), pointy side up. */
 export function hexagonPath(p: Painter, x: number, y: number, size: number): void {
@@ -29,21 +30,15 @@ export const hexDesign: BallDesign = {
     p.stroke();
     p.fillStyle = accent;
     if (simple) {
-      p.beginPath();
-      p.arc(0, 0, 0.18 * r, 0, Math.PI * 2);
-      p.fill();
+      fillCircle(p, 0, 0, 0.18 * r);
       return;
     }
     // An almond eye with a round pupil.
     p.save();
     p.scale(1, 0.55);
-    p.beginPath();
-    p.arc(0, 0, 0.3 * r, 0, Math.PI * 2);
-    p.fill();
+    fillCircle(p, 0, 0, 0.3 * r);
     p.restore();
     p.fillStyle = theme.highlight;
-    p.beginPath();
-    p.arc(0, 0, 0.1 * r, 0, Math.PI * 2);
-    p.fill();
+    fillCircle(p, 0, 0, 0.1 * r);
   },
 };

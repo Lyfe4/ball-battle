@@ -6,6 +6,7 @@ import type { WorldState } from '../sim/types.ts';
 import { wailMomentOf } from './ball-designs/banshee.ts';
 import { wailRingRadius } from './rings.ts';
 import { theme } from './theme.ts';
+import { fillCircle, strokeCircle } from './circle.ts';
 
 /** Every live Banshee's breath and wail. Drawn under the balls. */
 export function drawWails(
@@ -22,9 +23,7 @@ export function drawWails(
     ctx.fillStyle = theme.bansheeWail;
     if (moment.breath > 0) {
       ctx.globalAlpha = theme.bansheeBreathAlpha * moment.breath;
-      ctx.beginPath();
-      ctx.arc(x, y, ball.radius * (1 + theme.bansheeBreathGrowth * moment.breath), 0, Math.PI * 2);
-      ctx.fill();
+      fillCircle(ctx, x, y, ball.radius * (1 + theme.bansheeBreathGrowth * moment.breath));
     }
     if (moment.wail > 0) {
       // The sweep takes the first share of the wail's time; the rest it fades at full reach.
@@ -33,14 +32,10 @@ export function drawWails(
       ctx.strokeStyle = theme.bansheeWail;
       ctx.globalAlpha = moment.wail;
       ctx.lineWidth = theme.bansheeRingWidth;
-      ctx.beginPath();
-      ctx.arc(x, y, radius, 0, Math.PI * 2);
-      ctx.stroke();
+      strokeCircle(ctx, x, y, radius);
       ctx.globalAlpha = moment.wail * theme.bansheeEchoAlpha;
       ctx.lineWidth = theme.bansheeRingWidth / 2;
-      ctx.beginPath();
-      ctx.arc(x, y, radius * theme.bansheeEchoShare, 0, Math.PI * 2);
-      ctx.stroke();
+      strokeCircle(ctx, x, y, radius * theme.bansheeEchoShare);
     }
     ctx.restore();
   }

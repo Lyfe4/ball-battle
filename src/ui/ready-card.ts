@@ -12,7 +12,7 @@ import { favouredOf, leanOf, levelOf, setMark } from './balls/matchups.ts';
 import { showReason } from './balls/reason-slot.ts';
 import { onReasons, reasonOf } from './balls/reasons.ts';
 import { createPairing } from './balls/pairing.ts';
-import { element } from './dom.ts';
+import { element, newButton } from './dom.ts';
 import { reducedMotion as motionQuery } from '../app/motion.ts';
 
 export type { ReadyMoment } from '../app/ready-moment.ts';
@@ -50,12 +50,10 @@ export function createReadyCard(
   const head = createPairing();
   const edge = element('p', 'ready-edge');
   const reason = element('p', 'ready-reason');
-  const fight = element('button', 'ready-fight', 'Fight!');
-  fight.type = 'button';
+  const fight = newButton('ready-fight', 'Fight!');
   // A compact secondary beside Fight! (ADR 0086): it hides these cards for good and starts the fight
   // it closes, so it never costs the court a line of its own (667 x 320 beside).
-  const never = element('button', 'hud-button hud-button-compact ready-never', 'Hide tips');
-  never.type = 'button';
+  const never = newButton('hud-button hud-button-compact ready-never', 'Hide tips');
   never.setAttribute('aria-label', 'Hide tips and fight');
   // Both start the fight, which has its sound (arena.ts): a tap is that one sound.
   fight.dataset['sound'] = 'own';

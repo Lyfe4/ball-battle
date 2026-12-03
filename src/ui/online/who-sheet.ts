@@ -32,7 +32,7 @@ import {
 } from '../../screens/who-text.ts';
 import { busyOnClick } from '../busy-button.ts';
 import { shapeIcon } from '../icons.ts';
-import { element, setHidden, setText } from '../dom.ts';
+import { element, setHidden, setText, newButton } from '../dom.ts';
 import { BACK_TO_IT, inGameLine, type InGame } from '../../screens/friends-text.ts';
 import { createSheet } from '../sheet.ts';
 import { personDisc } from './person-disc.ts';
@@ -111,8 +111,7 @@ export function createWhoSheet(host: WhoSheetHost): WhoSheet {
   const failure = element('p', 'who-sheet-failure');
   failure.setAttribute('role', 'alert');
   failure.hidden = true;
-  const send = element('button', 'hud-button hud-button-primary hud-button-main who-sheet-send');
-  send.type = 'button';
+  const send = newButton('hud-button hud-button-primary hud-button-main who-sheet-send');
   send.dataset['sound'] = 'tap';
   foot.append(note.element, failure, send);
   sheet.content.append(mode.element, root, foot);
@@ -300,8 +299,7 @@ export function createWhoSheet(host: WhoSheetHost): WhoSheet {
     }
     if (friends.length === 0) {
       const none = element('section', 'who-sheet-group who-sheet-none');
-      const add = element('button', 'text-link who-sheet-add', ADD_FRIEND);
-      add.type = 'button';
+      const add = newButton('text-link who-sheet-add', ADD_FRIEND);
       add.setAttribute('aria-label', ADD_FRIEND);
       add.addEventListener('click', () => {
         sheet.close();
@@ -328,8 +326,7 @@ export function createWhoSheet(host: WhoSheetHost): WhoSheet {
         friendRows(shown, rulesNow),
       );
       if (shown.length < others.length) {
-        const more = element('button', 'sheet-row who-sheet-all', showAll(friends.length));
-        more.type = 'button';
+        const more = newButton('sheet-row who-sheet-all', showAll(friends.length));
         more.addEventListener('click', () => {
           all = true;
           draw();
