@@ -83,7 +83,7 @@ export function firePatchesSection(): HTMLElement {
   const section = document.createElement('section');
   const heading = document.createElement('h2');
   heading.textContent =
-    'Inferno patches (ADR 0100 addendum): a scorched blot with flame tongues, inside the zone’s real circle (dashed)';
+    'Inferno patches (ADR 0100 addendum, layered): a scorched blot over a bed of coals and a ring of flames, inside the zone’s real circle (dashed)';
   const row = document.createElement('div');
   row.className = 'row';
   row.append(figure(560, false), figure(560, true), figure(343, false), figure(343, true));

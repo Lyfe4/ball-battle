@@ -199,3 +199,28 @@ four fixes. It replaces this ADR's per-angle bursts. Looks only: no sim change, 
   The sparks are nearly all of it, so they have square ends (round ones cost half as much again
   and don't show at a spark's size) and at most 8 alive. `frame-pacing.touch.browser.test.ts`
   passes.
+
+## Addendum: the Inferno, layered (2026-12-03)
+
+The owner chose the Inferno's look from two options (`proposals-design2`): option A's ball with
+option B's patches. Looks only.
+
+- **The ball** (`ball-designs/inferno.ts`): a warm glow inside its edge, three layers of flame
+  (ember red, orange, amber; `fireEmber`, `fireOrange`, `fireAmber`), each a tall middle tongue
+  and two leaning out, round a white-hot core, with three embers rising off the tips. The flames
+  flicker; the inner layer and the core swell toward each patch it drops (`dropBuild`) and shrink
+  back as one drops. At phone size, no embers. Its icon everywhere (home, the manual, picks,
+  bars) is the same design.
+- **The patches** (`fire-patches.ts`, `fire-tongues.ts`): a scorched blot with a ragged edge
+  filling the zone's circle, a bed of coals (orange round an amber heart) brighter just after
+  each burn, and a ring of nine layered flames standing just inside the edge, back ones behind,
+  lower and fainter as it burns out. The thin rim at the reach went: the blot's edge is it. One
+  flame shape for both (`fire-shapes.ts`).
+- **Inside the circle**: `fire-tongues.test.ts` checks every flame, tip (with its lean) and base
+  (its widest and lowest), stays inside its zone's circle at every tick of its life, moving and
+  still; it fails with the ring moved out to 0.9 of the radius.
+- **Reduced motion**: the flames stand at their middle height, the core keeps its middle size, no
+  embers rise; the patches' flames only burn lower and fade.
+- **Measured**: six burning patches at once cost 6.0 ms against 4.2 ms before (the phone court at
+  2×, Chromium, CPU slowed 6×, 300 frames each), about 0.3 ms unslowed.
+  `frame-pacing.touch.browser.test.ts` passes. The online build's scripts grew 0.1 kB.

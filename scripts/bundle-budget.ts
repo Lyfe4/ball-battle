@@ -40,13 +40,18 @@
 // panel imports no code from the first script's modules but what they hand it: an import of
 // motion.ts (which keeps state) made the bundler move it, with dom.ts and the close button, into a
 // shared chunk index.html loads at start, which only hid them from this check.
+// The looks batch (2026-12-04, ADR 0100 addenda): with the progress sync (#311) and #314's savings
+// in main, the Inferno's layered fire took the online build's scripts from 206.9 to 207.1 kB (the
+// first script 132.0 kB). Everything it adds is drawn in a fight; its colours and circles share the
+// render helpers, and no dead theme token or code was left to take out. The scripts' budget up to
+// 208 kB, the smallest step past it; the first script's kept.
 import { gzipSync } from 'node:zlib';
 
 /**
  * Gzipped bytes allowed for all of a build's scripts, for its first script alone, and for all of
  * its stylesheets.
  */
-export const BUDGET = { scripts: 207 * 1024, firstScript: 137 * 1024, styles: 28 * 1024 } as const;
+export const BUDGET = { scripts: 208 * 1024, firstScript: 137 * 1024, styles: 28 * 1024 } as const;
 
 export interface BundledFile {
   readonly name: string;
