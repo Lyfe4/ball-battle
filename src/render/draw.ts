@@ -1,23 +1,22 @@
 import { sideHealth, sideOf } from '../sim/side.ts';
-import { ownerColor } from './ball-colors.ts';
 import { drawRewinds } from './draw-rewind.ts';
 import type { RewindTrail } from './rewind.ts';
 import type { BallState, DefinitionLookup, Vec2, WorldState } from '../sim/types.ts';
 import { BALL_DESIGNS } from './ball-designs/index.ts';
 import { designView, paintDesign } from './ball-designs/paint.ts';
 import type { BallDesign } from './ball-designs/types.ts';
-import { ballColor, isRepeatOfEarlierBall } from './ball-colors.ts';
+import { ballColor, isRepeatOfEarlierBall, ownerColor } from './ball-colors.ts';
 import {
   drawHealthBar,
   drawKnockouts,
-  drawParticles,
   drawSmears,
   drawStatuses,
   drawWinnerRing,
   withBallTransform,
 } from './draw-feel.ts';
 import type { Knockout, Spark, Squash, Strike, WinnerRing } from './effects.ts';
-import type { Dot } from './particles.ts';
+import { drawHits } from './draw-hits.ts';
+import type { HitFrame } from './hits.ts';
 import type { Smear } from './motion-smear.ts';
 import { drawHealPulse, drawSourceChip } from './draw-cues.ts';
 import type { SourceChip } from './source-chips.ts';
@@ -55,7 +54,7 @@ export interface FrameEffects {
   readonly heal: (ballId: string) => number;
   /** Health its latest heal restored, which sizes the pulse. */
   readonly healAmount: (ballId: string) => number;
-  /** Recent projectile hits. */
+  /** Minions shot or struck down: a crunch where each was. */
   readonly sparks: readonly Spark[];
   /** Zones that just struck. */
   readonly strikes: readonly Strike[];
@@ -64,7 +63,10 @@ export interface FrameEffects {
   readonly squash: (ballId: string) => Squash | undefined;
   /** Health the bar's ghost segment reaches down from (equal to health when there is none). */
   readonly ghost: (ballId: string, health: number) => number;
-  readonly particles: readonly Dot[];
+  /** How opaque the bar's lost chunk is (hits.ts); fully when absent. */
+  readonly ghostAlpha?: (ballId: string) => number;
+  /** Hits' sparks, rings and meeting flashes (hits.ts); none if absent. */
+  readonly hits?: HitFrame;
   /** Balls breaking apart; their bodies are replaced by shards. */
   readonly knockouts: readonly Knockout[];
   readonly winner: WinnerRing | undefined;
@@ -85,7 +87,7 @@ export interface FrameEffects {
   /** Mirages' copies popping and Jousters' lances landing (ADR 0077). */
   readonly copyPops: readonly CopyPopMoment[];
   readonly lances: readonly LanceMoment[];
-  /** Bumps' bursts, shots ending on a wall and the Sniper's trace (ADR 0100); none if absent. */
+  /** Shots ending on a wall and the Sniper's trace (ADR 0100); none if absent. */
   readonly hitMarks?: HitMarkFrame;
   /** How each floating ball drifts (drift.ts): its shadow trails it, its knot swings. */
   readonly drift: (ballId: string) => Vec2;
@@ -105,7 +107,6 @@ export const NO_EFFECTS: FrameEffects = {
   shake: { x: 0, y: 0 },
   squash: () => undefined,
   ghost: (_ballId, health) => health,
-  particles: [],
   knockouts: [],
   winner: undefined,
   intro: () => ({ scale: 1, alpha: 1 }),
@@ -232,7 +233,7 @@ export function drawWorld(
   drawProjectiles(ctx, world, definitions);
   drawSparks(ctx, effects.sparks);
   drawStrikes(ctx, world, effects.strikes, definitions, effects.reducedMotion);
-  drawParticles(ctx, effects.particles);
+  drawHits(ctx, world, definitions, effects.hits, effects.reducedMotion);
   drawPops(ctx, world, effects.pops, effects.reducedMotion);
   drawCopyPops(ctx, effects.copyPops, effects.reducedMotion);
   drawLanceHits(ctx, effects.lances, effects.reducedMotion);
@@ -240,13 +241,14 @@ export function drawWorld(
   for (const ball of world.balls) {
     const maxHealth = definitions.get(ball.definitionId)?.maxHealth;
     if (ball.health > 0 && maxHealth !== undefined) {
-      const ghost = effects.ghost(ball.id, ball.health);
+      const ghost = effects.ghost(ball.id, ball.health) / maxHealth;
       // A Slime half's bar is its own share of the whole, coloured by its side's (ADR 0060).
       const side = sideHealth(world.balls, sideOf(ball)) / maxHealth;
-      drawHealthBar(ctx, ball, ball.health / maxHealth, ghost / maxHealth, size, side);
+      const share = ball.health / maxHealth;
+      drawHealthBar(ctx, ball, share, ghost, size, side, effects.ghostAlpha?.(ball.id));
     }
   }
-  // Over the bars, so "Direct!" is never crossed by one (ADR 0100).
+  // A shot's puff on the wall, over the bars like the rest of a hit (ADR 0100).
   drawHitMarks(ctx, world, definitions, effects);
   // Unseen damage: who dealt it, beside the bar it came off (ADR 0036).
   for (const { targetId, sourceId, strength } of effects.chips) {

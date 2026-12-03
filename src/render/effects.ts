@@ -1,5 +1,7 @@
-import type { SimEvent, Vec2 } from '../sim/types.ts';
-import { impactsOf, impactStrength, shakeOf, type WallBounce } from './impact.ts';
+import type { SimEvent, Vec2, WorldState } from '../sim/types.ts';
+import { shakeOf, type WallBounce } from './impact.ts';
+import { createHitTracker } from './hit-tracker.ts';
+import type { HitFrame } from './hits.ts';
 import {
   ghostDone,
   ghostHealth,
@@ -9,23 +11,20 @@ import {
   winnerRing,
   type GhostEntry,
 } from './motion.ts';
-import { burst, burstSeed, particleAt, type Dot, type Particle } from './particles.ts';
+import { burstSeed } from './particles.ts';
 import { theme } from './theme.ts';
 import { duckProgress, duckStartOnHit } from './tortoise-duck.ts';
-
-/** How long a damage flash lasts, in effect-time milliseconds. */
-export const FLASH_MS = 200;
 
 /** How long a heal pulse lasts, in effect-time milliseconds. */
 export const HEAL_MS = 520;
 
-/** How long a projectile hit spark lasts, in effect-time milliseconds. */
+/** How long a minion's crunch lasts (shot or struck down), in effect-time milliseconds. */
 export const SPARK_MS = 250;
 
 /** How long a zone strike's flash and bolt last, in effect-time milliseconds. */
 export const STRIKE_MS = 350;
 
-/** A spark where a projectile hit, with its strength from 1 (just hit) down to 0. */
+/** A minion's crunch where it was shot or struck down, from 1 (just now) down to 0. */
 export interface Spark {
   readonly point: Vec2;
   readonly strength: number;
@@ -48,6 +47,8 @@ export interface Squash {
   readonly normal: Vec2;
   readonly along: number;
   readonly across: number;
+  /** A hit's: its centre moves this share of its radius along `normal` (hits.ts). */
+  readonly shift?: number;
 }
 
 /** A ball that was knocked out and is breaking apart, `elapsedMs` into it. */
@@ -71,12 +72,13 @@ export interface WinnerRing {
  * from the final blow still fades out after the match has stopped ticking.
  */
 export interface Effects {
-  apply(events: readonly SimEvent[], nowMs: number): void;
+  /** `previous`, the world a tick before, gives a shot's way and a ball's size (hits.ts). */
+  apply(events: readonly SimEvent[], nowMs: number, previous?: WorldState): void;
   /** Wall bounces read from consecutive worlds (see wallBounces). */
   bounced(bounces: readonly WallBounce[], nowMs: number): void;
-  /** Reduced motion: no shake, squash, particles or shards; a static winner ring. */
+  /** Reduced motion: no shake, squash or shards, sparks that don't fly; a static winner ring. */
   setReducedMotion(reduced: boolean): void;
-  /** Flash strength for a ball, from 1 (just hit) down to 0. */
+  /** Flash strength for a ball, from 1 (a heavy hit) down to 0, by its last hit (hits.ts). */
   flash(ballId: string, nowMs: number): number;
   /** Heal pulse strength for a ball, from 1 (just healed) down to 0. */
   heal(ballId: string, nowMs: number): number;
@@ -91,7 +93,10 @@ export interface Effects {
   squash(ballId: string, nowMs: number): Squash | undefined;
   /** Health the bar's ghost segment reaches down from; equal to `health` when there is none. */
   ghost(ballId: string, health: number, nowMs: number): number;
-  particles(nowMs: number): readonly Dot[];
+  /** How opaque the bar's lost chunk is: white at the hit, paler as it drains. */
+  ghostAlpha(ballId: string, nowMs: number): number;
+  /** Hits' sparks, rings and meeting flashes (hits.ts, draw-hits.ts). */
+  hits(nowMs: number): HitFrame;
   /** Screen offset in world units. */
   shake(nowMs: number): Vec2;
   /**
@@ -128,16 +133,17 @@ function fade(start: number | undefined, nowMs: number, durationMs: number): num
 
 export function createEffects(): Effects {
   let reduced = false;
-  const flashStarts = new Map<string, number>();
+  /** Each ball's last hit, and the hits' sparks, rings and meeting flashes (hits.ts). */
+  const hits = createHitTracker();
   const healStarts = new Map<string, number>();
   const healAmounts = new Map<string, number>();
   const glanceStarts = new Map<string, number>();
   const duckStarts = new Map<string, number>();
+  /** Wall bounces' squashes; a hit's own squash comes first (hits.ts). */
   const squashes = new Map<string, { normal: Vec2; amount: number; startMs: number }>();
   const ghosts = new Map<string, GhostEntry>();
   let sparkStarts: { readonly point: Vec2; readonly start: number }[] = [];
   let strikeStarts: (Omit<Strike, 'strength'> & { readonly start: number })[] = [];
-  let particles: Particle[] = [];
   let shake: { amplitude: number; startMs: number } | undefined;
   let knockouts: { ballId: string; startMs: number; seed: number }[] = [];
   let winner: { ballId: string; startMs: number } | undefined;
@@ -146,8 +152,6 @@ export function createEffects(): Effects {
   let stickerAtMs: number | undefined;
   let celebrationEndMs: number | undefined;
 
-  const flash = (ballId: string, nowMs: number): number =>
-    fade(flashStarts.get(ballId), nowMs, FLASH_MS);
   const glance = (ballId: string, nowMs: number): number =>
     fade(glanceStarts.get(ballId), nowMs, theme.glanceMs);
   const heal = (ballId: string, nowMs: number): number =>
@@ -155,31 +159,10 @@ export function createEffects(): Effects {
   const squashActive = (nowMs: number): boolean =>
     [...squashes.values()].some(({ startMs }) => progress(startMs, nowMs, theme.squashMs) < 1);
 
-  const applyImpacts = (events: readonly SimEvent[], nowMs: number): void => {
-    const tick = events[0]?.tick ?? 0;
-    for (const impact of impactsOf(events)) {
-      const strength = impactStrength(impact.damage);
-      if (impact.normal !== undefined) {
-        const amount = theme.squashImpact * strength;
-        squashes.set(impact.targetId, { normal: impact.normal, amount, startMs: nowMs });
-      }
-      // A bump shows its own burst by how head-on it was (hit-marks.ts, ADR 0100): dots only for
-      // the rest (a shot, a minion's bite).
-      if (impact.point !== undefined && impact.normal === undefined && !reduced) {
-        particles.push(...burst(impact.point, strength, burstSeed(tick, impact.targetId), nowMs));
-      }
-    }
-    // Bounded however busy a match gets: the oldest particles go first.
-    if (particles.length > theme.particleCap) particles = particles.slice(-theme.particleCap);
-    const amplitude = shakeOf(events);
-    if (amplitude > 0) shake = { amplitude, startMs: nowMs };
-  };
-
   return {
-    apply(events, nowMs) {
+    apply(events, nowMs, previous) {
       for (const event of events) {
         if (event.type === 'damage') {
-          flashStarts.set(event.targetId, nowMs);
           const before = event.healthAfter + event.amount;
           const from = ghostHealth(ghosts.get(event.targetId), before, nowMs);
           ghosts.set(event.targetId, { from, startMs: nowMs });
@@ -194,9 +177,6 @@ export function createEffects(): Effects {
         if (event.type === 'hitReduced') {
           glanceStarts.set(event.ballId, nowMs);
           duckStarts.set(event.ballId, duckStartOnHit(duckStarts.get(event.ballId), nowMs));
-        }
-        if (event.type === 'projectileHit' || event.type === 'minionHit') {
-          sparkStarts.push({ point: event.point, start: nowMs });
         }
         // A minion shot or struck down crunches where it was (ADR 0026).
         if (event.type === 'minionDestroyed' && event.reason !== 'lifetime') {
@@ -226,7 +206,9 @@ export function createEffects(): Effects {
           }
         }
       }
-      applyImpacts(events, nowMs);
+      hits.apply(events, nowMs, previous);
+      const amplitude = shakeOf(events);
+      if (amplitude > 0) shake = { amplitude, startMs: nowMs };
     },
     bounced(bounces, nowMs) {
       for (const { ballId, normal } of bounces) {
@@ -236,7 +218,7 @@ export function createEffects(): Effects {
     setReducedMotion(next) {
       reduced = next;
     },
-    flash,
+    flash: hits.flash,
     heal,
     healAmount: (ballId) => healAmounts.get(ballId) ?? 0,
     glance,
@@ -257,8 +239,11 @@ export function createEffects(): Effects {
       }));
     },
     squash(ballId, nowMs) {
+      if (reduced) return undefined;
+      const squashed = hits.squash(ballId, nowMs);
+      if (squashed !== undefined) return squashed;
       const entry = squashes.get(ballId);
-      if (reduced || entry === undefined) return undefined;
+      if (entry === undefined) return undefined;
       const p = progress(entry.startMs, nowMs, theme.squashMs);
       if (p >= 1) return undefined;
       return { normal: entry.normal, ...squashScale(entry.amount, p) };
@@ -268,11 +253,8 @@ export function createEffects(): Effects {
       if (entry !== undefined && ghostDone(entry, nowMs)) ghosts.delete(ballId);
       return ghostHealth(ghosts.get(ballId), health, nowMs);
     },
-    particles(nowMs) {
-      const dots = particles.map((particle) => particleAt(particle, nowMs));
-      particles = particles.filter((_, index) => dots[index] !== undefined);
-      return dots.filter((dot): dot is Dot => dot !== undefined);
-    },
+    ghostAlpha: hits.ghostAlpha,
+    hits: hits.frame,
     shake(nowMs) {
       if (reduced || shake === undefined) return { x: 0, y: 0 };
       return shakeOffset(shake.amplitude, progress(shake.startMs, nowMs, theme.shakeMs), nowMs);
@@ -301,12 +283,11 @@ export function createEffects(): Effects {
     },
     isActive(nowMs) {
       return (
-        [...flashStarts.keys()].some((ballId) => flash(ballId, nowMs) > 0) ||
+        hits.active(nowMs) ||
         [...healStarts.keys()].some((ballId) => heal(ballId, nowMs) > 0) ||
         [...glanceStarts.keys()].some((ballId) => glance(ballId, nowMs) > 0) ||
         sparkStarts.some(({ start }) => fade(start, nowMs, SPARK_MS) > 0) ||
         strikeStarts.some(({ start }) => fade(start, nowMs, STRIKE_MS) > 0) ||
-        particles.some((particle) => particleAt(particle, nowMs) !== undefined) ||
         squashActive(nowMs) ||
         [...ghosts.values()].some((entry) => !ghostDone(entry, nowMs)) ||
         (shake !== undefined && progress(shake.startMs, nowMs, theme.shakeMs) < 1) ||
@@ -316,7 +297,7 @@ export function createEffects(): Effects {
       );
     },
     reset() {
-      flashStarts.clear();
+      hits.reset();
       healStarts.clear();
       healAmounts.clear();
       glanceStarts.clear();
@@ -325,7 +306,6 @@ export function createEffects(): Effects {
       ghosts.clear();
       sparkStarts = [];
       strikeStarts = [];
-      particles = [];
       shake = undefined;
       knockouts = [];
       winner = undefined;

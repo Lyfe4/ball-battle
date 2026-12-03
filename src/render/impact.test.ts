@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { red, withBalls } from '../sim/test-support.ts';
 import type { DamageEvent, SimEvent } from '../sim/types.ts';
 import { createWorld } from '../sim/world.ts';
+import { HIT_HEAVY } from './hits.ts';
 import { feelOf, impactsOf, impactStrength, shakeOf, wallBounces } from './impact.ts';
 import { theme } from './theme.ts';
 
@@ -40,7 +41,7 @@ const knockedOut: SimEvent = {
 };
 
 describe('impactsOf', () => {
-  it('sums one tick of damage per ball, with the contact point and push direction', () => {
+  it('sums one tick of damage per ball', () => {
     const impacts = impactsOf([
       collision,
       damage('ball-1', 14, 'contact'),
@@ -48,15 +49,15 @@ describe('impactsOf', () => {
       damage('ball-1', 10, 'ability'),
     ]);
     expect(impacts).toStrictEqual([
-      { targetId: 'ball-1', damage: 24, point: { x: 500, y: 400 }, normal: { x: 1, y: 0 } },
-      { targetId: 'ball-0', damage: 6, point: { x: 500, y: 400 }, normal: { x: -1, y: 0 } },
+      { targetId: 'ball-1', damage: 24 },
+      { targetId: 'ball-0', damage: 6 },
     ]);
   });
 
-  it('has no point or normal for a zone hit, and ignores zero damage', () => {
+  it('ignores zero damage', () => {
     expect(
       impactsOf([damage('ball-0', 28, 'ability'), damage('ball-1', 0, 'contact')]),
-    ).toStrictEqual([{ targetId: 'ball-0', damage: 28, point: undefined, normal: undefined }]);
+    ).toStrictEqual([{ targetId: 'ball-0', damage: 28 }]);
   });
 
   it('scales strength up to the full-impact damage', () => {
@@ -68,16 +69,16 @@ describe('impactsOf', () => {
 
 describe('feelOf', () => {
   it('does nothing for an ordinary hit', () => {
-    expect(feelOf([damage('ball-1', theme.heavyHitDamage - 1, 'contact')], false)).toStrictEqual({
+    expect(feelOf([damage('ball-1', HIT_HEAVY - 1, 'contact')], false)).toStrictEqual({
       hitStopMs: 0,
     });
   });
 
   it('holds longer for a harder heavy hit, within the theme range', () => {
-    const heavy = feelOf([damage('ball-1', theme.heavyHitDamage, 'contact')], false).hitStopMs;
+    const heavy = feelOf([damage('ball-1', HIT_HEAVY, 'contact')], false).hitStopMs;
     const full = feelOf([damage('ball-1', theme.fullImpactDamage + 5, 'contact')], false).hitStopMs;
-    expect(heavy).toBe(theme.hitStopMinMs);
-    expect(full).toBe(theme.hitStopMaxMs);
+    expect(heavy).toBe(60);
+    expect(full).toBe(95);
   });
 
   it('holds on a knockout and slows down when the match ends by knockout', () => {

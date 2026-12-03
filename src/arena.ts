@@ -21,7 +21,6 @@ import { createEffects } from './render/effects.ts';
 import { createArenaTicks } from './arena-ticks.ts';
 import { interpolateWorld } from './render/interpolate.ts';
 import { createMoments } from './render/moments.ts';
-import { directStickers } from './app/direct-stickers.ts';
 import { smearsOf } from './render/motion-smear.ts';
 import { createRewinds } from './render/rewind.ts';
 import { createSourceChips } from './render/source-chips.ts';
@@ -125,7 +124,7 @@ export function createArena(
   const ctx = context;
   const effects = createEffects();
   const rewinds = createRewinds();
-  const moments = createMoments({ direct: directStickers(location.search) });
+  const moments = createMoments();
   const drift = createDrift();
   const sourceChips = createSourceChips();
   const reducedMotionQuery = reducedMotion();
@@ -199,7 +198,8 @@ export function createArena(
       shake: effects.shake(now),
       squash: (ballId) => effects.squash(ballId, now),
       ghost: (ballId, health) => effects.ghost(ballId, health, now),
-      particles: effects.particles(now),
+      ghostAlpha: (ballId) => effects.ghostAlpha(ballId, now),
+      hits: effects.hits(now),
       knockouts: effects.knockouts(now),
       winner: effects.winner(now),
       intro: (index) => introLook(index, now, reduced),

@@ -380,16 +380,11 @@ export const theme = {
 
   /**
    * Battle feel (ADR 0007). Durations are effect-time milliseconds unless they say real; sizes are
-   * world units. Damage thresholds are per ball per tick (a Speedster's hit plus its stack bonus
-   * counts as one impact). Measured over 100 seeds per matchup: under a third of non-knockout hits
-   * are heavy in any matchup (most in Storm mirrors, where every lightning hit is), none in Archer
-   * or Vampire mirrors.
+   * world units. A hit's flash, squash, sparks and pause by how much it dealt are hits.ts (the ADR
+   * 0100 addendum on hit effects v3).
    */
-  heavyHitDamage: 26,
-  /** Damage that counts as a full-strength impact for particles and squash. */
+  /** Damage that sounds a full-strength bump (sound/cues.ts, impactStrength). */
   fullImpactDamage: 28,
-  hitStopMinMs: 45,
-  hitStopMaxMs: 80,
   knockoutHitStopMs: 110,
   /**
    * Screen shake on knockouts only, small and capped. Shaking on big hits too fired on up to 44%
@@ -398,22 +393,13 @@ export const theme = {
   shakeKnockoutOffset: 7,
   shakeMs: 240,
   shakeHz: 26,
-  /** Squash along the impact normal, recovering over squashMs. Wall bounces squash less. */
-  squashImpact: 0.14,
+  /** A wall bounce's squash, recovering over squashMs (a hit's own is hits.ts). */
   squashWall: 0.06,
   squashMs: 150,
   /** The part of a health bar just lost: holds, then drains down to the new health. */
-  healthGhost: 'rgba(255, 248, 238, 0.7)',
+  healthGhost: '#ffffff',
   ghostHoldMs: 300,
   ghostDrainMs: 450,
-  /** Impact particles: a few dots, more for a harder hit, never more than particleCap alive. */
-  particleColor: '#ffe07a',
-  particleMin: 2,
-  particleMax: 6,
-  particleSpeed: 380,
-  particleRadius: 5,
-  particleMs: 360,
-  particleCap: 40,
   /** Knockout: brief slow-mo (real ms), the loser breaks into shards, the winner pulses. */
   knockoutSlowMoScale: 0.35,
   knockoutSlowMoRealMs: 500,
