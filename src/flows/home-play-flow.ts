@@ -15,7 +15,7 @@ import { BOT_LEVEL_STORAGE_KEY } from '../app/bot-level.ts';
 import { PLAY_FORMAT_STORAGE_KEY } from '../app/modes.ts';
 import { SERIES_LENGTH_STORAGE_KEY } from '../app/series-length.ts';
 import { back, button, settle, tossed, until, visible } from './page-support.ts';
-import { closeSheet, openSheet, playMeta, sheetChoice } from './play-sheet-support.ts';
+import { closeSheet, openSheet, playMeta, sheetChoice, sheetOrder } from './play-sheet-support.ts';
 
 const search = () => location.search;
 const click = (target: Element) => userEvent.click(target, { timeout: 10_000 });
@@ -175,7 +175,7 @@ async function sheetRules(): Promise<void> {
   checkStop('the sheet');
   expect(
     visible('dialog.play-sheet .segmented-label').map((label) => label.textContent),
-  ).toStrictEqual(['Bot', 'Length', 'Format', 'Picking']);
+  ).toStrictEqual(sheetOrder());
   expect(
     visible('dialog.play-sheet .play-sheet-format .segmented-text').map((t) => t.textContent),
   ).toStrictEqual(['Reveal', 'Showdown', 'Blind']);

@@ -40,3 +40,9 @@ export async function closeSheet(): Promise<void> {
   await settle();
   expect(document.activeElement).toBe(visible('.play-box')[0]);
 }
+
+/** The groups under Against, as shown: the bot's level last on a phone, second beside. */
+export function sheetOrder(): string[] {
+  const rules = ['Length', 'Format', 'Picking'];
+  return matchMedia('(min-aspect-ratio: 5/4)').matches ? ['Bot', ...rules] : [...rules, 'Bot'];
+}

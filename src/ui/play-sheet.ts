@@ -1,3 +1,4 @@
+import { BESIDE_LAYOUT } from '../app/layout-query.ts';
 import { botChooses, SETUP_FORMATS, type Opponent, type PlayChoice } from '../app/modes.ts';
 import type { Way } from '../app/first-series.ts';
 import type { LineupKind } from '../sim/draft.ts';
@@ -194,15 +195,26 @@ export function createPlaySheet(
       }
     },
   );
-  // Who (the bot's level, or how against a friend) and how long, then the format and the picking:
-  // in the box's own order, one under the other on a phone, two columns beside.
+  // Who and how long, then the format and the picking, one under the other on a phone with the
+  // bot's level last; beside, two columns, the level second in who's. Moved in the page, not by
+  // CSS order, so a screen reader and Tab meet them as they are shown.
   const who = element('div', 'play-sheet-column');
-  who.append(againstRoot, levelRoot, howRoot, lengthRoot);
+  who.append(againstRoot, howRoot, lengthRoot);
   const rulesColumn = element('div', 'play-sheet-column');
   rulesColumn.append(formatRoot, pickingRoot);
   const groups = element('div', 'play-sheet-groups');
   groups.append(who, rulesColumn);
   sheet.content.append(groups);
+  const beside = matchMedia(BESIDE_LAYOUT);
+  function placeLevel(): void {
+    const focused = levelRoot.contains(document.activeElement) ? document.activeElement : null;
+    if (beside.matches) who.insertBefore(levelRoot, howRoot);
+    else rulesColumn.append(levelRoot);
+    // Moving a focused button drops its focus: a phone turned with the level in hand keeps it.
+    if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
+  }
+  placeLevel();
+  beside.addEventListener('change', placeLevel);
 
   function render(): void {
     const current = rules();
