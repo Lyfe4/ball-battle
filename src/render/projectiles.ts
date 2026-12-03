@@ -9,6 +9,7 @@ import { drawTrace } from './draw-hit-marks.ts';
 import type { TraceMark } from './hit-marks.ts';
 import { BALL_DESIGNS } from './ball-designs/index.ts';
 import { theme } from './theme.ts';
+import { TAU } from './circle.ts';
 
 /**
  * Arrows and other projectiles: a short streak behind a round head, in the owner's colour. Once
@@ -48,7 +49,7 @@ export function drawProjectiles(
       ctx.stroke();
     }
     ctx.beginPath();
-    ctx.arc(x, y, projectile.radius, 0, Math.PI * 2);
+    ctx.arc(x, y, projectile.radius, 0, TAU);
     ctx.fillStyle = color;
     ctx.fill();
   }

@@ -1,5 +1,6 @@
 import { theme } from '../theme.ts';
 import type { BallDesign, Painter } from './types.ts';
+import { TAU, fillCircle } from '../circle.ts';
 
 type Point = readonly [number, number];
 
@@ -23,7 +24,7 @@ const HOOD_EDGE_RIGHT: readonly Point[] = [
 ];
 /** Where the hood meets the ball's edge, each side: angles in radians (0 right, y down). */
 const HOOD_FROM = Math.atan2(0.42, -0.9);
-const HOOD_TO = Math.atan2(0.42, 0.9) + Math.PI * 2;
+const HOOD_TO = Math.atan2(0.42, 0.9) + TAU;
 /** The wolf's muzzle down the front of the hood, from between its eyes to its nose at the rim. */
 const MUZZLE: readonly Point[] = [
   [-0.12, -0.56],
@@ -94,9 +95,7 @@ function drawShadowedFace(p: Painter, r: number): void {
   p.save();
   p.translate(0, 0.24 * r);
   p.scale(1, 0.75);
-  p.beginPath();
-  p.arc(0, 0, 0.6 * r, 0, Math.PI * 2);
-  p.fill();
+  fillCircle(p, 0, 0, 0.6 * r);
   p.restore();
   // Two narrow eyes glinting out of the dark, the brightest thing on the ball, each with a white point.
   p.fillStyle = theme.hunterEyeGlint;
@@ -113,7 +112,7 @@ function drawShadowedFace(p: Painter, r: number): void {
   p.beginPath();
   for (const side of [-1, 1]) {
     p.moveTo(side * 0.22 * r + 0.038 * r, 0.23 * r);
-    p.arc(side * 0.22 * r, 0.23 * r, 0.038 * r, 0, Math.PI * 2);
+    p.arc(side * 0.22 * r, 0.23 * r, 0.038 * r, 0, TAU);
   }
   p.fill();
 }
@@ -193,7 +192,7 @@ function drawWolf(p: Painter, r: number, accent: string): void {
   p.fillStyle = accent;
   p.beginPath();
   p.moveTo(0.075 * r, -0.17 * r);
-  p.arc(0, -0.17 * r, 0.075 * r, 0, Math.PI * 2);
+  p.arc(0, -0.17 * r, 0.075 * r, 0, TAU);
   p.fill();
   p.beginPath();
   for (const side of [-1, 1]) {

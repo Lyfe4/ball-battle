@@ -5,6 +5,7 @@ import { CURSE_FUSE_TICKS, hexCurseOf } from '../sim/balls/hex.ts';
 import type { WorldState } from '../sim/types.ts';
 import { hexagonPath } from './ball-designs/hex.ts';
 import { theme } from './theme.ts';
+import { fillCircle } from './circle.ts';
 
 /** How much of the fuse is left on `tick`, from 1 (just laid) down to 0 (bursting). */
 export function curseLeft(curse: { readonly burstTick: number }, tick: number): number {
@@ -43,18 +44,14 @@ export function drawCurses(
     // The badge: dark, on the ball's lower edge, with the Hex's hexagon and a dot.
     const badge = theme.curseBadgeSize * r;
     ctx.fillStyle = theme.curseBadge;
-    ctx.beginPath();
-    ctx.arc(x, y + r, badge, 0, Math.PI * 2);
-    ctx.fill();
+    fillCircle(ctx, x, y + r, badge);
     ctx.strokeStyle = theme.curseRune;
     ctx.lineWidth = theme.markLine * r;
     ctx.lineJoin = 'round';
     hexagonPath(ctx, x, y + r, badge * 0.62);
     ctx.stroke();
     ctx.fillStyle = theme.curseRune;
-    ctx.beginPath();
-    ctx.arc(x, y + r, badge * 0.2, 0, Math.PI * 2);
-    ctx.fill();
+    fillCircle(ctx, x, y + r, badge * 0.2);
     ctx.restore();
   }
 }

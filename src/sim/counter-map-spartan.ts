@@ -1,6 +1,7 @@
 // Counter-map entries for the Spartan (ADR 0047), the Guardian's replacement: every pair of the
 // Spartan with another ball. The map is in counter-map.ts; its checks in scripts/counter-map.ts.
 import type { CounterEntry } from './counter-map.ts';
+import { pair } from './counter-pair.ts';
 
 /**
  * The Spartan plants its shield (every hit does half while it is up, and it slows down), then throws
@@ -9,106 +10,23 @@ import type { CounterEntry } from './counter-map.ts';
  * strike it is too slow to leave and the rewind that undoes its spear.
  */
 export const SPARTAN_ENTRIES: readonly CounterEntry[] = [
-  {
-    x: 'spartan',
-    y: 'brawler',
-    intended: 'even',
-  },
-  {
-    x: 'spartan',
-    y: 'speedster',
-    intended: 'even',
-  },
-  {
-    x: 'spartan',
-    y: 'vampire',
-    intended: 'x',
-    level: 'strong',
-  },
-  {
-    x: 'spartan',
-    y: 'archer',
-    intended: 'even',
-  },
-  {
-    x: 'spartan',
-    y: 'storm',
-    intended: 'y',
-    level: 'strong',
-  },
-  {
-    x: 'spartan',
-    y: 'frost',
-    intended: 'even',
-  },
-  {
-    x: 'spartan',
-    y: 'thorns',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'spartan',
-    y: 'venom',
-    intended: 'even',
-  },
-  {
-    x: 'spartan',
-    y: 'berserker',
-    intended: 'even',
-  },
-  {
-    x: 'spartan',
-    y: 'sniper',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'spartan',
-    y: 'quake',
-    intended: 'even',
-  },
-  {
-    x: 'spartan',
-    y: 'magnet',
-    intended: 'even',
-  },
-  {
-    x: 'spartan',
-    y: 'necromancer',
-    intended: 'even',
-  },
-  {
-    x: 'spartan',
-    y: 'chrono',
-    intended: 'y',
-    level: 'strong',
-  },
-  {
-    x: 'spartan',
-    y: 'titan',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'spartan',
-    y: 'inferno',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'spartan',
-    y: 'boomerang',
-    intended: 'even',
-  },
-  {
-    x: 'spartan',
-    y: 'bomber',
-    intended: 'even',
-  },
-  {
-    x: 'spartan',
-    y: 'bloom',
-    intended: 'even',
-  },
+  pair('spartan', 'brawler', 'even'),
+  pair('spartan', 'speedster', 'even'),
+  pair('spartan', 'vampire', 'x', 'strong'),
+  pair('spartan', 'archer', 'even'),
+  pair('spartan', 'storm', 'y', 'strong'),
+  pair('spartan', 'frost', 'even'),
+  pair('spartan', 'thorns', 'x', 'edge'),
+  pair('spartan', 'venom', 'even'),
+  pair('spartan', 'berserker', 'even'),
+  pair('spartan', 'sniper', 'y', 'edge'),
+  pair('spartan', 'quake', 'even'),
+  pair('spartan', 'magnet', 'even'),
+  pair('spartan', 'necromancer', 'even'),
+  pair('spartan', 'chrono', 'y', 'strong'),
+  pair('spartan', 'titan', 'x', 'edge'),
+  pair('spartan', 'inferno', 'x', 'edge'),
+  pair('spartan', 'boomerang', 'even'),
+  pair('spartan', 'bomber', 'even'),
+  pair('spartan', 'bloom', 'even'),
 ];

@@ -37,7 +37,7 @@ describe('the chosen option has one look', () => {
     const pressing = files(SRC, '.ts').filter((file) => file.text.includes("'aria-pressed'"));
     expect(pressing.length).toBeGreaterThan(0);
     const without = pressing
-      .filter((file) => !/element\('button', '[^']*\bchoice\b/.test(file.text))
+      .filter((file) => !/(?:element\('button', |newButton\()'[^']*\bchoice\b/.test(file.text))
       .map((file) => file.path);
     expect(without).toStrictEqual([]);
   });

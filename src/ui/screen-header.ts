@@ -1,5 +1,5 @@
 import type { TabId } from '../app/tabs.ts';
-import { element } from './dom.ts';
+import { element, newButton } from './dom.ts';
 import { shapeIcon } from './icons.ts';
 import { createSettingsToggle } from './settings-menu.ts';
 import { createSymbolLegend } from './symbol-legend.ts';
@@ -64,8 +64,7 @@ export function createScreenHeader(
   // every screen. Back where the screen has one; on a tab screen the shell puts the avatar here
   // (shell.ts), and a build without accounts leaves it empty.
   const lead = createLeadSlot(options.tab);
-  const back = element('button', 'screen-back', '‹');
-  back.type = 'button';
+  const back = newButton('screen-back', '‹');
   back.dataset['sound'] = 'back';
   back.setAttribute('aria-label', backLabel);
   back.addEventListener('click', onBack);

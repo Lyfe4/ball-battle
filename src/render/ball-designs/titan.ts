@@ -6,6 +6,7 @@ import { STANDARD_BALL_RADIUS } from '../../sim/constants.ts';
 import { MAX_RADIUS } from '../../sim/balls/titan.ts';
 import { theme } from '../theme.ts';
 import type { BallDesign, Painter } from './types.ts';
+import { TAU, fillCircle } from '../circle.ts';
 
 type Point = readonly [number, number];
 
@@ -129,7 +130,7 @@ export const titanDesign: BallDesign = {
     p.save();
     // The face fills the ball: everything is cut to its edge.
     p.beginPath();
-    p.arc(0, 0, r, 0, Math.PI * 2);
+    p.arc(0, 0, r, 0, TAU);
     p.clip();
     stone(p, r, accent, alpha);
     // The shadow the brow casts and the nose in it, then the brow over them.
@@ -155,9 +156,7 @@ export const titanDesign: BallDesign = {
     p.fill();
     const eyeY = BROW_TOP + depth + SHADOW * 0.5 + 0.02;
     for (const x of [-0.32, 0.32]) {
-      p.beginPath();
-      p.arc(x * r, eyeY * r, 0.085 * r, 0, Math.PI * 2);
-      p.fill();
+      fillCircle(p, x * r, eyeY * r, 0.085 * r);
     }
     jaw(p, r, alpha);
     p.restore();

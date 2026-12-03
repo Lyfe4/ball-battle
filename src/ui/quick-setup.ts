@@ -6,7 +6,7 @@ import type { BallInfoLink } from './balls/ball-link.ts';
 import { createMatchupLegend } from './balls/matchup-legend.ts';
 import { leanOf, leanWordsOf, levelOf, matchupTip, setMark, symbolOf } from './balls/matchups.ts';
 import { verdictOf } from './balls/verdict.ts';
-import { element, setText } from './dom.ts';
+import { element, setText, newButton } from './dom.ts';
 import { showReason } from './balls/reason-slot.ts';
 import { onReasons, reasonsReady } from './balls/reasons.ts';
 import { markSymbol } from './symbol-tooltip.ts';
@@ -62,8 +62,7 @@ export function createQuickSetup(
   slotRow.setAttribute('aria-label', 'Slot to fill');
   const slots = (['a', 'b'] as const).map((slot) => {
     const holder = element('div', 'quick-slot-holder');
-    const button = element('button', 'quick-slot choice');
-    button.type = 'button';
+    const button = newButton('quick-slot choice');
     const badge = element('span', 'quick-slot-badge');
     const icon = element('canvas', 'quick-slot-icon');
     const art = element('span', 'quick-slot-art');
@@ -112,8 +111,7 @@ export function createQuickSetup(
   // What the tiles' marks are against: the ball in the other slot, as its drawing.
   const legend = createMatchupLegend();
 
-  const start = element('button', 'hud-button hud-button-primary quick-start', 'Start match');
-  start.type = 'button';
+  const start = newButton('hud-button hud-button-primary quick-start', 'Start match');
   start.addEventListener('click', () => {
     actions.onStart({ ...picks });
   });

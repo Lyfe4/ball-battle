@@ -9,8 +9,8 @@ import type { BallState, WorldState } from '../sim/types.ts';
 import { flareCharge, fizzleOf, RAYS, sinceFlare } from './ball-designs/ra.ts';
 import { flareRingReach } from './rings.ts';
 import { theme } from './theme.ts';
+import { TAU, fillCircle, strokeCircle } from './circle.ts';
 
-const TAU = Math.PI * 2;
 /** A fixed scatter in [0, 1) for spark `i`: the same every replay, no randomness. */
 const scatter = (i: number): number => {
   const x = Math.sin(i * 12.9898) * 43758.5453;
@@ -62,15 +62,12 @@ function drawFizzle(
     const a = (i * TAU) / RAYS - Math.PI / 2;
     const out = ball.radius * (1.02 + (still ? 0 : 0.5 * t));
     ctx.globalAlpha = 0.55 * (1 - t);
-    ctx.beginPath();
-    ctx.arc(
+    fillCircle(
+      ctx,
       ball.position.x + Math.cos(a) * out,
       ball.position.y + Math.sin(a) * out - (still ? 0 : 18 * t),
       7 + 9 * t,
-      0,
-      TAU,
     );
-    ctx.fill();
   }
   ctx.restore();
 }
@@ -96,9 +93,7 @@ function drawBurst(
   light.addColorStop(1, 'rgba(255, 241, 184, 0)');
   ctx.globalAlpha = (still ? 0.2 : 0.55) * fade * fade;
   ctx.fillStyle = light;
-  ctx.beginPath();
-  ctx.arc(x, y, reach, 0, TAU);
-  ctx.fill();
+  fillCircle(ctx, x, y, reach);
   if (!still) {
     // Heat shimmer: faint wavering rings inside the light.
     ctx.globalAlpha = 0.22 * fade;
@@ -120,16 +115,12 @@ function drawBurst(
     ctx.globalAlpha = 0.45 * fade;
     ctx.strokeStyle = theme.raSpark;
     ctx.lineWidth = 46 * fade + 10;
-    ctx.beginPath();
-    ctx.arc(x, y, reach, 0, TAU);
-    ctx.stroke();
+    strokeCircle(ctx, x, y, reach);
   }
   ctx.globalAlpha = (still ? 0.7 : 1) * fade;
   ctx.strokeStyle = still ? theme.raFlareRing : theme.raFlareInner;
   ctx.lineWidth = theme.flareLine * (still ? 0.7 : 0.6 + fade);
-  ctx.beginPath();
-  ctx.arc(x, y, reach, 0, TAU);
-  ctx.stroke();
+  strokeCircle(ctx, x, y, reach);
   if (!still) {
     ctx.fillStyle = theme.raRayHot;
     for (let i = 0; i < RAYS; i += 1) {
@@ -177,9 +168,7 @@ function drawScorch(
     ctx.save();
     ctx.globalAlpha = 0.5 * (1 - t);
     ctx.fillStyle = theme.raChar;
-    ctx.beginPath();
-    ctx.arc(x, y, ball.radius, 0, TAU);
-    ctx.fill();
+    fillCircle(ctx, x, y, ball.radius);
     ctx.globalAlpha = 0.9 * (1 - t);
     ctx.strokeStyle = theme.raEmber;
     ctx.lineWidth = 6;
@@ -192,9 +181,7 @@ function drawScorch(
     for (let i = 0; i < 3; i += 1) {
       const rise = still ? 0.3 : t;
       ctx.globalAlpha = 0.45 * (1 - t);
-      ctx.beginPath();
-      ctx.arc(x + (i - 1) * 16, y - ball.radius - 10 - 50 * rise - i * 6, 8 + 10 * rise, 0, TAU);
-      ctx.fill();
+      fillCircle(ctx, x + (i - 1) * 16, y - ball.radius - 10 - 50 * rise - i * 6, 8 + 10 * rise);
     }
     ctx.restore();
   }

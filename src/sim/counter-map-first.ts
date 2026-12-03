@@ -2,6 +2,7 @@
 // checks are in counter-map.ts (and scripts/counter-map.ts); a new ball adds its entries in the
 // file for its batch.
 import type { CounterEntry } from './counter-map.ts';
+import { pair } from './counter-pair.ts';
 
 /**
  * The Brawler as the safe pick, even against everyone but Thorns, its one designed counter
@@ -14,37 +15,10 @@ import type { CounterEntry } from './counter-map.ts';
  * the redesign's second group.
  */
 export const FIRST_ENTRIES: readonly CounterEntry[] = [
-  {
-    x: 'brawler',
-    y: 'speedster',
-    intended: 'even',
-  },
-  {
-    x: 'frost',
-    y: 'speedster',
-    intended: 'x',
-    level: 'strong',
-  },
-  {
-    x: 'brawler',
-    y: 'frost',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'thorns',
-    y: 'brawler',
-    intended: 'x',
-    level: 'strong',
-  },
-  {
-    x: 'thorns',
-    y: 'speedster',
-    intended: 'even',
-  },
-  {
-    x: 'thorns',
-    y: 'frost',
-    intended: 'even',
-  },
+  pair('brawler', 'speedster', 'even'),
+  pair('frost', 'speedster', 'x', 'strong'),
+  pair('brawler', 'frost', 'y', 'edge'),
+  pair('thorns', 'brawler', 'x', 'strong'),
+  pair('thorns', 'speedster', 'even'),
+  pair('thorns', 'frost', 'even'),
 ];

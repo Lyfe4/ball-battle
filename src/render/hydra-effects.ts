@@ -4,8 +4,8 @@
 import type { WorldState } from '../sim/types.ts';
 import { headAt, headsOf, sinceGrew } from './ball-designs/hydra.ts';
 import { theme } from './theme.ts';
+import { TAU } from './circle.ts';
 
-const TAU = Math.PI * 2;
 const scatter = (i: number): number => {
   const x = Math.sin(i * 39.346 + 0.5) * 43758.5453;
   return x - Math.floor(x);

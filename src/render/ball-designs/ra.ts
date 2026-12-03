@@ -2,6 +2,7 @@ import { CHARGE_TICKS } from '../../sim/balls/ra.ts';
 import type { BallState } from '../../sim/types.ts';
 import { theme } from '../theme.ts';
 import type { BallDesign, Painter } from './types.ts';
+import { TAU, fillCircle, strokeCircle } from '../circle.ts';
 
 /** Its rays, one more lit for every twelfth of the charge. */
 export const RAYS = 12;
@@ -70,9 +71,7 @@ function drawEye(p: Painter, r: number, simple: boolean): void {
   p.fill();
   p.stroke();
   p.fillStyle = theme.raKohl;
-  p.beginPath();
-  p.arc(0.02 * r, 0.0, (simple ? 0.12 : 0.1) * r, 0, Math.PI * 2);
-  p.fill();
+  fillCircle(p, 0.02 * r, 0.0, (simple ? 0.12 : 0.1) * r);
   if (simple) return;
   p.beginPath();
   p.moveTo(-0.38 * r, -0.16 * r);
@@ -138,7 +137,7 @@ export const raDesign: BallDesign = {
       p.restore();
     }
     p.beginPath();
-    p.arc(0, 0, 0.5 * r, 0, Math.PI * 2);
+    p.arc(0, 0, 0.5 * r, 0, TAU);
     p.fillStyle = theme.raCore;
     p.fill();
     p.lineWidth = (simple ? 0.09 : 0.06) * r;
@@ -153,9 +152,7 @@ export const raDesign: BallDesign = {
       p.save();
       p.globalAlpha *= (reduced ? 0.5 : 0.9) * (1 - flash / theme.raFlashTicks);
       p.fillStyle = theme.raRayHot;
-      p.beginPath();
-      p.arc(0, 0, r, 0, Math.PI * 2);
-      p.fill();
+      fillCircle(p, 0, 0, r);
       p.restore();
     }
   },
@@ -170,9 +167,7 @@ export const raDesign: BallDesign = {
     p.globalAlpha *= Math.min(1, glow);
     p.strokeStyle = charge > 0.9 ? theme.raHaloHot : theme.raHalo;
     p.lineWidth = theme.flareGlow * r;
-    p.beginPath();
-    p.arc(0, 0, r * (1 + theme.flareGlow / 2), 0, Math.PI * 2);
-    p.stroke();
+    strokeCircle(p, 0, 0, r * (1 + theme.flareGlow / 2));
     p.restore();
   },
 };

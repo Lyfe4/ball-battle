@@ -1,6 +1,7 @@
 import { lifestealFor, thirstyUntilOf, vampire } from '../../sim/balls/vampire.ts';
 import { theme } from '../theme.ts';
 import type { BallDesign, Painter } from './types.ts';
+import { TAU } from '../circle.ts';
 
 /**
  * The collar's outer edge, as a fraction of r: inset so a rim of the ball's colour keeps its round
@@ -78,7 +79,7 @@ function drawFangs(p: Painter, r: number, thirst: number): void {
   for (const side of [-1, 1]) {
     const x = side * FANG.x * r;
     p.moveTo(x + drop, tip * r + drop * 0.5);
-    p.arc(x, tip * r + drop * 0.5, drop, 0, Math.PI * 2);
+    p.arc(x, tip * r + drop * 0.5, drop, 0, TAU);
   }
   p.fill();
 }

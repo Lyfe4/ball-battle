@@ -1,6 +1,6 @@
 // The Friends tab's "Add a friend" field (ADR 0079, PR (c)): the notice's field look, its own Add
 // button, and one line under it for what happened.
-import { element } from '../dom.ts';
+import { element, newButton } from '../dom.ts';
 
 export interface AddField {
   readonly field: HTMLElement;
@@ -23,8 +23,7 @@ export function addField(): AddField {
   input.setAttribute('autocorrect', 'off');
   input.placeholder = 'Username or friend code';
   label.htmlFor = input.id;
-  const add = element('button', 'hud-button friends-add-button', 'Add');
-  add.type = 'button';
+  const add = newButton('hud-button friends-add-button', 'Add');
   const said = element('p', 'friends-said');
   said.setAttribute('role', 'status');
   const row = element('div', 'friends-add-row');
@@ -53,8 +52,7 @@ export function friendCodeRow(): {
 } {
   const codeRow = element('p', 'friends-code');
   const codeText = element('strong', 'friends-code-value');
-  const copy = element('button', 'hud-button hud-button-compact friends-copy', 'Copy');
-  copy.type = 'button';
+  const copy = newButton('hud-button hud-button-compact friends-copy', 'Copy');
   copy.setAttribute('aria-label', 'Copy your friend code');
   codeRow.append(element('span', 'friends-code-label', 'Your friend code'), codeText, copy);
   return { codeRow, codeText, copy };
