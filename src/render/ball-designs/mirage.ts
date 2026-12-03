@@ -14,6 +14,7 @@ import {
 } from '../../sim/balls/mirage.ts';
 import { theme } from '../theme.ts';
 import type { BallDesign, DesignView, Painter } from './types.ts';
+import { clamp01 } from '../curves.ts';
 
 /**
  * A closed circle of radius `r` whose edge rises and falls `waves` times round by `reach` r,
@@ -50,7 +51,7 @@ export function wavyCircle(
  */
 export function copyReadiness(state: MirageState, tick: number): number {
   if (state.copyOn || state.backAt <= FIRST_COPY_TICK) return 1;
-  return Math.min(1, Math.max(0, 1 - (state.backAt - tick) / COPY_BACK_TICKS));
+  return clamp01(1 - (state.backAt - tick) / COPY_BACK_TICKS);
 }
 
 /**

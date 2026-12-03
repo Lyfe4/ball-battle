@@ -10,8 +10,7 @@ import type { Smear } from './motion-smear.ts';
 import { shardAt, shardPieces } from './particles.ts';
 import { theme } from './theme.ts';
 import { TAU, strokeCircle } from './circle.ts';
-
-const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
+import { clamp01 } from './curves.ts';
 
 /**
  * Runs `draw` with the ball squashed along its impact normal and scaled and faded for the intro,

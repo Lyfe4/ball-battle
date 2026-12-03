@@ -3,6 +3,7 @@
 import { theme } from '../theme.ts';
 import type { Painter } from './types.ts';
 import { TAU } from '../circle.ts';
+import { clamp01 } from '../curves.ts';
 
 /** Points round half a jaw, from one hinge to the other: fixed ratios, no trigonometry per frame. */
 const HALF: readonly (readonly [number, number])[] = Array.from({ length: 9 }, (_, k) => {
@@ -20,7 +21,7 @@ const TOOTH_LENGTH = 0.42;
  * from trapSnapGap to trapClampGap over trapSnapTicks, then holds.
  */
 export function clampGap(since: number): number {
-  const shut = Math.min(1, Math.max(0, since / theme.trapSnapTicks));
+  const shut = clamp01(since / theme.trapSnapTicks);
   return theme.trapSnapGap + (theme.trapClampGap - theme.trapSnapGap) * shut;
 }
 

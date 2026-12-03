@@ -8,6 +8,7 @@ import { tentaclesFor } from '../sim/balls/kraken.ts';
 import type { BallState, WorldState } from '../sim/types.ts';
 import { theme } from './theme.ts';
 import { TAU, fillCircle, strokeCircle } from './circle.ts';
+import { clamp01 } from './curves.ts';
 
 /** Ripples where the tentacles will rise. Drawn under the balls. */
 export function drawRipples(
@@ -19,7 +20,7 @@ export function drawRipples(
     const state = krakenStateOf(kraken);
     if (state === undefined || kraken.health <= 0 || state.burstTick < 0) continue;
     // 0 as they are called, 1 as the tentacles rise.
-    const near = Math.min(1, Math.max(0, 1 - (state.burstTick - world.tick) / RIPPLE_TICKS));
+    const near = clamp01(1 - (state.burstTick - world.tick) / RIPPLE_TICKS);
     const drift = reducedMotion
       ? 0
       : (world.tick % theme.krakenRippleTicks) / theme.krakenRippleTicks;
@@ -180,7 +181,7 @@ export function drawTentacles(ctx: CanvasRenderingContext2D, world: WorldState):
     for (const [id, crushTick] of Object.entries(state.holds)) {
       const ball = world.balls.find((other) => other.id === id);
       if (ball === undefined || ball.health <= 0) continue;
-      const held = Math.min(1, Math.max(0, 1 - (crushTick - world.tick) / HOLD_TICKS));
+      const held = clamp01(1 - (crushTick - world.tick) / HOLD_TICKS);
       const rise = Math.min(1, held / theme.krakenRiseShare);
       const count = tentaclesFor(ball.radius);
       const sweep = TAU / count + theme.krakenCoilOverlap;

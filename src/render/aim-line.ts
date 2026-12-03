@@ -3,6 +3,7 @@
 import { CHARGE_TICKS, chargeOf } from '../sim/balls/sniper.ts';
 import type { BallState, Vec2 } from '../sim/types.ts';
 import { theme } from './theme.ts';
+import { clamp01 } from './curves.ts';
 
 /**
  * How far a ray from `origin` along the unit vector `direction` travels before it leaves the
@@ -34,7 +35,7 @@ export function aimLineOf(ball: BallState, tick: number, size: number): AimLine 
     y: ball.position.y + aim.y * ball.radius,
   };
   const length = distanceToWall(from, aim, size);
-  const progress = Math.min(1, Math.max(0, 1 - (charge.fireTick - tick) / CHARGE_TICKS));
+  const progress = clamp01(1 - (charge.fireTick - tick) / CHARGE_TICKS);
   return { from, to: { x: from.x + aim.x * length, y: from.y + aim.y * length }, progress };
 }
 
