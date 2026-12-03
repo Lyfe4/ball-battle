@@ -8,6 +8,7 @@ import { drawMirage, wavyCircle } from './ball-designs/mirage.ts';
 import type { CopyPopMoment } from './moments.ts';
 import { theme } from './theme.ts';
 import { strokeCircle } from './circle.ts';
+import { clamp01 } from './curves.ts';
 
 /** Every live Mirage's copy while it shows. `colorOf` is the ball's colour as drawn. */
 export function drawCopies(
@@ -22,7 +23,7 @@ export function drawCopies(
     if (state?.copyOn !== true) continue;
     const at = copyPosition(ball.position, state, world.arena.size);
     const since = world.tick - state.backAt;
-    const shimmer = Math.min(1, Math.max(0, since / theme.copyShimmerTicks));
+    const shimmer = clamp01(since / theme.copyShimmerTicks);
     const r = ball.radius;
     // Its waves turn round once every copyWobbleTicks of the sim's clock.
     const phase = reducedMotion ? 0 : ((world.tick / theme.copyWobbleTicks) % 1) * Math.PI * 2;
@@ -74,7 +75,7 @@ export function drawCopyPops(
     for (let ring = 0; ring < theme.copyPopRings; ring++) {
       // Each ring a little behind the last, so the burst ripples.
       const lag = ring * 0.18;
-      const own = Math.min(1, Math.max(0, (t - lag) / (1 - lag)));
+      const own = clamp01((t - lag) / (1 - lag));
       if (own <= 0 || own >= 1) continue;
       const out = reducedMotion ? 0.5 : 1 - (1 - own) * (1 - own);
       ctx.globalAlpha = (1 - own) * (1 - ring * 0.25);

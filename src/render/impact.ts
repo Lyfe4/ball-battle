@@ -4,6 +4,7 @@ import { DT } from '../sim/constants.ts';
 import type { SimEvent, Vec2, WorldState } from '../sim/types.ts';
 import { hitStopOf } from './hits.ts';
 import { theme } from './theme.ts';
+import { clamp01 } from './curves.ts';
 
 /** All the damage one ball took in one tick. */
 export interface Impact {
@@ -22,8 +23,6 @@ export interface Feel {
   readonly hitStopMs: number;
   readonly slowMo?: { readonly ms: number; readonly scale: number };
 }
-
-const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
 /** Impact strength from 0 to 1, where theme.fullImpactDamage is full strength. */
 export function impactStrength(damage: number): number {
