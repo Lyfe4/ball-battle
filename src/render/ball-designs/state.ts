@@ -28,17 +28,6 @@ export function useSimpleDesign(radiusCssPx: number): boolean {
   return radiusCssPx < theme.simpleDesignBelowPx;
 }
 
-/**
- * Brightness of the Storm's bolt, 0 to 1: rises with the charge, then flickers in the last stretch
- * before a strike, stepped by sim tick so a replay flickers the same way.
- */
-export function stormFlicker(fraction: number, tick: number): number {
-  const level = theme.stormBoltMinAlpha + (1 - theme.stormBoltMinAlpha) * fraction;
-  if (fraction < theme.stormFlickerFrom || fraction >= 1) return level;
-  const dim = Math.floor(tick / theme.stormFlickerTicks) % 2 === 1;
-  return dim ? level * theme.stormFlickerDim : level;
-}
-
 /** Unit vector of a velocity, or undefined when the ball is not moving. */
 export function velocityHeading(velocity: Vec2): Vec2 | undefined {
   const length = Math.sqrt(velocity.x * velocity.x + velocity.y * velocity.y);

@@ -8,7 +8,6 @@ import {
   aimHeading,
   chargeFraction,
   rageCrackCount,
-  stormFlicker,
   streakCount,
   useSimpleDesign,
   velocityHeading,
@@ -50,23 +49,6 @@ describe('ball designs', () => {
     expect(useSimpleDesign(50 * (340 / 1016))).toBe(true);
     // A desktop arena (about 720 CSS px) shows even the smallest ball (38 units) in full.
     expect(useSimpleDesign(38 * (720 / 1016))).toBe(false);
-  });
-
-  describe('stormFlicker', () => {
-    it('brightens steadily with the charge before the flicker window', () => {
-      expect(stormFlicker(0, 0)).toBe(theme.stormBoltMinAlpha);
-      expect(stormFlicker(0.5, 7)).toBeGreaterThan(stormFlicker(0.2, 7));
-      expect(stormFlicker(1, 7)).toBe(1);
-    });
-
-    it('flickers by tick in the last stretch, the same way every time', () => {
-      const fraction = (1 + theme.stormFlickerFrom) / 2;
-      const levels = Array.from({ length: 12 }, (_, tick) => stormFlicker(fraction, tick));
-      expect(new Set(levels).size).toBe(2);
-      expect(levels).toStrictEqual(
-        Array.from({ length: 12 }, (_, tick) => stormFlicker(fraction, tick)),
-      );
-    });
   });
 
   describe('headings', () => {
