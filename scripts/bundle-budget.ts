@@ -33,6 +33,13 @@
 // included, so they can't be a chunk. With feedback 1's screens beside them: the online build's
 // first script 135.3 kB and its scripts 203.9 kB. Budgets about 2 and 3 kB over that, room for the
 // Sniper's and the Inferno's looks after it: 137 and 207 kB.
+// Over again (2026-12-04): the account's progress (#306) and the Quake's shockwave (#307) took the
+// online build's first script to 137.1 kB. The settings menu's panel became a chunk asked for as
+// the page starts (settings-panel.ts): nothing of it shows until a gear is pressed. Its code and
+// the menu's placing rules left the first script, 137.1 to 135.0 kB; the scripts 206.3 kB. The
+// panel imports no code from the first script's modules but what they hand it: an import of
+// motion.ts (which keeps state) made the bundler move it, with dom.ts and the close button, into a
+// shared chunk index.html loads at start, which only hid them from this check.
 import { gzipSync } from 'node:zlib';
 
 /**
