@@ -2,7 +2,7 @@
 // under it; against the bot Change balls (the same rules, a new lineup) and Home; online Home alone
 // beside a Rematch. Each says what it does in a second line; its name is its first.
 import { busyOnClick } from '../busy-button.ts';
-import { element } from '../dom.ts';
+import { element, newButton } from '../dom.ts';
 
 export interface EndButtonActions {
   /** Offline: same lineups, new seed. Online: ask the friend, or say yes (a request). */
@@ -15,8 +15,7 @@ export interface EndButtonActions {
 
 /** A button with its name, and what it does under it. */
 function twoLine(name: string, sub: string, className: string): HTMLButtonElement {
-  const node = element('button', className);
-  node.type = 'button';
+  const node = newButton(className);
   node.append(element('span', 'hud-button-label', name), element('span', 'hud-button-sub', sub));
   node.setAttribute('aria-label', name);
   return node;
@@ -43,8 +42,7 @@ export function createEndButtons(
     : twoLine('Change balls', 'Same rules, a new lineup', 'hud-button');
   newSeries.type = 'button';
   newSeries.addEventListener('click', actions.onNewSeries);
-  const home = element('button', 'hud-button', 'Home');
-  home.type = 'button';
+  const home = newButton('hud-button', 'Home');
   home.addEventListener('click', () => {
     actions.onHome?.();
   });

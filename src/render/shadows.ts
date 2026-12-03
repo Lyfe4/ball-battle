@@ -7,6 +7,7 @@ import type { Vec2, WorldState } from '../sim/types.ts';
 import { BALL_DESIGNS } from './ball-designs/index.ts';
 import { shadowOffset } from './drift.ts';
 import { theme } from './theme.ts';
+import { fillCircle } from './circle.ts';
 
 /** The shadow of every live ball whose design floats, trailing its drift. */
 export function drawShadows(
@@ -23,9 +24,7 @@ export function drawShadows(
     ctx.fillStyle = theme.shadow;
     ctx.translate(ball.position.x + offset.x, ball.position.y + offset.y);
     ctx.scale(1 + theme.shadowStretch * offset.stretch, theme.shadowSquash);
-    ctx.beginPath();
-    ctx.arc(0, 0, theme.shadowWidth * r, 0, Math.PI * 2);
-    ctx.fill();
+    fillCircle(ctx, 0, 0, theme.shadowWidth * r);
     ctx.restore();
   }
 }

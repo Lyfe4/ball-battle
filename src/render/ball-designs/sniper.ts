@@ -2,6 +2,8 @@ import { CHARGE_TICKS, chargeOf, COOLDOWN_TICKS } from '../../sim/balls/sniper.t
 import type { BallState } from '../../sim/types.ts';
 import { theme } from '../theme.ts';
 import type { BallDesign } from './types.ts';
+import { TAU, fillCircle, strokeCircle } from '../circle.ts';
+import { clamp01 } from '../curves.ts';
 
 interface Scope {
   /** The scope ring's radius, and where each crosshair arm starts and ends, as fractions of r. */
@@ -32,12 +34,12 @@ export interface SniperLook {
 export function sniperLookOf(ball: BallState, tick: number): SniperLook {
   const charge = chargeOf(ball);
   if (charge !== undefined) {
-    const lock = Math.min(1, Math.max(0, 1 - (charge.fireTick - tick) / CHARGE_TICKS));
+    const lock = clamp01(1 - (charge.fireTick - tick) / CHARGE_TICKS);
     return { reload: 1, lock, flash: 0 };
   }
   const next = ball.abilityState['nextChargeTick'];
   if (typeof next !== 'number') return { reload: 1, lock: undefined, flash: 0 };
-  const reload = Math.min(1, Math.max(0, 1 - (next - tick) / COOLDOWN_TICKS));
+  const reload = clamp01(1 - (next - tick) / COOLDOWN_TICKS);
   // The shot left COOLDOWN_TICKS before the next charge (none yet before the first).
   const since = tick - (next - COOLDOWN_TICKS);
   const flash =
@@ -69,15 +71,13 @@ export const sniperDesign: BallDesign = {
     const alpha = p.globalAlpha;
     if (!locked && reload < 1) {
       p.globalAlpha = alpha * theme.sniperRingEmptyAlpha;
-      p.beginPath();
-      p.arc(0, 0, scope.ring * r, 0, Math.PI * 2);
-      p.stroke();
+      strokeCircle(p, 0, 0, scope.ring * r);
       p.globalAlpha = alpha;
     }
     p.beginPath();
     const share = locked ? 1 : reload;
     if (share > 0) {
-      p.arc(0, 0, scope.ring * r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * share);
+      p.arc(0, 0, scope.ring * r, -Math.PI / 2, -Math.PI / 2 + TAU * share);
     }
     for (const [x, y] of [
       [1, 0],
@@ -91,9 +91,7 @@ export const sniperDesign: BallDesign = {
     p.stroke();
 
     p.fillStyle = color;
-    p.beginPath();
-    p.arc(0, 0, (locked ? LOCKED_DOT : DOT) * r * (simple ? 1.4 : 1), 0, Math.PI * 2);
-    p.fill();
+    fillCircle(p, 0, 0, (locked ? LOCKED_DOT : DOT) * r * (simple ? 1.4 : 1));
 
     if (flash > 0) {
       // The muzzle flash: a white-hot star over the centre, fading (it never grows).

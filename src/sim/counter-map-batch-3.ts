@@ -2,6 +2,7 @@
 // every earlier ball and each other. The map is in counter-map.ts; its checks in
 // scripts/counter-map.ts.
 import type { CounterEntry } from './counter-map.ts';
+import { pair } from './counter-pair.ts';
 
 /**
  * Each counter was measured before it was kept (ADR 0026). The Magnet's pull forces a brawl, so it
@@ -18,55 +19,15 @@ import type { CounterEntry } from './counter-map.ts';
  */
 export const BATCH_THREE_ENTRIES: readonly CounterEntry[] = [
   // The Magnet.
-  {
-    x: 'brawler',
-    y: 'magnet',
-    intended: 'even',
-  },
-  {
-    x: 'magnet',
-    y: 'speedster',
-    intended: 'even',
-  },
-  {
-    x: 'magnet',
-    y: 'frost',
-    intended: 'y',
-    level: 'strong',
-  },
-  {
-    x: 'thorns',
-    y: 'magnet',
-    intended: 'x',
-    level: 'strong',
-  },
+  pair('brawler', 'magnet', 'even'),
+  pair('magnet', 'speedster', 'even'),
+  pair('magnet', 'frost', 'y', 'strong'),
+  pair('thorns', 'magnet', 'x', 'strong'),
   // The Ghost.
   // The Necromancer.
-  {
-    x: 'brawler',
-    y: 'necromancer',
-    intended: 'even',
-  },
-  {
-    x: 'necromancer',
-    y: 'speedster',
-    intended: 'even',
-  },
-  {
-    x: 'necromancer',
-    y: 'frost',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'necromancer',
-    y: 'thorns',
-    intended: 'even',
-  },
-  {
-    x: 'magnet',
-    y: 'necromancer',
-    intended: 'x',
-    level: 'edge',
-  },
+  pair('brawler', 'necromancer', 'even'),
+  pair('necromancer', 'speedster', 'even'),
+  pair('necromancer', 'frost', 'y', 'edge'),
+  pair('necromancer', 'thorns', 'even'),
+  pair('magnet', 'necromancer', 'x', 'edge'),
 ];

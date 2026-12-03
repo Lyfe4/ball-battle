@@ -2,6 +2,7 @@ import type { MinionState } from '../sim/minions/types.ts';
 import type { DefinitionLookup, WorldState } from '../sim/types.ts';
 import { ownerColor } from './ball-colors.ts';
 import { theme } from './theme.ts';
+import { TAU, fillCircle } from './circle.ts';
 
 /**
  * One minion as a little skeleton ball (ADR 0026): a bone-white skull, always upright so it reads
@@ -19,7 +20,7 @@ export function drawMinion(
   const r = minion.radius;
   ctx.save();
   ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.arc(x, y, r, 0, TAU);
   ctx.fillStyle = theme.minionBone;
   ctx.fill();
   ctx.lineWidth = r * (simple ? theme.minionRingSimple : theme.minionRing);
@@ -29,9 +30,7 @@ export function drawMinion(
   const eye = simple ? theme.minionEyeSimple : theme.minionEye;
   ctx.fillStyle = theme.minionSocket;
   for (const side of [-1, 1]) {
-    ctx.beginPath();
-    ctx.arc(x + side * eye.x * r, y + eye.y * r, eye.size * r, 0, Math.PI * 2);
-    ctx.fill();
+    fillCircle(ctx, x + side * eye.x * r, y + eye.y * r, eye.size * r);
   }
   // The nose: a small upside-down triangle between and below the eyes.
   const nose = theme.minionNose;

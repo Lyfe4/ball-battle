@@ -4,7 +4,7 @@ import { BEST_OF, type BestOf, type Format, type Lineup } from '../../sim/series
 import type { BallDefinition } from '../../sim/types.ts';
 import { createBallGrid } from '../balls/ball-grid.ts';
 import { busyOnClick } from '../busy-button.ts';
-import { element, setAttr, setHidden, setText } from '../dom.ts';
+import { element, setAttr, setHidden, setText, newButton } from '../dom.ts';
 import {
   completeLineup,
   draftCount,
@@ -129,8 +129,7 @@ export function createLineupStep(
   const teach = createCoach('lineup-guide');
   if (actions.onRules !== undefined) {
     const onRules = actions.onRules;
-    const change = element('button', 'hud-button hud-button-compact lineup-rules', 'Change');
-    change.type = 'button';
+    const change = newButton('hud-button hud-button-compact lineup-rules', 'Change');
     change.setAttribute('aria-label', 'Change the rules');
     change.addEventListener('click', () => {
       onRules();
@@ -143,8 +142,7 @@ export function createLineupStep(
   // Enough slots for the longest series; a shorter one hides the rest.
   const slots = Array.from({ length: Math.max(...BEST_OF) }, (_, index) => {
     const item = element('li', 'lineup-tray-item');
-    const button = element('button', 'lineup-tray-slot');
-    button.type = 'button';
+    const button = newButton('lineup-tray-slot');
     const number = element('span', 'lineup-tray-number', String(index + 1));
     number.setAttribute('aria-hidden', 'true');
     const icon = element('canvas', 'lineup-tray-icon');
@@ -176,8 +174,7 @@ export function createLineupStep(
     },
   });
 
-  const done = element('button', 'hud-button hud-button-primary');
-  done.type = 'button';
+  const done = newButton('hud-button hud-button-primary');
   busyOnClick(done, () => {
     const lineup = completeLineup(draft, size);
     return lineup === undefined ? undefined : actions.onDone(lineup);

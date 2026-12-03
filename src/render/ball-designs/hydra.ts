@@ -2,6 +2,7 @@ import type { BallState } from '../../sim/types.ts';
 import { theme } from '../theme.ts';
 import { drawCollar, drawNeck } from './hydra-necks.ts';
 import type { BallDesign, Painter } from './types.ts';
+import { TAU } from '../circle.ts';
 
 /** Heads it shows: the one it starts with and every one grown (up to five). */
 export function headsOf(ball: BallState): number {
@@ -170,7 +171,7 @@ function drawScales(p: Painter, r: number, simple: boolean): void {
   const step = simple ? 0.26 : 0.17;
   p.save();
   p.beginPath();
-  p.arc(0, 0, r, 0, Math.PI * 2);
+  p.arc(0, 0, r, 0, TAU);
   p.clip();
   p.strokeStyle = theme.hydraScale;
   p.lineWidth = (simple ? 0.05 : 0.035) * r;
@@ -233,7 +234,7 @@ export const hydraDesign: BallDesign = {
     });
     p.save();
     p.beginPath();
-    p.arc(0, 0, r, 0, Math.PI * 2);
+    p.arc(0, 0, r, 0, TAU);
     p.clip();
     // Back to front: in a crown the higher heads are further back, their necks darker and behind.
     const order = heads

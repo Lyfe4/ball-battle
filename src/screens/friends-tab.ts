@@ -12,7 +12,7 @@ import type { WhoAmI } from '../app/who-am-i.ts';
 import type { WhoSource } from '../app/who-source.ts';
 import { knownLive } from '../app/live-memory.ts';
 import { busyOnClick } from '../ui/busy-button.ts';
-import { element, setHidden, setText } from '../ui/dom.ts';
+import { element, setHidden, setText, newButton } from '../ui/dom.ts';
 import { failureCard } from '../ui/online/friends-loading.ts';
 import { createFriendsSection } from '../ui/online/friends-section.ts';
 import { createScreenHeader } from '../ui/screen-header.ts';
@@ -86,8 +86,7 @@ export function createFriendsTab(root: HTMLElement, host: FriendsTabHost): Frien
   const body = element('div', 'friends-tab');
   root.append(header.element, body);
 
-  const challenge = element('button', 'hud-button hud-button-primary', LINK_CARD.button);
-  challenge.type = 'button';
+  const challenge = newButton('hud-button hud-button-primary', LINK_CARD.button);
   const linkText = element('p', 'friends-card-text', LINK_CARD.body);
   const link = card('friends-link-card', LINK_CARD.title, linkText, challenge);
   const linkTitle = link.querySelector<HTMLElement>('.friends-card-title');
@@ -146,8 +145,7 @@ export function createFriendsTab(root: HTMLElement, host: FriendsTabHost): Frien
   function signInCard(): HTMLElement {
     const unlocks = element('ul', 'friends-unlocks');
     unlocks.append(...SIGN_IN_CARD.unlocks.map((line) => element('li', '', line)));
-    const signIn = element('button', 'hud-button hud-button-primary', SIGN_IN_CARD.button);
-    signIn.type = 'button';
+    const signIn = newButton('hud-button hud-button-primary', SIGN_IN_CARD.button);
     signIn.addEventListener('click', host.signIn);
     return card(
       'friends-sign-in-card',

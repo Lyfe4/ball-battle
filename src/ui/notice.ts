@@ -5,7 +5,7 @@
 // (ADR 0055): a sticker, chips, the waiting card (waiting.ts), steps, the link in a quiet box and
 // a quiet action.
 import { busyOnClick } from './busy-button.ts';
-import { element } from './dom.ts';
+import { element, newButton } from './dom.ts';
 import { createScreenHeader, type ScreenHeaderOptions } from './screen-header.ts';
 import type { NoticeContent, NoticeField } from './notice-content.ts';
 import { createStepsBox } from './steps-box.ts';
@@ -26,8 +26,7 @@ function linkBox(link: NonNullable<NoticeContent['link']>): HTMLElement {
   box.append(url);
   const copy = link.copy;
   if (copy !== undefined) {
-    const button = element('button', 'hud-button notice-link-copy', 'Copy');
-    button.type = 'button';
+    const button = newButton('hud-button notice-link-copy', 'Copy');
     button.setAttribute('aria-label', 'Copy link');
     button.addEventListener('click', () => {
       void copy().then((done) => {
@@ -57,8 +56,7 @@ function linkPart(link: NonNullable<NoticeContent['link']>): HTMLElement {
   fold.append(element('summary', 'sheet-row notice-fold-summary', link.fold), body);
   const share = link.share;
   if (share !== undefined) {
-    const button = element('button', 'hud-button notice-fold-share', share.text);
-    button.type = 'button';
+    const button = newButton('hud-button notice-fold-share', share.text);
     button.setAttribute('aria-label', share.label ?? share.text);
     busyOnClick(button, async () => {
       const said = await share.onClick();
@@ -211,8 +209,7 @@ export function createNotice(
       if (content.note !== undefined) rest.push(element('p', 'notice-text', content.note));
       if (content.after instanceof HTMLElement) rest.push(content.after);
       if (content.quiet !== undefined) {
-        const quiet = element('button', 'hud-button notice-quiet', content.quiet.text);
-        quiet.type = 'button';
+        const quiet = newButton('hud-button notice-quiet', content.quiet.text);
         quiet.setAttribute('aria-label', content.quiet.label ?? content.quiet.text);
         busyOnClick(quiet, content.quiet.onClick);
         rest.push(quiet);
@@ -223,8 +220,7 @@ export function createNotice(
           more.append(element('h2', 'friends-group-title notice-more-title', content.moreTitle));
         }
         for (const spec of content.more) {
-          const action = element('button', 'sheet-row', spec.text);
-          action.type = 'button';
+          const action = newButton('sheet-row', spec.text);
           if (spec.opens === true) action.dataset['opens'] = '';
           action.setAttribute('aria-label', spec.label ?? spec.text);
           busyOnClick(action, spec.onClick);
@@ -235,8 +231,7 @@ export function createNotice(
       if (content.danger !== undefined && content.danger.length > 0) {
         const zone = element('div', 'sheet-danger notice-danger');
         for (const spec of content.danger) {
-          const action = element('button', 'sheet-row danger-row', spec.text);
-          action.type = 'button';
+          const action = newButton('sheet-row danger-row', spec.text);
           action.setAttribute('aria-label', spec.label ?? spec.text);
           busyOnClick(action, spec.onClick);
           zone.append(action);

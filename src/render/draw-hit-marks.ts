@@ -6,9 +6,8 @@ import type { DefinitionLookup, Vec2, WorldState } from '../sim/types.ts';
 import { ownerColor } from './ball-colors.ts';
 import type { HitMarkFrame, PuffMark, TraceMark } from './hit-marks.ts';
 import { theme } from './theme.ts';
-
-/** Eases out: fast at first, settling at the end. */
-const easeOut = (t: number): number => 1 - (1 - t) * (1 - t);
+import { TAU } from './circle.ts';
+import { easeOut } from './curves.ts';
 
 function drawPuff(
   ctx: CanvasRenderingContext2D,
@@ -32,7 +31,7 @@ function drawPuff(
   ] as const) {
     const centre = along(distance * swell, side * swell);
     ctx.moveTo(centre.x + radius * swell, centre.y);
-    ctx.arc(centre.x, centre.y, radius * swell, 0, Math.PI * 2);
+    ctx.arc(centre.x, centre.y, radius * swell, 0, TAU);
   }
   ctx.fill();
   // Two chips thrown off the wall, either side of square.

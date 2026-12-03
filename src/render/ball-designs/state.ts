@@ -5,11 +5,12 @@ import { ARENA_SIZE } from '../../sim/constants.ts';
 import type { MinionState } from '../../sim/minions/types.ts';
 import type { BallState, Vec2 } from '../../sim/types.ts';
 import { theme } from '../theme.ts';
+import { clamp01 } from '../curves.ts';
 
 /** How far a cooldown that ends on `nextTick` has recharged by `tick`, from 0 to 1. */
 export function chargeFraction(nextTick: number, tick: number, cooldown: number): number {
   if (cooldown <= 0) return 1;
-  return Math.min(1, Math.max(0, 1 - (nextTick - tick) / cooldown));
+  return clamp01(1 - (nextTick - tick) / cooldown);
 }
 
 /** Speedster gauge bars lit: one per whole stack, never negative. */

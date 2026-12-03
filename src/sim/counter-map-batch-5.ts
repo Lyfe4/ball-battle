@@ -1,6 +1,7 @@
 // Counter-map entries for batch 5, first half: the Boomerang and the Bomber with every earlier ball
 // (ADR 0043). The map is in counter-map.ts; its checks in scripts/counter-map.ts.
 import type { CounterEntry } from './counter-map.ts';
+import { pair } from './counter-pair.ts';
 
 /**
  * Each counter was measured before it was kept (ADR 0043). A boomerang chips twice a throw from
@@ -15,48 +16,12 @@ import type { CounterEntry } from './counter-map.ts';
 export const BATCH_FIVE_ENTRIES: readonly CounterEntry[] = [
   // The Boomerang.
   // The Bomber.
-  {
-    x: 'brawler',
-    y: 'bomber',
-    intended: 'even',
-  },
-  {
-    x: 'bomber',
-    y: 'speedster',
-    intended: 'x',
-    level: 'strong',
-  },
-  {
-    x: 'frost',
-    y: 'bomber',
-    intended: 'even',
-  },
-  {
-    x: 'thorns',
-    y: 'bomber',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'magnet',
-    y: 'bomber',
-    intended: 'even',
-  },
-  {
-    x: 'necromancer',
-    y: 'bomber',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'titan',
-    y: 'bomber',
-    intended: 'even',
-  },
-  {
-    x: 'inferno',
-    y: 'bomber',
-    intended: 'y',
-    level: 'edge',
-  },
+  pair('brawler', 'bomber', 'even'),
+  pair('bomber', 'speedster', 'x', 'strong'),
+  pair('frost', 'bomber', 'even'),
+  pair('thorns', 'bomber', 'y', 'edge'),
+  pair('magnet', 'bomber', 'even'),
+  pair('necromancer', 'bomber', 'y', 'edge'),
+  pair('titan', 'bomber', 'even'),
+  pair('inferno', 'bomber', 'y', 'edge'),
 ];

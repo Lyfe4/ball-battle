@@ -2,6 +2,7 @@ import { DROP_TICKS, FIRST_DROP_TICK } from '../../sim/balls/bomber.ts';
 import { theme } from '../theme.ts';
 import { chargeFraction } from './state.ts';
 import type { BallDesign } from './types.ts';
+import { fillCircle } from '../circle.ts';
 
 /**
  * The bomb and its fuse, as fractions of r: the body, and the fuse as a gentle curve from the
@@ -55,9 +56,7 @@ export const bomberDesign: BallDesign = {
   draw(p, { ball, radius: r, accent, tick }) {
     const left = fuseLeft(nextDropOf(ball.abilityState) ?? FIRST_DROP_TICK, tick);
     p.fillStyle = accent;
-    p.beginPath();
-    p.arc(0, BOMB.y * r, BOMB.radius * r, 0, Math.PI * 2);
-    p.fill();
+    fillCircle(p, 0, BOMB.y * r, BOMB.radius * r);
 
     // What is left of the fuse: the first `left` of the curve, split exactly (de Casteljau), so
     // the same curve shortens rather than changing shape.
@@ -73,12 +72,8 @@ export const bomberDesign: BallDesign = {
     p.stroke();
 
     p.fillStyle = theme.bomberSpark;
-    p.beginPath();
-    p.arc(ex * r, ey * r, FUSE.spark * r, 0, Math.PI * 2);
-    p.fill();
+    fillCircle(p, ex * r, ey * r, FUSE.spark * r);
     p.fillStyle = theme.highlight;
-    p.beginPath();
-    p.arc(ex * r, ey * r, FUSE.core * r, 0, Math.PI * 2);
-    p.fill();
+    fillCircle(p, ex * r, ey * r, FUSE.core * r);
   },
 };
