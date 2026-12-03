@@ -73,7 +73,10 @@ export function createManual(
   previous.type = 'button';
   const next = element('button', 'hud-button manual-step');
   next.type = 'button';
-  steps.append(previous, next);
+  // Where this ball sits in the roster ("5 of 35"): on a phone the steps are a bar that stays
+  // above the tab bar, and the count says the pages run in order (manual.css).
+  const count = element('span', 'manual-step-count');
+  steps.append(previous, count, next);
   let current: string | undefined;
   const step = (by: -1 | 1) => () => {
     const at = roster.indexOf(current ?? '');
@@ -114,6 +117,7 @@ export function createManual(
         // The neighbours by name, so stepping through the roster says where it goes.
         setText(previous, `‹ ${nameAt(at - 1)}`);
         setText(next, `${nameAt(at + 1)} ›`);
+        setText(count, `${String(at + 1)} of ${String(roster.length)}`);
         previous.setAttribute('aria-label', `Previous ball: ${nameAt(at - 1)}`);
         next.setAttribute('aria-label', `Next ball: ${nameAt(at + 1)}`);
       } else {

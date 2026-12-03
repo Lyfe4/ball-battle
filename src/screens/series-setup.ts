@@ -17,7 +17,7 @@ import { createDraftFlow } from './series-draft.ts';
 import { createSetupGuide } from './setup-guide.ts';
 import { loadSetup, saveSetup } from '../app/series-save.ts';
 import { generateSeed } from '../app/fresh-seed.ts';
-import { beginSession, botOf, resolvePicks } from '../app/series-session.ts';
+import { beginSession, botOf, botOpponent, resolvePicks } from '../app/series-session.ts';
 import { writeSeriesModeParams, type SeriesLink } from '../app/series-url.ts';
 import { botFor, DEFAULT_BOT } from '../sim/bot.ts';
 import { indexDefinitions } from '../sim/definitions.ts';
@@ -29,24 +29,17 @@ import {
   formatOf,
   type BestOf,
   type Format,
-  type Opponent,
   type SeriesSetup,
   type SeriesState,
 } from '../sim/series.ts';
 import type { BallDefinition } from '../sim/types.ts';
+import type { BallInfoLink } from '../ui/balls/ball-link.ts';
 import type { Draft } from '../ui/lineup-draft.ts';
 import { createLineupStep } from '../ui/series/lineup-step.ts';
 import { createAnswerStep } from '../ui/series/answer-step.ts';
 import { createResumeCard } from '../ui/series/resume-card.ts';
 import { createRulesStep } from '../ui/series/rules-step.ts';
 import { browserStorage as storage } from '../app/storage.ts';
-
-/** The bot whose lineup was just picked from `seed`, so a verifier can pick it again. */
-const botOpponent = (bot: string, seed: number): Opponent => ({
-  kind: 'bot',
-  bot,
-  lineupSeed: seed,
-});
 
 export type SetupStep = 'rules' | 'lineup' | 'draft' | 'answer';
 
@@ -64,6 +57,8 @@ export interface SeriesSetupHost {
   held(): SeriesState | undefined;
   /** Carries on with the held series. */
   resume(): void;
+  /** The chosen ball's manual page, from the lineup and the draft (Back returns to them). */
+  readonly ballLink: BallInfoLink;
 }
 
 export interface SeriesSetupFlow {
@@ -160,6 +155,7 @@ export function createSeriesSetup(
       });
     },
     onLevel: chooseLevel,
+    ballLink: host.ballLink,
     onChange: (tray) => {
       draft = tray;
       remember();
@@ -234,6 +230,7 @@ export function createSeriesSetup(
   });
 
   const draftFlow = createDraftFlow(balls, {
+    ballLink: host.ballLink,
     save: (session) => {
       drafting = session;
       remember();
