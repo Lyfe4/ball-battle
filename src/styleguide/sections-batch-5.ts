@@ -7,7 +7,7 @@ import { TICK } from './tick.ts';
 
 export const BATCH_FIVE: readonly (readonly [string, readonly Tile[]])[] = [
   [
-    'Boomerang: the bent bar it holds; only a faint shape while its boomerang is in the air (see the phone arena) (ADR 0071)',
+    'Boomerang: the hooked boomerang it holds, teal with cream bands; only a dashed outline while it is in the air, spinning with two faint copies (see the phone arena) (ADR 0071, ADR 0100 addendum)',
     [
       { label: 'idle', id: 'boomerang' },
       { label: 'hit flash', id: 'boomerang', flash: 0.6 },

@@ -230,7 +230,7 @@ export function drawWorld(
   drawKnockouts(ctx, world, definitions, effects.knockouts);
   drawWinnerRing(ctx, world, effects.winner);
   drawMinions(ctx, world, definitions, cssPixelsPerUnit);
-  drawProjectiles(ctx, world, definitions);
+  drawProjectiles(ctx, world, definitions, effects.reducedMotion);
   drawSparks(ctx, effects.sparks);
   drawStrikes(ctx, world, effects.strikes, definitions, effects.reducedMotion);
   drawHits(ctx, world, definitions, effects.hits, effects.reducedMotion);

@@ -224,3 +224,19 @@ option B's patches. Looks only.
 - **Measured**: six burning patches at once cost 6.0 ms against 4.2 ms before (the phone court at
   2×, Chromium, CPU slowed 6×, 300 frames each), about 0.3 ms unslowed.
   `frame-pacing.touch.browser.test.ts` passes. The online build's scripts grew 0.1 kB.
+
+## Addendum: the Boomerang, painted (2026-12-03)
+
+The owner chose option B's shape (`proposals-design2`), recoloured to its turquoise ball. Looks
+only.
+
+- **The shape** (`ball-designs/boomerang.ts`): a hooked boomerang, one long arm and one short,
+  thick at the elbow and tapering to round tips, on a dark edge (`boomerangEdge`), with cream bands
+  (`boomerangBand`) across each arm near its tip: two a tip at full size, one at phone size, where
+  the edge is heavier. The prototype's wood browns became teal (`boomerangWood`), and its dot at
+  the elbow went.
+- **Three states**: in hand, the boomerang; thrown, an empty hand, its dashed outline at 0.6; in
+  flight, the same boomerang spinning a full turn every 10 ticks with two faint copies a little
+  back in its spin. In flight it is a brighter teal (`boomerangFlying`): the darker one read on its
+  ball but was lost on the floor (the first recording). Its icon everywhere is the same design.
+- **Reduced motion**: no spin copies (it still turns, as it did, from the tick).

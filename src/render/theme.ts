@@ -273,13 +273,17 @@ export const theme = {
   fireTongueBase: 0.13,
   burnPulseTicks: 6,
   /**
-   * Batch 5 (ADR 0043). The Boomerang's mark and its boomerang in flight: a bent bar as thick as
-   * this share of r (heavier at small size), spinning a full turn every few ticks while it flies.
+   * The Boomerang (ADR 0043; its look, ADR 0100 addendum "the Boomerang, painted"): teal wood
+   * (brighter in flight, on the floor) on a dark edge with cream bands, boomerangHeld of r to its size in hand, boomerangFlightScale of
+   * its radius in flight, spinning a full turn every boomerangSpinTicks. In the air, its ball shows
+   * a dashed outline at boomerangOutAlpha.
    */
-  /** The faint shape left on the Boomerang while its boomerang is in the air. */
-  boomerangOutAlpha: 0.3,
-  boomerangArm: 0.2,
-  boomerangArmSimple: 0.28,
+  boomerangWood: '#0f766e',
+  boomerangFlying: '#14b8a6',
+  boomerangEdge: '#042f2e',
+  boomerangBand: '#f3e8c8',
+  boomerangHeld: 0.95,
+  boomerangOutAlpha: 0.6,
   boomerangSpinTicks: 10,
   boomerangFlightScale: 3.4,
   /** The Bomber's bomb: the spark on the burning end of its fuse. */

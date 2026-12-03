@@ -4,7 +4,8 @@ import type { DefinitionLookup, WorldState } from '../sim/types.ts';
 import { aimLineOf, laserAlpha } from './aim-line.ts';
 import { ownerColor } from './ball-colors.ts';
 import type { Spark } from './effects.ts';
-import { drawBoomerangBar } from './ball-designs/boomerang.ts';
+import { drawBoomerang } from './ball-designs/boomerang.ts';
+import type { Painter } from './ball-designs/types.ts';
 import { drawTrace } from './draw-hit-marks.ts';
 import type { TraceMark } from './hit-marks.ts';
 import { BALL_DESIGNS } from './ball-designs/index.ts';
@@ -20,12 +21,13 @@ export function drawProjectiles(
   ctx: CanvasRenderingContext2D,
   world: WorldState,
   definitions: DefinitionLookup,
+  still = false,
 ): void {
   if (world.match.status === 'finished') return;
   for (const projectile of world.projectiles) {
     const color = ownerColor(world.balls, definitions, projectile.ownerId);
     if (projectile.returning !== undefined) {
-      drawBoomerang(ctx, projectile.position, projectile.radius, color, world.tick);
+      drawFlyingBoomerang(ctx, projectile.position, projectile.radius, world.tick, still);
       continue;
     }
 
@@ -98,23 +100,39 @@ function drawSpear(
   ctx.restore();
 }
 
+/** Behind a flying boomerang, two faint copies of it a little back in its spin: how far, how faint. */
+const SPIN_COPIES = [
+  [0.9, 0.18],
+  [0.45, 0.35],
+] as const;
+
 /**
- * A boomerang in flight (ADR 0043): the Boomerang's own bent bar in its colour, spinning a full turn
- * every few sim ticks, outlined so it reads on the floor and on a ball.
+ * A boomerang in flight (ADR 0043; its look, ADR 0100 addendum "the Boomerang, painted"): the one
+ * its ball holds, spinning a full turn every few sim ticks, with two faint copies a little back in
+ * its spin. Reduced motion: no copies.
  */
-function drawBoomerang(
+function drawFlyingBoomerang(
   ctx: CanvasRenderingContext2D,
   { x, y }: { readonly x: number; readonly y: number },
   radius: number,
-  color: string,
   tick: number,
+  still: boolean,
 ): void {
   const scale = radius * theme.boomerangFlightScale;
+  const spin = ((tick % theme.boomerangSpinTicks) / theme.boomerangSpinTicks) * Math.PI * 2;
+  const painter: Painter = ctx;
+  for (const [back, alpha] of still ? [] : SPIN_COPIES) {
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.translate(x, y);
+    ctx.rotate(spin - back);
+    drawBoomerang(painter, scale, true, true);
+    ctx.restore();
+  }
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(((tick % theme.boomerangSpinTicks) / theme.boomerangSpinTicks) * Math.PI * 2);
-  drawBoomerangBar(ctx, scale, theme.boomerangArmSimple * 1.5, theme.ballOutline);
-  drawBoomerangBar(ctx, scale, theme.boomerangArmSimple, color);
+  ctx.rotate(spin);
+  drawBoomerang(painter, scale, true, true);
   ctx.restore();
 }
 
