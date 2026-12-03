@@ -5,7 +5,7 @@
 import type { RecentSeries } from '../../api/record.ts';
 import { matchRow } from '../../screens/record-text.ts';
 import { busyOnClick } from '../busy-button.ts';
-import { element } from '../dom.ts';
+import { element, newButton } from '../dom.ts';
 
 export function createMatchRow(
   series: RecentSeries,
@@ -15,8 +15,7 @@ export function createMatchRow(
   const row = matchRow(series, now);
   const item = element('li', 'friends-row profile-match');
   item.dataset['series'] = series.id;
-  const button = element('button', 'friends-who friends-open');
-  button.type = 'button';
+  const button = newButton('friends-who friends-open');
   button.setAttribute('aria-label', row.label);
   const disc = element('span', 'friends-disc friends-disc-row', row.name.slice(0, 1));
   disc.setAttribute('aria-hidden', 'true');

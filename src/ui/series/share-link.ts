@@ -1,7 +1,7 @@
 // The end of a series against the bot: "Copy link", the finished series' address (already in the
 // address bar) to the clipboard, saying what happened. Online series are on the server and the
 // guided first series has nobody to send it to yet (ADR 0090), so neither shows it.
-import { element, setHidden, setText } from '../dom.ts';
+import { setHidden, setText, newButton } from '../dom.ts';
 
 const COPY = 'Copy link';
 
@@ -12,8 +12,7 @@ export interface ShareLink {
 }
 
 export function createShareLink(): ShareLink {
-  const share = element('button', 'hud-button series-share', COPY);
-  share.type = 'button';
+  const share = newButton('hud-button series-share', COPY);
   share.addEventListener('click', () => {
     // No clipboard (an insecure context has none at all, or it was refused): the address bar
     // still holds the link. Asked as a promise either way, so a missing clipboard never throws.

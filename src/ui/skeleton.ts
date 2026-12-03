@@ -4,7 +4,7 @@
 // shows one: the button that moved waits until the next screen is ready (busy-button.ts). It keeps
 // a real way on (ADR 0027): the series has the gear and Home where Leave match will be; the
 // challenge card has Back and the gear. To a screen reader it is one busy status, "Loading…".
-import { element } from './dom.ts';
+import { element, newButton } from './dom.ts';
 import { createScreenHeader } from './screen-header.ts';
 import { createSettingsToggle } from './settings-menu.ts';
 
@@ -71,8 +71,7 @@ export function createSkeleton(root: HTMLElement, kind: SkeletonKind, onWayOut: 
   bar.append(block('line-short'), createSettingsToggle());
   const rows = element('div', 'skeleton-rows');
   rows.append(block('row'), block('row'), block('row'));
-  const home = element('button', 'text-link skeleton-home', 'Home');
-  home.type = 'button';
+  const home = newButton('text-link skeleton-home', 'Home');
   home.addEventListener('click', onWayOut);
   root.replaceChildren(bar, status, block('status'), block('track'), block('banner'), rows, home);
 }

@@ -1,7 +1,7 @@
 import type { Way } from '../app/first-series.ts';
 import { drawBallIcon } from '../render/ball-icon.ts';
 import type { BallDefinition } from '../sim/types.ts';
-import { element, setHidden, setText } from './dom.ts';
+import { element, setHidden, setText, newButton } from './dom.ts';
 import type { Opponent, PlayChoice } from '../app/modes.ts';
 import { busyOnClick } from './busy-button.ts';
 import { shapeIcon } from './icons.ts';
@@ -86,8 +86,7 @@ export function createHome(
   const demo = element('section', 'home-demo');
   demo.setAttribute('aria-label', 'Demo match');
   const demoLine = element('p', 'home-demo-line');
-  const watch = element('button', 'hud-button home-watch', 'Watch the demo');
-  watch.type = 'button';
+  const watch = newButton('hud-button home-watch', 'Watch the demo');
   watch.addEventListener('click', actions.onWatch);
   demo.append(demoLine, watch);
 
@@ -104,8 +103,7 @@ export function createHome(
 
   // What Play starts, in one tappable box (ADR 0081 addendum, Option B): who, then the rules; its
   // arrow the one every link draws (`.text-link::after`). It opens the sheet that changes them.
-  const box = element('button', 'text-link play-box');
-  box.type = 'button';
+  const box = newButton('text-link play-box');
   box.setAttribute('aria-haspopup', 'dialog');
   const boxIcon = element('span', 'play-box-icon');
   const boxWhoLine = element('span', 'play-box-who');
@@ -140,8 +138,7 @@ export function createHome(
   busyOnClick(play, () => (choice === undefined ? undefined : actions.onPlay(choice)));
   // With a series held, Play resumes it; New series, in Free play's row at its end (under Play's
   // end), starts afresh instead: a row of its own cost the demo court 56 px at 390 x 664.
-  const fresh = element('button', 'hud-button hud-button-compact home-new-series', 'New series');
-  fresh.type = 'button';
+  const fresh = newButton('hud-button hud-button-compact home-new-series', 'New series');
   fresh.addEventListener('click', actions.onNewSeries);
   // The box and Play are one row: "Back to your match" takes their place (online-mount.ts), in the
   // same grid cell, so the place keeps its height whichever shows (nothing jumps, ADR 0087).
@@ -151,8 +148,7 @@ export function createHome(
   playPlace.append(playRow);
 
   const link = (text: string, onClick: () => void) => {
-    const button = element('button', 'text-link home-link', text);
-    button.type = 'button';
+    const button = newButton('text-link home-link', text);
     // Named by its words alone: the chevron the link style adds is decoration.
     button.setAttribute('aria-label', text);
     button.addEventListener('click', onClick);

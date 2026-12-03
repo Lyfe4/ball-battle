@@ -5,7 +5,7 @@
 import type { FriendEntry, FriendsResponse } from '../../api/friends.ts';
 import type { ApiResult } from '../../app/api.ts';
 import { busyOnClick } from '../busy-button.ts';
-import { element } from '../dom.ts';
+import { element, newButton } from '../dom.ts';
 
 /** Under this from the screen showing, an answer shows no skeleton at all (ADR 0087 rule 4). */
 export const SKELETON_AFTER_MS = 150;
@@ -84,8 +84,7 @@ export function failureCard(
 ): HTMLElement {
   const card = element('section', 'friends-card friends-failure');
   card.setAttribute('role', 'alert');
-  const again = element('button', 'hud-button', 'Try again');
-  again.type = 'button';
+  const again = newButton('hud-button', 'Try again');
   busyOnClick(again, retry);
   card.append(
     element('h2', 'friends-card-title', title),
