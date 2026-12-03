@@ -86,12 +86,12 @@ const { go, replaceWith, goHome, backOrHome } = createMoves(navigation, showCurr
 const home = createHomeController(getElement('home', HTMLElement), BALLS, BALL_LOOKUP, {
   showWorld,
   go,
-  held: () => series.held(),
+  held: () => seriesScreens.held(),
   resume: () => {
     seriesScreens.resume();
   },
   forget: () => {
-    series.forget();
+    seriesScreens.forget();
   },
   // Online play is made below, and only in builds with it: home offers a friend only there; who
   // by name (ADR 0089) only with accounts.

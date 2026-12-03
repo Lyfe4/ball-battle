@@ -2,7 +2,6 @@ import type { Way } from '../app/first-series.ts';
 import { drawBallIcon } from '../render/ball-icon.ts';
 import type { BallDefinition } from '../sim/types.ts';
 import { element, setHidden, setText } from './dom.ts';
-import type { SeriesState } from '../sim/series.ts';
 import type { Opponent, PlayChoice } from '../app/modes.ts';
 import { busyOnClick } from './busy-button.ts';
 import { shapeIcon } from './icons.ts';
@@ -17,10 +16,9 @@ import {
   friendPlaySpoken,
   PLAY_LABEL,
   playSpoken,
-  RESUME_PLAY,
-  resumeLine,
-  resumeSpoken,
+  heldWords,
 } from './modes-text.ts';
+import type { HeldPlay } from '../app/held-play.ts';
 
 export interface HomeActions {
   /**
@@ -30,7 +28,7 @@ export interface HomeActions {
    * promise is a request: Play stays busy until the next screen can show.
    */
   readonly onPlay: (choice: PlayChoice) => unknown;
-  /** With a series held: forget it and start a fresh one. */
+  /** With a series or a draft held: forget it and start a fresh one. */
   readonly onNewSeries: () => void;
   /** The sheet changed what Play starts: remembered on this device. */
   readonly onChoice: (choice: PlayChoice) => void;
@@ -55,10 +53,11 @@ export interface Home {
   setWaiting(waiting: boolean): void;
   /**
    * The box says what Play starts (`choice`), Play says it too, or against the bot with a series
-   * held, Resume series with its format and score, and New series. `firstVisit` (ADR 0090): no box
+   * held, Resume series with its format and score (a draft under way: Resume draft with its
+   * rules), and New series. `firstVisit` (ADR 0090): no box
    * and no Free play, the pitch in the demo's line, Play's line "Your first series", and the skip.
    */
-  setPlay(choice: PlayChoice, held: SeriesState | undefined, firstVisit?: boolean): void;
+  setPlay(choice: PlayChoice, held: HeldPlay | undefined, firstVisit?: boolean): void;
   /**
    * Arriving on the tab (a visit, a tab, Back): the sheet closes if it was open, and focus moves to
    * Play (or Resume series), the one obvious first action.
@@ -98,7 +97,7 @@ export function createHome(
   // online the Friends list's title. The court has the room the status strip took.
 
   let choice: PlayChoice | undefined;
-  let held: SeriesState | undefined;
+  let held: HeldPlay | undefined;
   /** A first visit (ADR 0090): Play is the one action, the guided first series. */
   let firstVisit = false;
   let demoText = '';
@@ -209,16 +208,16 @@ export function createHome(
     setText(boxRulesLine, boxRules(choice));
     box.setAttribute('aria-label', boxSpoken(choice));
     const bot = choice.opponent === 'bot';
-    const resumed = bot ? held : undefined;
-    setText(playLabel, resumed === undefined ? PLAY_LABEL : RESUME_PLAY.label);
+    const resumed = bot && held !== undefined ? heldWords(held) : undefined;
+    setText(playLabel, resumed?.label ?? PLAY_LABEL);
     // Play's rules are the box's, said to a screen reader in Play's name; a held series has its
-    // own (its format and score), so Resume series shows them, and a first visit has no box, so
-    // Play says what it starts.
-    const meta = resumed === undefined ? (firstVisit ? FIRST_VISIT.play : '') : resumeLine(resumed);
+    // own (its format and score), and a held draft its rules, so Resume shows them, and a first
+    // visit has no box, so Play says what it starts.
+    const meta = resumed === undefined ? (firstVisit ? FIRST_VISIT.play : '') : resumed.line;
     setText(playMeta, meta);
     setHidden(playMeta, meta === '');
     let spoken = friendPlaySpoken(choice.friend, actions.asksWho?.() ?? false);
-    if (bot) spoken = resumed === undefined ? playSpoken(choice.bot) : resumeSpoken(resumed);
+    if (bot) spoken = resumed === undefined ? playSpoken(choice.bot) : resumed.spoken;
     if (firstVisit && resumed === undefined) spoken = FIRST_VISIT.playSpoken;
     play.setAttribute('aria-label', spoken);
     fresh.hidden = resumed === undefined;
