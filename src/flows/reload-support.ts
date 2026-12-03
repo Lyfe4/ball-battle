@@ -61,7 +61,27 @@ function stateOf(framed: Framed, drawn: readonly number[]): string {
   ].join(', ');
 }
 
-/** The page at `search`, in a frame filling the viewport. */
+/**
+ * The page at `search`, in a frame filling the viewport, returned as soon as the frame is in the
+ * page: its window and document are the page's once it has navigated (`waitFor` it). For a flow
+ * that must see the page as it first shows (first-paint-flow.ts): the frame's load event waits for
+ * every request in flight, a lazily loaded chunk included, so after it the first paint is long gone.
+ */
+export function openFramedNow(search: string): Framed {
+  document.body.replaceChildren();
+  document.body.style.margin = '0';
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;border:0';
+  frame.src = `/index.html${search}`;
+  document.body.append(frame);
+  return {
+    frame,
+    win: () => frame.contentWindow ?? expect.fail('No window in the frame'),
+    doc: () => frame.contentDocument ?? expect.fail('No document in the frame'),
+  };
+}
+
+/** The page at `search`, in a frame filling the viewport, once it has loaded. */
 export async function openFramed(search: string): Promise<Framed> {
   document.body.replaceChildren();
   document.body.style.margin = '0';

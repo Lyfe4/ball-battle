@@ -48,3 +48,27 @@ Forget me, the inbox and rematch watches, and what the arena asks of a live seri
 - A move to an online screen in the moment before the chunk has come keeps the old screen a moment
   longer; no button says so (the chunk is asked for at start, so this is rare).
 - Flows on an online build wait for the chunk in `openAs` (`shell-routes-support.ts`).
+
+## Addendum: the Balls manual waits for its code too (2026-12-04)
+
+`shows Balls once, in its place` (`first-paint-flow.ts`) failed now and then in WebKit (1920 x
+1080 and 667 x 320, three runs on 3 December): the grid was not among the landmarks when the stage
+showed and was a moment later. **The app's**: the manual's chunk (`manual-lazy.ts`) drew the
+screen's header at once and its grid when the chunk landed, so the stage could show before its
+content; against a dev server WebKit showed the stage before the grid on every load (a Playwright
+check, slowed or not). **The test's**, why it was rare: the frame's load event also waits for a
+chunk in flight, so the flow, which looked only after it, mostly saw the page long after its first
+paint.
+
+- **The manual never shows without its code**, as an online screen: `LazyManual.ready()`, and
+  main.ts's `readyFor` gates both the first paint (`afterReady`) and every move (`gateRoutes`) on it
+  for Balls. A chunk that fails shows the header alone, as before, and asks again on the next show.
+- **The flow watches from the start** (`openFramedNow`, not the load event), and checks that no
+  shown manual is busy when the stage shows. A Balls first paint with its chunk slowed by 2.5 s
+  (`slow-chunk.ts`, a test-server middleware keyed by a cookie, since the frame can set no header)
+  fails on the old code every time and passes on the new.
+- **Why a failure "hung" its job**: it didn't. WebKit's "rest" part took 12m43s to 14m49s of its
+  15-minute limit on green runs, so a slow runner (with a failure's extra work or not) ran out of
+  time and showed as cancelled, with no report. The iPhone and the small phone turned sideways
+  moved to the phones part (by measured test time, about 1,700 s each part), and the browser jobs
+  have 20 minutes.
