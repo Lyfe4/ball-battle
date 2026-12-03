@@ -144,3 +144,20 @@ Before and after at 1920 × 1080 (downscaled), in `docs/decisions/0031/`:
   support `@custom-media`, and a comment in `layout.css` names it.
 - **Negative:** a phone held sideways keeps the old side layout, including its inner scroll box.
   That is deliberate for this pass, which leaves phones alone.
+
+## Addendum (2026-12-03): free play's match on a desktop
+
+The desktop review found free play's fight and result the one match screen with no frame header
+(its panel a row of Home, Change balls, wrapping to two lines at 1280 and 1440, and the gear) and
+its panel stuck to the top beside a court of the full height. On a desktop now:
+
+- the panel opens with the frame's header (`createScreenHeader`): Back (to home), "Free play", the
+  `?` of the symbol legend and the gear last, as every other screen;
+- Change balls is a full-width row at the panel's foot (`.sheet-row`, its "›" since it opens the
+  setup), on one line, after the health, the speed and the result's actions;
+- the panel sits about the court's middle: its top fixed at half the height less 9 rem rather than
+  the box centred, so the tip card coming and going and the result's actions grow it downwards
+  and never move the header.
+
+A phone and a phone turned sideways keep their row (Home, Change balls, the gear); both sets are in
+the DOM and `hud.css` shows one per layout, so a screen has one gear.

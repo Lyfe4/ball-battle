@@ -45,13 +45,16 @@
 // first script 132.0 kB). Everything it adds is drawn in a fight; its colours and circles share the
 // render helpers, and no dead theme token or code was left to take out. The scripts' budget up to
 // 208 kB, the smallest step past it; the first script's kept.
+// The rest of the batch: the Boomerang, the Storm and the draft on a desktop fit in it (207.99
+// kB); free play's header and Change balls row on a desktop took the scripts to 208.1 kB (the first
+// script 133.1 kB). Up to 209 kB, the smallest step again; the first script's kept.
 import { gzipSync } from 'node:zlib';
 
 /**
  * Gzipped bytes allowed for all of a build's scripts, for its first script alone, and for all of
  * its stylesheets.
  */
-export const BUDGET = { scripts: 208 * 1024, firstScript: 137 * 1024, styles: 28 * 1024 } as const;
+export const BUDGET = { scripts: 209 * 1024, firstScript: 137 * 1024, styles: 28 * 1024 } as const;
 
 export interface BundledFile {
   readonly name: string;
