@@ -1,27 +1,53 @@
 /*
  * "What to play" (ADR 0081 addendum, Option B) on the sheet (sheet.css): its choices, one under
- * another on a phone held upright; beside and on a desktop, who and the length beside the format
- * and the level, in two columns.
+ * another on a phone held upright; beside and on a desktop, two columns sharing one top line: who
+ * (the bot's level, or how against a friend) and the length, then the format and the picking with
+ * their rules, so it fits a phone turned sideways. Each group keeps its label on its buttons,
+ * never stretched apart to a taller neighbour's height (a third column broke all of this when
+ * Picking came, 2026-11-29: names clipped, checks over them, rows out of line).
  */
-.play-sheet-groups {
+.play-sheet-groups,
+.play-sheet-column {
   display: grid;
+  align-content: start;
   gap: var(--space-gap);
+}
+
+.play-sheet-group {
+  align-content: flex-start;
 }
 
 .play-sheet-group[hidden] {
   display: none;
 }
 
+/*
+ * A button is never narrower than its name and padding: a long name ("Showdown") takes room from
+ * its row's shorter ones rather than being cut. A name with a hint under it sits a little lower, so
+ * the chosen check (choice.css, on the top right corner) clears it in a row of three on a phone.
+ */
 .play-sheet-group .segmented-button {
+  min-width: max-content;
   padding: 6px 4px;
 }
 
+.play-sheet-group .segmented-button:has(.segmented-hint) {
+  padding-block: 13px 4px;
+}
+
 @media (min-aspect-ratio: 5/4) {
+  .sheet.play-sheet {
+    max-width: min(48rem, var(--sheet-width));
+  }
+
   .play-sheet-groups {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-auto-flow: column;
-    grid-template-rows: auto auto;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
     column-gap: var(--space-gutter);
+  }
+
+  /* Room either side for the chosen check, however narrow the row. */
+  .play-sheet-group .segmented-button {
+    padding-inline: calc(var(--choice-badge) / 2 + 2px);
   }
 }
 

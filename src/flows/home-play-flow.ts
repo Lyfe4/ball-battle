@@ -175,7 +175,7 @@ async function sheetRules(): Promise<void> {
   checkStop('the sheet');
   expect(
     visible('dialog.play-sheet .segmented-label').map((label) => label.textContent),
-  ).toStrictEqual(['Length', 'Format', 'Picking', 'Bot']);
+  ).toStrictEqual(['Bot', 'Length', 'Format', 'Picking']);
   expect(
     visible('dialog.play-sheet .play-sheet-format .segmented-text').map((t) => t.textContent),
   ).toStrictEqual(['Reveal', 'Showdown', 'Blind']);

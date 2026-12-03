@@ -8,6 +8,7 @@
 import { expect, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { check, linesOf, serious } from './a11y-flow.ts';
+import { choiceFitProblems } from './choice-fit-support.ts';
 import { controlProblems } from './controls-look-flow.ts';
 import {
   boxSays,
@@ -102,8 +103,11 @@ export async function modeChangeFlow(shot?: (name: string) => Promise<void>): Pr
   await settle();
   await shot?.('after-what-to-play');
   const looks = whatToPlay();
-  if (looks !== undefined)
+  if (looks !== undefined) {
     expect(controlProblems('What to play from Change', looks)).toStrictEqual([]);
+    // Every choice whole, its check clear of its name (play-sheet-fit-flow.ts).
+    expect(choiceFitProblems(looks)).toStrictEqual([]);
+  }
   const findings = serious(await check('What to play from Change', looks));
   expect(findings, linesOf(findings)).toStrictEqual([]);
 
