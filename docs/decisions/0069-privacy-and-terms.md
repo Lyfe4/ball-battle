@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-18
+- Amended by: ADR 0102 (progress on the profile: tips seen, the first series, "Your picks")
 - Builds on: ADR 0052 ("Before launch: minimal data, our own policy and terms, deletion, 16+"),
   ADR 0068 (the production project, the inactive-guest cleanup)
 

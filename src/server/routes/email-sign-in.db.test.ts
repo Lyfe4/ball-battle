@@ -69,6 +69,8 @@ describe('a guest adding an email', () => {
       username: null,
       // The guest's finished series is the account's: past the first series (ADR 0090 addendum).
       played: true,
+      // What the guest had seen is the account's too (ADR 0102).
+      progress: { generation: 0, facts: [] },
     });
     const [row] = await admin<{ player_a: string }[]>`
       select player_a from game.series where id = ${series}`;

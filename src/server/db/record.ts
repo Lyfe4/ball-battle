@@ -9,8 +9,10 @@ import {
   type MatchesPage,
   type RecentSeries,
   type RecordResponse,
+  type PickCounts,
   type RecordStats,
 } from '../../api/record.ts';
+import { onlinePicksOf, type PlayedPair } from '../picks.ts';
 import type { Sql, TransactionSql } from '../db.ts';
 import { countedAs, type ReadCount } from '../read-count.ts';
 import { markSeen, sessionLive, type Profile } from './profiles.ts';
@@ -50,6 +52,8 @@ interface Raw {
 }
 
 interface RawRecord extends Raw {
+  readonly pairs: PlayedPair[];
+  readonly bot: PickCounts | null;
   readonly wins: number;
   readonly played: number;
   readonly favourite: string | null;
@@ -175,7 +179,10 @@ export async function loadRecord(
           select max(wins) from (select count(*) filter (where won) as wins from runs group by run) x
         ), 0),
         'favouriteIn', coalesce((select times from favourite), 0)) as stats,
+      ${picksOf(db, userId)},
       ${rowsOf(db, userId)}`;
+  // The online rounds' marks are read beside the statement, by each series' own ruleset.
+  const online = raw?.me_account === true ? await onlinePicksOf(raw.pairs) : undefined;
   return loaded(userId, raw, () => ({
     wins: raw?.wins ?? 0,
     played: raw?.played ?? 0,
@@ -183,7 +190,34 @@ export async function loadRecord(
     stats: raw?.stats ?? EMPTY_STATS,
     recent: raw?.rows ?? [],
     next: raw?.next ?? null,
+    picks: {
+      rounds: (online?.rounds ?? 0) + (raw?.bot?.rounds ?? 0),
+      favoured: (online?.favoured ?? 0) + (raw?.bot?.favoured ?? 0),
+    },
   }));
+}
+
+/**
+ * "Your picks"' columns (ADR 0102): `pairs`, the rounds of the player's counted series by ruleset,
+ * side and pairing (at most a few hundred rows however long the history), and `bot`, every
+ * device's bot rounds and the profile's folded ones.
+ */
+function picksOf(db: Db, userId: string) {
+  return db`
+    coalesce((
+      select json_agg(json_build_object('ruleset', x.ruleset, 'you', x.you, 'a', x.a, 'b', x.b,
+        'rounds', x.rounds))
+      from (
+        select mine.ruleset, mine.you, r.a, r.b, count(*)::int as rounds
+        from mine join game.rounds r on r.series_id = mine.id
+        group by mine.ruleset, mine.you, r.a, r.b
+      ) x), '[]') as pairs,
+    (select json_build_object(
+        'rounds', p.picks_rounds + coalesce(sum(t.rounds), 0),
+        'favoured', p.picks_favoured + coalesce(sum(t.favoured), 0))
+      from game.profiles p left join game.pick_tallies t on t.user_id = p.user_id
+      where p.user_id = ${userId}::uuid and exists (select 1 from me where account)
+      group by p.user_id) as bot`;
 }
 
 const EMPTY_STATS: RecordStats = {

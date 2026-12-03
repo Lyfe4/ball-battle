@@ -51,7 +51,7 @@
 [functions]
   # One self-contained file per function: pnpm's linked node_modules are not traced reliably.
   node_bundler = "esbuild"
-  included_files = ["rulesets/*/sim.mjs"]
+  included_files = ["rulesets/*/sim.mjs", "rulesets/*/marks.json"]
 
 # Online play is built only where it is switched on: deploy previews and the main branch deploy
 # (staging), never production until launch (ADR 0052 section 6). The functions read their own
