@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MOST_FACTS_SENT } from '../api/progress.ts';
-import { normalFacts } from './progress-facts.ts';
+import { normalFacts } from './holder-facts.ts';
 import { createProgressSync, PROGRESS_SYNC_STORAGE_KEY } from './progress-sync.ts';
 import { device, memory, round, server, settle } from './progress-sync-support.ts';
 

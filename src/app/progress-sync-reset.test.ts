@@ -1,7 +1,7 @@
 // "Show all tips again" for the account (ADR 0102): the profile starts a new generation, and a
 // reset pressed while the page can't say so waits on the device for the next `/me`.
 import { describe, expect, it } from 'vitest';
-import { normalFacts } from './progress-facts.ts';
+import { normalFacts } from './holder-facts.ts';
 import { PROGRESS_SYNC_STORAGE_KEY } from './progress-sync.ts';
 import { device, round, server, settle } from './progress-sync-support.ts';
 

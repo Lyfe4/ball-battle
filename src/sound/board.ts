@@ -7,7 +7,7 @@ import '../ui/button.css';
 import '../ui/settings-menu.css';
 import '../ui/settings-sound.css';
 import { browserStorage } from '../app/storage.ts';
-import { element } from '../ui/dom.ts';
+import { element, newButton } from '../ui/dom.ts';
 import { createSoundSettings } from '../ui/settings-sound.ts';
 import { BALLS, BALL_LOOKUP } from '../sim/balls/index.ts';
 import { getDefinition } from '../sim/definitions.ts';
@@ -24,8 +24,7 @@ if (board === null) throw new Error('No board');
 board.className = 'board';
 
 function button(text: string, onPress: () => void): HTMLButtonElement {
-  const press = element('button', 'hud-button', text);
-  press.type = 'button';
+  const press = newButton('hud-button', text);
   press.dataset['soundOwn'] = '';
   press.addEventListener('click', onPress);
   return press;

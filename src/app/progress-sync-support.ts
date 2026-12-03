@@ -3,7 +3,8 @@
 import type { DeviceTally, ProgressResponse, ProgressWrite } from '../api/progress.ts';
 import type { ApiResult } from './api.ts';
 import { createBotPicks } from './bot-picks.ts';
-import { normalFacts, type FactHolder } from './progress-facts.ts';
+import { normalFacts } from './holder-facts.ts';
+import type { FactHolder } from './progress-facts.ts';
 import { createProgressSync, type SyncStorage } from './progress-sync.ts';
 import type { RoundRecord } from '../sim/series.ts';
 

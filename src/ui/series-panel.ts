@@ -16,7 +16,7 @@ import { cue } from '../sound/sound.ts';
 import { createWaiting } from './waiting.ts';
 import { busyOnClick } from './busy-button.ts';
 import { createEndButtons } from './series/end-buttons.ts';
-import { element, setAttr, setHidden, setText } from './dom.ts';
+import { element, setAttr, setHidden, setText, newButton } from './dom.ts';
 import { createPairing } from './balls/pairing.ts';
 import { createLeaveConfirm } from './series/leave-confirm.ts';
 import { createSeriesToss } from './series/coin-toss.ts';
@@ -203,8 +203,7 @@ export function createSeriesPanel(
   exit.replaceChildren(leave.element);
 
   function button(text: string, className: string, onClick: () => void): HTMLButtonElement {
-    const node = element('button', className, text);
-    node.type = 'button';
+    const node = newButton(className, text);
     node.addEventListener('click', onClick);
     return node;
   }

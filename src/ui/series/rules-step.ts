@@ -2,7 +2,7 @@ import { botChooses, offeredFormat } from '../../app/modes.ts';
 import { BOT_LEVELS } from '../../sim/bot.ts';
 import { BEST_OF, DEFAULT_BEST_OF, type BestOf, type Format } from '../../sim/series.ts';
 import { busyOnClick } from '../busy-button.ts';
-import { element, setText } from '../dom.ts';
+import { element, setText, newButton } from '../dom.ts';
 import { lengthChoiceOf } from '../modes-text.ts';
 import { createScreenHeader } from '../screen-header.ts';
 import { createSegmented } from '../segmented.ts';
@@ -103,8 +103,7 @@ export function createRulesStep(options: RulesOptions, actions: RulesActions): R
   group.setAttribute('role', 'group');
   group.setAttribute('aria-labelledby', formatTitleId);
   const cards = options.formats.map((format) => {
-    const card = element('button', 'rules-card choice');
-    card.type = 'button';
+    const card = newButton('rules-card choice');
     card.append(
       element('span', 'rules-card-name', FORMAT_SHORT[format]),
       element('span', 'rules-card-line', FORMAT_LINES[format]),
@@ -177,8 +176,7 @@ export function createRulesStep(options: RulesOptions, actions: RulesActions): R
   note.hidden = options.note === undefined && options.turns === undefined;
   body.append(note);
 
-  const next = element('button', 'hud-button hud-button-primary', options.next ?? 'Choose lineup');
-  next.type = 'button';
+  const next = newButton('hud-button hud-button-primary', options.next ?? 'Choose lineup');
   if (options.next !== undefined) next.dataset['sound'] = 'tap';
   busyOnClick(next, () => actions.onNext(choices));
   const footer = element('div', 'screen-footer');

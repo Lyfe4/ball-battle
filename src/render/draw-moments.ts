@@ -4,6 +4,7 @@ import type { WorldState } from '../sim/types.ts';
 import type { PopMoment, SnapMoment, SplitMoment } from './moments.ts';
 import { theme } from './theme.ts';
 import { webFrame, webPath } from './webs.ts';
+import { fillCircle } from './circle.ts';
 
 /** Eases out: fast at first, settling at the end. */
 const easeOut = (t: number): number => 1 - (1 - t) * (1 - t);
@@ -47,15 +48,12 @@ export function drawSplits(
       ctx.globalAlpha = 1 - pop;
       for (let i = 0; i < theme.splitDroplets; i++) {
         const angle = (i / theme.splitDroplets) * Math.PI * 2 + 0.4;
-        ctx.beginPath();
-        ctx.arc(
+        fillCircle(
+          ctx,
           mid.x + Math.cos(angle) * reach,
           mid.y + Math.sin(angle) * reach,
           theme.splitDropletRadius * (1 - pop * 0.6),
-          0,
-          Math.PI * 2,
         );
-        ctx.fill();
       }
     }
     ctx.restore();

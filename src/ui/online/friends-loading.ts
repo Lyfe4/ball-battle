@@ -5,7 +5,7 @@
 import type { FriendEntry, FriendsResponse } from '../../api/friends.ts';
 import type { ApiResult } from '../../app/api.ts';
 import { busyOnClick } from '../busy-button.ts';
-import { element } from '../dom.ts';
+import { element, newButton } from '../dom.ts';
 import { unseenAtFirst } from '../unseen.ts';
 
 export { SKELETON_AFTER_MS, unseenAtFirst } from '../unseen.ts';
@@ -71,8 +71,7 @@ export function failureCard(
 ): HTMLElement {
   const card = element('section', 'friends-card friends-failure');
   card.setAttribute('role', 'alert');
-  const again = element('button', 'hud-button', 'Try again');
-  again.type = 'button';
+  const again = newButton('hud-button', 'Try again');
   busyOnClick(again, retry);
   card.append(
     element('h2', 'friends-card-title', title),

@@ -3,6 +3,7 @@ import type { BallState } from '../../sim/types.ts';
 import { theme } from '../theme.ts';
 import { duckPose } from '../tortoise-duck.ts';
 import type { BallDesign, DesignView, Painter } from './types.ts';
+import { TAU, fillCircle, strokeCircle } from '../circle.ts';
 
 /** The carapace (the shell's dome) and its centre plate, as fractions of r. */
 const CARAPACE = 0.76;
@@ -76,15 +77,15 @@ function outline(p: Painter, view: DesignView): void {
     return { part, d, onBall: Math.atan2(y, x), onPart: Math.atan2(y, x - d) };
   })
     .filter((bump) => bump !== undefined)
-    .map((bump) => ({ ...bump, from: (bump.part.angle + Math.PI * 2) % (Math.PI * 2) }))
+    .map((bump) => ({ ...bump, from: (bump.part.angle + TAU) % TAU }))
     .sort((a, b) => a.from - b.from);
   if (bumps.length === 0) {
-    p.arc(0, 0, r, 0, Math.PI * 2);
+    p.arc(0, 0, r, 0, TAU);
     return;
   }
   const last = bumps.at(-1);
   if (last === undefined) return;
-  let at = last.from + last.onBall - Math.PI * 2;
+  let at = last.from + last.onBall - TAU;
   for (const { part, d, onBall, onPart, from } of bumps) {
     p.arc(0, 0, r, at, from - onBall);
     p.arc(d * part.cos * r, d * part.sin * r, part.radius * r, from - onPart, from + onPart);
@@ -97,8 +98,8 @@ function outline(p: Painter, view: DesignView): void {
 function drawMarginals(p: Painter, r: number, accent: string): void {
   p.fillStyle = theme.tortoiseMarginal;
   p.beginPath();
-  p.arc(0, 0, r, 0, Math.PI * 2);
-  p.arc(0, 0, CARAPACE * r, 0, Math.PI * 2, true);
+  p.arc(0, 0, r, 0, TAU);
+  p.arc(0, 0, CARAPACE * r, 0, TAU, true);
   p.fill();
   p.strokeStyle = accent;
   p.lineWidth = theme.tortoiseSeam * 0.8 * r;
@@ -121,7 +122,7 @@ function drawParts(p: Painter, r: number, accent: string, peek: number): void {
     const { centre } = partAt(part, peek);
     const [x, y] = [centre * part.cos * r, centre * part.sin * r];
     p.moveTo(x + part.radius * r, y);
-    p.arc(x, y, part.radius * r, 0, Math.PI * 2);
+    p.arc(x, y, part.radius * r, 0, TAU);
   }
   p.fill();
   p.stroke();
@@ -166,23 +167,17 @@ function growthRing(
  */
 function drawCarapace(p: Painter, r: number, base: string, accent: string): void {
   p.fillStyle = base;
-  p.beginPath();
-  p.arc(0, 0, CARAPACE * r, 0, Math.PI * 2);
-  p.fill();
+  fillCircle(p, 0, 0, CARAPACE * r);
   {
     p.save();
     p.globalAlpha *= theme.tortoiseShineAlpha;
     p.fillStyle = theme.tortoiseShine;
-    p.beginPath();
-    p.arc(-0.14 * r, -0.18 * r, 0.4 * r, 0, Math.PI * 2);
-    p.fill();
+    fillCircle(p, -0.14 * r, -0.18 * r, 0.4 * r);
     p.restore();
   }
   p.strokeStyle = accent;
   p.lineWidth = theme.tortoiseSeam * r;
-  p.beginPath();
-  p.arc(0, 0, CARAPACE * r, 0, Math.PI * 2);
-  p.stroke();
+  strokeCircle(p, 0, 0, CARAPACE * r);
   p.beginPath();
   for (const [x, y] of HEX) p.lineTo(x * PLATE * r, y * PLATE * r);
   p.closePath();
@@ -212,21 +207,21 @@ function drawFace(p: Painter, r: number, accent: string, peek: number): void {
   p.beginPath();
   for (const side of [-1, 1]) {
     p.moveTo((eye + size) * r, side * 0.13 * r);
-    p.arc(eye * r, side * 0.13 * r, size * r, 0, Math.PI * 2);
+    p.arc(eye * r, side * 0.13 * r, size * r, 0, TAU);
   }
   p.fill();
   p.fillStyle = theme.tortoiseEyeShine;
   p.beginPath();
   for (const side of [-1, 1]) {
     p.moveTo((eye + 0.035) * r, side * 0.115 * r);
-    p.arc((eye + 0.015) * r, side * 0.115 * r, 0.02 * r, 0, Math.PI * 2);
+    p.arc((eye + 0.015) * r, side * 0.115 * r, 0.02 * r, 0, TAU);
   }
   p.fill();
   p.fillStyle = accent;
   p.beginPath();
   for (const side of [-1, 1]) {
     p.moveTo((centre + 0.23) * r, side * 0.045 * r);
-    p.arc((centre + 0.21) * r, side * 0.045 * r, 0.02 * r, 0, Math.PI * 2);
+    p.arc((centre + 0.21) * r, side * 0.045 * r, 0.02 * r, 0, TAU);
   }
   p.fill();
 }
@@ -242,16 +237,12 @@ function drawDuckFlash(p: Painter, r: number, flash: number, still: boolean): vo
   if (!still) {
     p.globalAlpha *= theme.tortoiseTintAlpha * flash;
     p.fillStyle = theme.tortoiseTint;
-    p.beginPath();
-    p.arc(0, 0, CARAPACE * r, 0, Math.PI * 2);
-    p.fill();
+    fillCircle(p, 0, 0, CARAPACE * r);
     p.globalAlpha /= theme.tortoiseTintAlpha;
   }
   p.strokeStyle = theme.tortoiseRim;
   p.lineWidth = theme.tortoiseRimWidth * r;
-  p.beginPath();
-  p.arc(0, 0, (1 - theme.tortoiseRimWidth / 2) * r, 0, Math.PI * 2);
-  p.stroke();
+  strokeCircle(p, 0, 0, (1 - theme.tortoiseRimWidth / 2) * r);
   p.restore();
 }
 

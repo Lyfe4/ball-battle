@@ -8,6 +8,7 @@ import type { Strike } from './effects.ts';
 import { drawBlast, drawBomb } from './bombs.ts';
 import { drawSnare, drawTrapSnap, isSnare } from './snares.ts';
 import { theme } from './theme.ts';
+import { TAU, fillCircle, strokeCircle } from './circle.ts';
 
 /**
  * Pending zones, drawn under the balls so they never hide one. Each is a faint area in its
@@ -41,27 +42,21 @@ export function drawZones(
     ctx.fillStyle = color;
 
     ctx.globalAlpha = theme.zoneAreaAlpha;
-    ctx.beginPath();
-    ctx.arc(x, y, zone.radius, 0, Math.PI * 2);
-    ctx.fill();
+    fillCircle(ctx, x, y, zone.radius);
 
     const owner = world.balls.find((ball) => ball.id === zone.ownerId);
     const strike = owner === undefined ? undefined : BALL_DESIGNS.get(owner.definitionId)?.strike;
     if (strike === 'shockwave') drawQuakeCharge(ctx, zone, progress, reducedMotion);
     else if (progress > 0) {
       ctx.globalAlpha = theme.zoneFillAlpha;
-      ctx.beginPath();
-      ctx.arc(x, y, zone.radius * progress, 0, Math.PI * 2);
-      ctx.fill();
+      fillCircle(ctx, x, y, zone.radius * progress);
     }
 
     ctx.globalAlpha =
       theme.zonePulseMinAlpha + (theme.zonePulseMaxAlpha - theme.zonePulseMinAlpha) * pulse;
     ctx.strokeStyle = color;
     ctx.lineWidth = theme.zoneOutlineWidth;
-    ctx.beginPath();
-    ctx.arc(x, y, zone.radius - theme.zoneOutlineWidth / 2, 0, Math.PI * 2);
-    ctx.stroke();
+    strokeCircle(ctx, x, y, zone.radius - theme.zoneOutlineWidth / 2);
     if (owner !== undefined && strike === undefined) {
       drawLanding(ctx, zone, world.tick, reducedMotion);
     }
@@ -138,9 +133,7 @@ export function drawStrikes(
     ctx.save();
     ctx.globalAlpha = strength * theme.strikeFlashMaxAlpha;
     ctx.fillStyle = theme.strikeFlash;
-    ctx.beginPath();
-    ctx.arc(position.x, position.y, radius, 0, Math.PI * 2);
-    ctx.fill();
+    fillCircle(ctx, position.x, position.y, radius);
 
     ctx.globalAlpha = strength;
     drawBolt(ctx, zoneId, position, theme.boltWidth);
@@ -177,22 +170,12 @@ function drawMiss(ctx: CanvasRenderingContext2D, strike: Strike): void {
   ctx.globalAlpha = Math.min(1, strength * 1.5);
   ctx.fillStyle = theme.scorch;
   ctx.beginPath();
-  ctx.ellipse(
-    position.x,
-    position.y,
-    theme.scorchRadius,
-    theme.scorchRadius * 0.7,
-    0,
-    0,
-    Math.PI * 2,
-  );
+  ctx.ellipse(position.x, position.y, theme.scorchRadius, theme.scorchRadius * 0.7, 0, 0, TAU);
   ctx.fill();
   ctx.globalAlpha = strength * theme.missRingAlpha;
   ctx.strokeStyle = theme.boltColor;
   ctx.lineWidth = theme.missRingWidth;
-  ctx.beginPath();
-  ctx.arc(position.x, position.y, radius - theme.missRingWidth / 2, 0, Math.PI * 2);
-  ctx.stroke();
+  strokeCircle(ctx, position.x, position.y, radius - theme.missRingWidth / 2);
   ctx.globalAlpha = strength * theme.missBoltAlpha;
   drawBolt(ctx, zoneId, position, theme.missBoltWidth);
   ctx.restore();

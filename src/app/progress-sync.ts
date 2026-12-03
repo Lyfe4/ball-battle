@@ -13,13 +13,8 @@
 //   retry loop: a failed write leaves the difference for the next moment.
 import type { ApiResult } from './api.ts';
 import type { BotPicks } from './bot-picks.ts';
-import {
-  absorbFacts,
-  adoptFacts,
-  deviceFacts,
-  factsMissing,
-  type FactHolder,
-} from './progress-facts.ts';
+import { absorbFacts, adoptFacts, deviceFacts, factsMissing } from './holder-facts.ts';
+import type { FactHolder } from './progress-facts.ts';
 import {
   MOST_FACTS_SENT,
   type Progress,

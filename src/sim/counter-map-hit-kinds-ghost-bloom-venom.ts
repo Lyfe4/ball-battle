@@ -3,6 +3,7 @@
 // first of its balls in that order. Pairs with a first-group ball stay in the
 // counter-map-rules-out-*.ts files. The map is in counter-map.ts; its checks in scripts/counter-map.ts.
 import type { CounterEntry } from './counter-map.ts';
+import { pair } from './counter-pair.ts';
 
 /**
  * The Ghost, the Bloom and the Venom. Every edge here is a kind of hit meeting a defence that works the same on any
@@ -10,108 +11,23 @@ import type { CounterEntry } from './counter-map.ts';
  * fade makes the hits just after a hit miss, regrowth heals all the time, and poison ticks are small.
  */
 export const HIT_KIND_GHOST_BLOOM_VENOM_ENTRIES: readonly CounterEntry[] = [
-  {
-    x: 'bloom',
-    y: 'brawler',
-    intended: 'even',
-  },
-  {
-    x: 'bloom',
-    y: 'speedster',
-    intended: 'even',
-  },
-  {
-    x: 'bloom',
-    y: 'frost',
-    intended: 'x',
-    level: 'strong',
-  },
-  {
-    x: 'bloom',
-    y: 'thorns',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'bloom',
-    y: 'venom',
-    intended: 'y',
-    level: 'strong',
-  },
-  {
-    x: 'bloom',
-    y: 'magnet',
-    intended: 'even',
-  },
-  {
-    x: 'bloom',
-    y: 'necromancer',
-    intended: 'even',
-  },
-  {
-    x: 'bloom',
-    y: 'titan',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'bloom',
-    y: 'inferno',
-    intended: 'y',
-    level: 'strong',
-  },
-  {
-    x: 'bloom',
-    y: 'bomber',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'venom',
-    y: 'brawler',
-    intended: 'even',
-  },
-  {
-    x: 'venom',
-    y: 'speedster',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'venom',
-    y: 'frost',
-    intended: 'even',
-  },
-  {
-    x: 'venom',
-    y: 'thorns',
-    intended: 'x',
-    level: 'strong',
-  },
-  {
-    x: 'venom',
-    y: 'magnet',
-    intended: 'even',
-  },
-  {
-    x: 'venom',
-    y: 'necromancer',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'venom',
-    y: 'titan',
-    intended: 'even',
-  },
-  {
-    x: 'venom',
-    y: 'inferno',
-    intended: 'even',
-  },
-  {
-    x: 'venom',
-    y: 'bomber',
-    intended: 'even',
-  },
+  pair('bloom', 'brawler', 'even'),
+  pair('bloom', 'speedster', 'even'),
+  pair('bloom', 'frost', 'x', 'strong'),
+  pair('bloom', 'thorns', 'x', 'edge'),
+  pair('bloom', 'venom', 'y', 'strong'),
+  pair('bloom', 'magnet', 'even'),
+  pair('bloom', 'necromancer', 'even'),
+  pair('bloom', 'titan', 'y', 'edge'),
+  pair('bloom', 'inferno', 'y', 'strong'),
+  pair('bloom', 'bomber', 'y', 'edge'),
+  pair('venom', 'brawler', 'even'),
+  pair('venom', 'speedster', 'x', 'edge'),
+  pair('venom', 'frost', 'even'),
+  pair('venom', 'thorns', 'x', 'strong'),
+  pair('venom', 'magnet', 'even'),
+  pair('venom', 'necromancer', 'x', 'edge'),
+  pair('venom', 'titan', 'even'),
+  pair('venom', 'inferno', 'even'),
+  pair('venom', 'bomber', 'even'),
 ];

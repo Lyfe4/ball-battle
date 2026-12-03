@@ -3,7 +3,7 @@
 // check sticker); the view on show is one underline in the primary's yellow. A tab list in the ARIA
 // sense: one tab in the tab order (roving), the arrows, Home and End move between them, and each
 // controls its panel (`aria-controls`, the panel `role="tabpanel"` labelled by its tab).
-import { element, setAttr } from './dom.ts';
+import { element, setAttr, newButton } from './dom.ts';
 
 export interface ViewTab<T> {
   readonly value: T;
@@ -29,8 +29,7 @@ export function createViewTabs<T>(
   list.setAttribute('role', 'tablist');
   list.setAttribute('aria-label', label);
   const buttons = tabs.map((tab, index) => {
-    const button = element('button', 'view-tab', tab.text);
-    button.type = 'button';
+    const button = newButton('view-tab', tab.text);
     button.id = `${id}-tab-${String(index)}`;
     button.setAttribute('role', 'tab');
     if (tab.panel.id === '') tab.panel.id = `${id}-panel-${String(index)}`;

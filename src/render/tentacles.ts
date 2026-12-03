@@ -7,6 +7,7 @@ import { GRAB_REACH, HOLD_TICKS, krakenStateOf, RIPPLE_TICKS } from '../sim/ball
 import { tentaclesFor } from '../sim/balls/kraken.ts';
 import type { BallState, WorldState } from '../sim/types.ts';
 import { theme } from './theme.ts';
+import { TAU, fillCircle, strokeCircle } from './circle.ts';
 
 /** Ripples where the tentacles will rise. Drawn under the balls. */
 export function drawRipples(
@@ -28,15 +29,11 @@ export function drawRipples(
     for (const spot of state.spots) {
       // The reach, steady and brightening; inside it, rings spreading out to it.
       ctx.globalAlpha = theme.krakenRippleAlpha * (0.5 + 0.5 * near);
-      ctx.beginPath();
-      ctx.arc(spot.x, spot.y, GRAB_REACH, 0, Math.PI * 2);
-      ctx.stroke();
+      strokeCircle(ctx, spot.x, spot.y, GRAB_REACH);
       for (let ring = 0; ring < theme.krakenRippleRings; ring++) {
         const share = (ring + drift) / theme.krakenRippleRings;
         ctx.globalAlpha = theme.krakenRippleAlpha * (1 - share) * (0.4 + 0.6 * near);
-        ctx.beginPath();
-        ctx.arc(spot.x, spot.y, Math.max(1, GRAB_REACH * share), 0, Math.PI * 2);
-        ctx.stroke();
+        strokeCircle(ctx, spot.x, spot.y, Math.max(1, GRAB_REACH * share));
       }
     }
     ctx.restore();
@@ -147,16 +144,12 @@ function tentacle(
     ctx.strokeStyle = theme.krakenRipple;
     ctx.lineWidth = theme.krakenRippleWidth;
     ctx.globalAlpha = theme.krakenRippleAlpha * (1 - rise);
-    ctx.beginPath();
-    ctx.arc(root[0], root[1], root[2] * theme.krakenHoleShare, 0, Math.PI * 2);
-    ctx.stroke();
+    strokeCircle(ctx, root[0], root[1], root[2] * theme.krakenHoleShare);
     ctx.globalAlpha = 1;
   }
   // The dark hole it comes up out of, so its cut root reads as below the floor.
   ctx.fillStyle = theme.krakenTentacleEdge;
-  ctx.beginPath();
-  ctx.arc(root[0], root[1], root[2] * theme.krakenHoleFill, 0, Math.PI * 2);
-  ctx.fill();
+  fillCircle(ctx, root[0], root[1], root[2] * theme.krakenHoleFill);
   // Its dark edge, then its body: two fills, much cheaper than stroking the outline.
   ribbon(ctx, sections, theme.krakenTentacleEdgeWidth);
   ctx.fillStyle = theme.krakenTentacleEdge;
@@ -174,7 +167,7 @@ function tentacle(
     const sy = py + ((y - py) / toward) * half * 0.45;
     const size = half * theme.krakenSuckerShare;
     ctx.moveTo(sx + size, sy);
-    ctx.arc(sx, sy, size, 0, Math.PI * 2);
+    ctx.arc(sx, sy, size, 0, TAU);
   }
   ctx.fill();
 }
@@ -190,7 +183,7 @@ export function drawTentacles(ctx: CanvasRenderingContext2D, world: WorldState):
       const held = Math.min(1, Math.max(0, 1 - (crushTick - world.tick) / HOLD_TICKS));
       const rise = Math.min(1, held / theme.krakenRiseShare);
       const count = tentaclesFor(ball.radius);
-      const sweep = (Math.PI * 2) / count + theme.krakenCoilOverlap;
+      const sweep = TAU / count + theme.krakenCoilOverlap;
       ctx.save();
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';

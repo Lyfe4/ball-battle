@@ -1,4 +1,5 @@
 import type { BallDesign, Painter } from './types.ts';
+import { TAU } from '../circle.ts';
 
 interface Spikes {
   readonly count: number;
@@ -35,7 +36,7 @@ function at(angle: number, distance: number, r: number): readonly [number, numbe
  * the Thorns is the one ball whose silhouette is spiky. Its fill, flash and outline all follow it.
  */
 function spikyEdge(p: Painter, r: number, spikes: Spikes): void {
-  const step = (Math.PI * 2) / spikes.count;
+  const step = TAU / spikes.count;
   const half = step * spikes.halfWidth;
   for (let index = 0; index < spikes.count; index++) {
     const angle = index * step - Math.PI / 2;
@@ -62,7 +63,7 @@ export const thornsDesign: BallDesign = {
   },
   draw(p, { radius: r, accent, simple }) {
     const spikes = spikesFor(simple);
-    const step = (Math.PI * 2) / spikes.count;
+    const step = TAU / spikes.count;
     const half = step * spikes.halfWidth * 0.7;
     p.fillStyle = accent;
     p.beginPath();
