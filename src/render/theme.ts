@@ -203,6 +203,17 @@ export const theme = {
    */
   sniperLaser: '#f87171',
   laserWidth: 3,
+  /**
+   * The Sniper's scope (ADR 0100 addendum): the ring's empty share, faint; locked, its lines this
+   * much heavier and its arms closing in by sniperArmsIn of r; the muzzle flash over its centre,
+   * reaching sniperFlashReach of r, for sniperFlashTicks after a shot.
+   */
+  sniperRingEmptyAlpha: 0.28,
+  sniperLockedWeight: 1.25,
+  sniperArmsIn: 0.1,
+  sniperFlash: '#fff7ed',
+  sniperFlashReach: 0.62,
+  sniperFlashTicks: 8,
   laserMinAlpha: 0.25,
   laserMaxAlpha: 0.85,
   /**
