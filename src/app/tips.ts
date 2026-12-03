@@ -2,7 +2,9 @@
 // whose ability hint has shown, the pairings whose "what to watch" card has shown, and the two
 // switches the settings menu shows (ADR 0040): ability hints, and what-to-watch cards. Storage can
 // be missing or throw (private windows, blocked site data); then tips still work for this page load
-// and are simply shown again next time.
+// and are simply shown again next time. What has been seen is also a set of facts (ADR 0102,
+// progress-facts.ts) that follows the player; the switches stay this device's own (ADR 0040).
+import type { FactHolder } from './progress-facts.ts';
 
 /** 'off' while ability hints are off. Before ADR 0040 it turned the cards off too. */
 export const TIPS_STORAGE_KEY = 'ballbattle.tips';
@@ -17,12 +19,14 @@ export const FRAME_TIP_STORAGE_KEY = 'ballbattle.frameTipSeen';
  * round it was said under, so a reload shows it there again and nowhere else.
  */
 export const FAVOURED_LOSS_STORAGE_KEY = 'ballbattle.favouredLossSeen';
+/** Where the favoured-loss line was said when another device said it: no round of this one. */
+export const FAVOURED_LOSS_ELSEWHERE = 'elsewhere';
 /** ADR 0036's count of versus cards seen; cleared by a reset, never read. */
 const OLD_VERSUS_STORAGE_KEY = 'ballbattle.versusSeen';
 
 export type TipStorage = () => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-export interface Tips {
+export interface Tips extends FactHolder {
   /** Ability hints in the arena ("Lightning!"). */
   enabled(): boolean;
   setEnabled(on: boolean): void;
@@ -129,6 +133,24 @@ export function createTips(storage: TipStorage): Tips {
       favouredLossAt = where;
       write(storage, FAVOURED_LOSS_STORAGE_KEY, where);
       return true;
+    },
+    facts: () => [
+      ...[...seen].map((id) => `hint:${id}`),
+      ...[...pairs].map((pair) => `ready:${pair}`),
+      ...(favouredLossAt === null ? [] : ['line:favoured']),
+    ],
+    absorb(parts) {
+      const hintsBefore = seen.size;
+      for (const id of parts.hints) seen.add(id);
+      if (seen.size !== hintsBefore) write(storage, HINTS_SEEN_STORAGE_KEY, [...seen].join(','));
+      const pairsBefore = pairs.size;
+      for (const pair of parts.ready) pairs.add(pair);
+      if (pairs.size !== pairsBefore) write(storage, READY_SEEN_STORAGE_KEY, [...pairs].join(','));
+      // Said on another device: under no round of this one, so it is never said here.
+      if (parts.favouredLoss && favouredLossAt === null) {
+        favouredLossAt = FAVOURED_LOSS_ELSEWHERE;
+        write(storage, FAVOURED_LOSS_STORAGE_KEY, FAVOURED_LOSS_ELSEWHERE);
+      }
     },
     reset() {
       frameTipSeen = false;
