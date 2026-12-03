@@ -57,8 +57,11 @@ export interface SeriesHost {
   isFirstSeries(setup: SeriesSetup): boolean;
   /** The first series is over, finished or left: home shows everything from now on. */
   firstSeriesOver(): void;
-  /** True the first time this device sees its favoured ball lose a round (tips.ts), once ever. */
-  takeFavouredLoss(): boolean;
+  /**
+   * True the first time this device sees its favoured ball lose a round, `where` naming it, and for
+   * that round again (tips.ts): once ever.
+   */
+  takeFavouredLoss(where: string): boolean;
 }
 
 export interface SeriesController {
@@ -134,8 +137,6 @@ export function createSeriesController(
   let guided = false;
   /** Started under a format's first-time coach (its first draft, Showdown or Blind): a tutorial. */
   let coached = false;
-  /** The round whose story says favoured is never certain, once ever on this device (8A). */
-  let favouredLoss: number | undefined;
 
   /** Sets the series in hand and saves it, so a reload finds it as it is now. */
   function keep(next: SeriesSession | undefined): void {
@@ -235,7 +236,6 @@ export function createSeriesController(
     }
     guided = host.isFirstSeries(setup);
     coached = isCoached;
-    favouredLoss = undefined;
     keep(started);
     onScreen = true;
     phase = 'playing';
@@ -312,6 +312,19 @@ export function createSeriesController(
     update(world, celebrated) {
       if (session === undefined || !onScreen) return;
       const settled = ours() ? world.match.status === 'finished' && celebrated : session.recorded;
+      // A round's result is up: the first the player's favoured ball lost says so, once ever, and
+      // under that round again after a reload (its series, round and balls name it).
+      const last = session.state.rounds.at(-1);
+      const round = session.state.rounds.length - 1;
+      const favouredLoss =
+        (session.current === undefined || settled) &&
+        last !== undefined &&
+        favouredLost(session.state.setup, last) &&
+        host.takeFavouredLoss(
+          `${String(session.state.setup.seed)}:${String(round)}:${last.a}:${last.b}`,
+        )
+          ? round
+          : undefined;
       const shown = panel.update({
         state: session.state,
         current: session.current,
@@ -322,11 +335,6 @@ export function createSeriesController(
       });
       if (shown === phase) return;
       phase = shown;
-      // A round's result is up: the first the player's favoured ball lost says so, once ever.
-      const last = session.state.rounds.at(-1);
-      if (shown !== 'playing' && last !== undefined && favouredLost(session.state.setup, last)) {
-        if (host.takeFavouredLoss()) favouredLoss = session.state.rounds.length - 1;
-      }
       host.layoutChanged();
       // The round is over: focus moves to what the player does next.
       if (phase !== 'playing') panel.focusAction();

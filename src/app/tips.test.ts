@@ -127,16 +127,19 @@ describe('tips', () => {
     expect(createTips(storage).takeFrameTip()).toBe(false);
   });
 
-  it('says favoured is never certain once ever, across page loads, hints on or off, until a reset', () => {
+  it('says favoured is never certain once ever, under one round, hints on or off, until a reset', () => {
     const { storage } = memory();
     const tips = createTips(storage);
     tips.setEnabled(false);
-    expect(tips.takeFavouredLoss()).toBe(true);
-    expect(tips.takeFavouredLoss()).toBe(false);
+    expect(tips.takeFavouredLoss('7:0')).toBe(true);
+    // The same round again (a reload, a redraw) keeps it; any other round never shows it.
+    expect(tips.takeFavouredLoss('7:0')).toBe(true);
+    expect(tips.takeFavouredLoss('7:2')).toBe(false);
     const later = createTips(storage);
-    expect(later.takeFavouredLoss()).toBe(false);
+    expect(later.takeFavouredLoss('7:0')).toBe(true);
+    expect(later.takeFavouredLoss('9:1')).toBe(false);
     later.reset();
-    expect(later.takeFavouredLoss()).toBe(true);
-    expect(createTips(storage).takeFavouredLoss()).toBe(false);
+    expect(later.takeFavouredLoss('9:1')).toBe(true);
+    expect(createTips(storage).takeFavouredLoss('7:0')).toBe(false);
   });
 });

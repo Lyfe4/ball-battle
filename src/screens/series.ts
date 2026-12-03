@@ -138,7 +138,7 @@ export function createSeriesScreens(
     firstSeriesOver: () => {
       firstSeries.finish();
     },
-    takeFavouredLoss: () => host.tips.takeFavouredLoss(),
+    takeFavouredLoss: (where) => host.tips.takeFavouredLoss(where),
     leave: (left) => {
       navigation.back(() => {
         host.replaceWith((url) => {
