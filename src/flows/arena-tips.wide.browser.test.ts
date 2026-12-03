@@ -16,6 +16,7 @@ import {
 import { venom } from '../sim/balls/venom.ts';
 import { RULESET_VERSION } from '../sim/ruleset.ts';
 import { atRest, button, changes, settle, until, visible } from './page-support.ts';
+import { settingsLoaded } from '../ui/settings-menu.ts';
 
 const canvasNow = () => document.querySelector('canvas')?.toDataURL() ?? '';
 
@@ -36,6 +37,8 @@ describe('tips in the arena', () => {
     start.search = `?a=venom&b=chrono&seed=4&v=${String(RULESET_VERSION)}`;
     history.replaceState(null, '', start);
     await import('../main.ts');
+    // The menu's panel is a chunk the page asks for as it starts (settings-panel.ts).
+    await settingsLoaded();
     await settle();
 
     // The ready card names both balls, who is favoured and how much (ADR 0073), and what to watch.

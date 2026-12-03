@@ -15,6 +15,7 @@ import {
 } from '../app/tips.ts';
 import { RULESET_VERSION } from '../sim/ruleset.ts';
 import { button, settle, visible } from './page-support.ts';
+import { settingsLoaded } from '../ui/settings-menu.ts';
 
 const storage = () => window.localStorage;
 const panel = () => document.getElementById('settings-panel');
@@ -41,6 +42,8 @@ describe('settings', () => {
     start.search = `?a=venom&b=titan&seed=4&v=${String(RULESET_VERSION)}`;
     history.replaceState(null, '', start);
     await import('../main.ts');
+    // The menu's panel is a chunk the page asks for as it starts (settings-panel.ts).
+    await settingsLoaded();
     await settle();
     // A pairing new to this device: its ready card waits.
     expect(visible('.ready-card')).toHaveLength(1);
