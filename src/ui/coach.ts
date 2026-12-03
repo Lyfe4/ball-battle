@@ -4,10 +4,11 @@
 // (`.tip-card`, frame-tip.css, ADR 0036): the quiet box, the faint cream outline and the tip's "i".
 // On top only what a guide needs: a step marker where it has steps ("1 of 3"), and an entrance on
 // the motion tokens. It sits against the thing it
-// talks about, a notch pointing at it, and shrinks to its title line once acted on. A static part
+// talks about, a notch pointing at it, and goes quiet once acted on: the notch goes and its words
+// fade, its room kept, so nothing around it moves (2026-12-04; it used to shrink). A static part
 // read in place (no live region): it is there when the screen shows, so a screen reader meets it
 // in order, its words redrawn only when they change.
-import { element, setHidden } from './dom.ts';
+import { element } from './dom.ts';
 
 import type { CoachTip } from './coach-tip.ts';
 
@@ -17,7 +18,7 @@ export interface Coach {
   readonly element: HTMLElement;
   /** Shows `tip`, or nothing. A new tip enters again; the same words leave it as it is. */
   show(tip: CoachTip | undefined): void;
-  /** Acted on: the coach shrinks to its title line (true) or opens again (false). */
+  /** Acted on: the coach goes quiet in its own room (true), or points again (false). */
   settle(settled: boolean): void;
 }
 
@@ -63,10 +64,7 @@ export function createCoach(className: string): Coach {
       root.classList.add('coach-enter');
     },
     settle(settled) {
-      if (settled) root.setAttribute('data-settled', '');
-      else root.removeAttribute('data-settled');
-      const body = root.querySelector<HTMLElement>('.coach-body');
-      if (body !== null) setHidden(body, settled);
+      root.toggleAttribute('data-settled', settled);
     },
   };
 }

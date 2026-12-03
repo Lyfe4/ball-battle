@@ -11,6 +11,16 @@
   background: var(--color-surface);
 }
 
+/*
+ * The bot's level: its button until the first pick, its words after, in the button's room, so
+ * nothing under it moves as the first pick lands (the coach settles at the same moment).
+ */
+.draft-level:not([hidden]) {
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--tap-target) + var(--press-depth));
+}
+
 .draft-tray {
   display: grid;
   grid-template-columns: 2.5rem minmax(0, 1fr);
@@ -70,6 +80,7 @@
  */
 .draft-slot {
   position: relative;
+  min-height: 0;
 }
 
 .draft-tray[data-side='b'] .draft-tray-slots {
@@ -153,11 +164,15 @@
 }
 
 /*
- * The chosen ball's line waits behind a device's first draft's coach until the first pick: a phone
- * has no room for both (draft-step.ts). A desktop shows it from the start (draft-desktop.css).
+ * The chosen ball's line waits behind a device's first draft's coach while it is up, on a phone
+ * held upright: there is no room for both, and the settled coach keeps its room, so the line
+ * showing at the first pick would move the pool (draft-step.ts). Beside, the line ends the left
+ * column, and a desktop gives it a row of its own: both show it from the start.
  */
-.draft-step > .ball-line[data-waits] {
-  display: none;
+@media not all and (min-aspect-ratio: 5/4) {
+  .draft-step > .ball-line[data-waits] {
+    display: none;
+  }
 }
 
 /* The pool, and the coin toss over it while it plays: it covers the balls, never pushes them. */
@@ -178,9 +193,15 @@
   background: var(--color-page);
 }
 
+/*
+ * Never bigger than its slot: beside, a slot is narrower than the ball's 30 px, and the ball landing
+ * in it grew the trays (the slot's round box is exact, min-height 0).
+ */
 .draft-slot-icon {
   width: 30px;
   height: 30px;
+  max-width: 100%;
+  max-height: 100%;
 }
 
 /* A taken ball: out of the pool, greyed, its note saying whose it is. */
@@ -205,8 +226,11 @@
     grid-area: 1 / 1 / 2 / -1;
   }
 
+  /* The column is narrow: the level always on a line of its own, button or words alike. */
   .draft-step > .lineup-mode {
     grid-area: 2 / 1;
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .draft-step > .resume-card {
@@ -227,8 +251,17 @@
     position: static;
   }
 
+  /* Under the main action in the left column, its notch across at the pool it talks about. */
   .draft-step > .draft-guide {
     grid-area: 7 / 1;
+  }
+
+  .draft-step > .draft-guide::after {
+    top: 22px;
+    right: -7px;
+    bottom: auto;
+    left: auto;
+    rotate: -45deg;
   }
 
   .draft-step > .draft-pool {

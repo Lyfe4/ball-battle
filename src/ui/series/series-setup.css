@@ -338,8 +338,9 @@
 
   /*
    * The left column, top down: the mode line, Resume (a series held), the tray and the main action,
-   * then a newcomer's coach, pointing up at the slots (on a phone turned sideways the button is
-   * sticky, so a coach above the tray would put the tray under it). A part not shown takes no row.
+   * then a newcomer's coach, its notch across at the balls it says to pick (on a phone turned
+   * sideways the button is sticky, so a coach above the tray would put the tray under it; pointing
+   * up, the notch pointed at that button). A part not shown takes no row.
    */
   .lineup-step > .resume-card {
     grid-area: 3 / 1;
@@ -358,9 +359,11 @@
   }
 
   .lineup-step > .lineup-guide::after {
-    top: -7px;
+    top: 22px;
+    right: -7px;
     bottom: auto;
-    rotate: -135deg;
+    left: auto;
+    rotate: -45deg;
   }
 
   .lineup-step > .ball-grid {
@@ -472,7 +475,9 @@
 
   .lineup-step > .lineup-guide::after {
     top: auto;
+    right: auto;
     bottom: -7px;
+    left: 22px;
     rotate: 45deg;
   }
 
