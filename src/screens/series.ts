@@ -15,6 +15,8 @@ import { createSeriesController, type SeriesController } from './series-play.ts'
 import { createSeriesSetup, type SeriesSetupFlow } from './series-setup.ts';
 import { createBallLink } from './ball-link.ts';
 import type { SeriesPanelRoots } from '../ui/series-panel.ts';
+import { seriesDecided } from '../app/progress-moments.ts';
+import { marksApply } from '../ui/series/upsets.ts';
 import { bestOfOf, formatOf, type SeriesSetup } from '../sim/series.ts';
 
 /** The setup step a series came from: its draft (ADR 0095), else its lineup. */
@@ -141,6 +143,10 @@ export function createSeriesScreens(
       bestOfOf(series) === FIRST_SERIES.bestOf,
     firstSeriesOver: () => {
       firstSeries.finish();
+    },
+    // "Your picks" against the bot (ADR 0102), by today's marks, once per series.
+    decided: (state) => {
+      if (state.setup.opponent.kind === 'bot' && marksApply(state.setup)) seriesDecided(state);
     },
     takeFavouredLoss: (where) => host.tips.takeFavouredLoss(where),
     leave: (left) => {

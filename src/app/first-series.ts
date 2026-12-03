@@ -10,8 +10,12 @@
 // (its saved series, its tips) could end it early. Three states: 'guided' (the first series is ahead),
 // 'graduated' (it was played here and is over: the new ways to play wear "New" until tried) and
 // 'done' (skipped, or a device that played before: everything, nothing marked new).
+//
+// A fourth, 'pending' (ADR 0102): a device with no key of its own but the player hint (Safari wiped
+// its storage, or a second browser of a player online) waits for `/me`, whose facts say where the
+// player is. Home's Play waits with it; `settle` ends it, the facts learnt or not.
 import type { Format } from '../sim/series.ts';
-import type { FactHolder, FirstFact } from './progress-facts.ts';
+import { valuesOf, type FactHolder } from './progress-facts.ts';
 
 export const FIRST_SERIES_STORAGE_KEY = 'ballbattle.firstSeries';
 /** The formats a graduated device has chosen in What to play: their "New" tag is gone. */
@@ -43,17 +47,26 @@ export type Way = Format | 'draft';
 
 /** The ways taught by a box and tagged "New": Reveal is taught by the first series itself. */
 const LATER_WAYS: readonly Way[] = ['showdown', 'blind', 'draft'];
+/** Every way a `chose:` or `coach:` fact may name. */
+const WAYS: readonly string[] = ['reveal', ...LATER_WAYS];
 
-type State = 'guided' | 'graduated' | 'done';
+type State = 'pending' | 'guided' | 'graduated' | 'done';
 
 /** The ladder (ADR 0102): a device takes the highest state it knows, and done beats graduated. */
-const RANK: Readonly<Record<State, number>> = { guided: 0, graduated: 1, done: 2 };
+const RANK: Readonly<Record<State, number>> = { pending: 0, guided: 0, graduated: 1, done: 2 };
 
 export type FirstSeriesStorage = () => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 export interface FirstSeries extends FactHolder {
-  /** False while the guided first series is ahead (or under way); true for everyone else. */
+  /**
+   * False while the guided first series is ahead (or under way); true for everyone else, and while
+   * pending (a player the server is asked about has most likely played).
+   */
   done(): boolean;
+  /** Waiting for `/me` to say what the player has seen (ADR 0102): home's Play waits too. */
+  pending(): boolean;
+  /** `/me` answered (its facts already learnt) or can't be asked: decided on the device now. */
+  settle(): void;
   /** The guided first series starts (Play): remembered, so the keys it writes can't end it. */
   begin(): void;
   /** The first series is over, finished or left: everything shows, the new formats marked new. */
@@ -96,12 +109,16 @@ function write(storage: FirstSeriesStorage, key: string, value: string | undefin
 
 const setOf = (value: string | null) => new Set((value ?? '').split(',').filter((x) => x !== ''));
 
-/** The device's state, decided and written on its first read. Storage that throws is done. */
-function decide(storage: FirstSeriesStorage): State {
+/**
+ * The device's state, decided on its first read (nothing written). Storage that throws is done; a
+ * new device that may have a player online (`mayWait`) is pending until `/me` says.
+ */
+function decide(storage: FirstSeriesStorage, mayWait: () => boolean): State {
   try {
     const stored = storage().getItem(FIRST_SERIES_STORAGE_KEY);
     if (stored === 'guided' || stored === 'graduated' || stored === 'done') return stored;
-    return PLAYED_KEYS.some((key) => storage().getItem(key) !== null) ? 'done' : 'guided';
+    if (PLAYED_KEYS.some((key) => storage().getItem(key) !== null)) return 'done';
+    return mayWait() ? 'pending' : 'guided';
   } catch {
     return 'done';
   }
@@ -109,12 +126,17 @@ function decide(storage: FirstSeriesStorage): State {
 
 /**
  * The device's first-series state, read on first use, not when made: the page asks when home first
- * shows.
+ * shows. `mayWait`: the device may have a player online, whose `/me` the page asks (the hint cookie).
  */
-export function createFirstSeries(storage: FirstSeriesStorage): FirstSeries {
+export function createFirstSeries(
+  storage: FirstSeriesStorage,
+  mayWait: () => boolean = () => false,
+): FirstSeries {
   // Kept in memory too, so a page load stays consistent when a write fails.
   let known: State | undefined;
-  const state = (): State => (known ??= decide(storage));
+  /** Settled before the first read: nothing to wait for. */
+  let noWait = false;
+  const state = (): State => (known ??= decide(storage, () => !noWait && mayWait()));
   const chosen = setOf(read(storage, FORMATS_CHOSEN_STORAGE_KEY));
   const taught = setOf(read(storage, FORMATS_TAUGHT_STORAGE_KEY));
   const later = (way: Way) => state() === 'graduated' && LATER_WAYS.includes(way);
@@ -125,8 +147,24 @@ export function createFirstSeries(storage: FirstSeriesStorage): FirstSeries {
     write(storage, FIRST_SERIES_STORAGE_KEY, next);
     if (changed) for (const listener of listeners) listener();
   };
+  /** A first visit again: guided, and nothing chosen or taught. */
+  const reset = () => {
+    become('guided');
+    chosen.clear();
+    taught.clear();
+    write(storage, FORMATS_CHOSEN_STORAGE_KEY, undefined);
+    write(storage, FORMATS_TAUGHT_STORAGE_KEY, undefined);
+  };
   return {
     done: () => state() !== 'guided',
+    pending: () => state() === 'pending',
+    settle() {
+      noWait = true;
+      if (known !== 'pending') return;
+      // Decided as a device with no player: nothing written until the first series begins.
+      known = decide(storage, () => false);
+      for (const listener of listeners) listener();
+    },
     begin() {
       if (state() === 'guided') become('guided');
     },
@@ -134,15 +172,10 @@ export function createFirstSeries(storage: FirstSeriesStorage): FirstSeries {
       if (state() === 'guided') become('graduated');
     },
     skip() {
-      if (state() === 'guided') become('done');
+      if (state() === 'guided' || state() === 'pending') become('done');
     },
-    reset() {
-      become('guided');
-      chosen.clear();
-      taught.clear();
-      write(storage, FORMATS_CHOSEN_STORAGE_KEY, undefined);
-      write(storage, FORMATS_TAUGHT_STORAGE_KEY, undefined);
-    },
+    forget: reset,
+    reset,
     isNew: (way) => later(way) && !chosen.has(way),
     chose(way) {
       if (!later(way) || chosen.has(way)) return;
@@ -160,26 +193,32 @@ export function createFirstSeries(storage: FirstSeriesStorage): FirstSeries {
     },
     facts() {
       const now = state();
-      const first: FirstFact | undefined = now === 'guided' ? undefined : now;
       return [
-        ...(first === undefined ? [] : [`first:${first}`]),
+        ...(now === 'graduated' || now === 'done' ? [`first:${now}`] : []),
         ...[...chosen].map((way) => `chose:${way}`),
         ...[...taught].map((way) => `coach:${way}`),
       ];
     },
-    absorb(parts) {
+    absorb(facts) {
+      const ways = (kind: string) => valuesOf(facts, kind).filter((way) => WAYS.includes(way));
       const chosenBefore = chosen.size;
-      for (const way of parts.chose) chosen.add(way);
+      for (const way of ways('chose')) chosen.add(way);
       if (chosen.size !== chosenBefore) {
         write(storage, FORMATS_CHOSEN_STORAGE_KEY, [...chosen].join(','));
       }
       const taughtBefore = taught.size;
-      for (const way of parts.coach) taught.add(way);
+      for (const way of ways('coach')) taught.add(way);
       if (taught.size !== taughtBefore) {
         write(storage, FORMATS_TAUGHT_STORAGE_KEY, [...taught].join(','));
       }
-      // Last, so a listener (home) redraws with the ways already learnt.
-      if (parts.first !== undefined && RANK[parts.first] > RANK[state()]) become(parts.first);
+      // The highest rung learnt, last, so a listener (home) redraws with the ways already learnt.
+      const rungs = valuesOf(facts, 'first');
+      const first = rungs.includes('done')
+        ? 'done'
+        : rungs.includes('graduated')
+          ? 'graduated'
+          : undefined;
+      if (first !== undefined && RANK[first] > RANK[state()]) become(first);
     },
     takeDraftBox() {
       if (state() === 'guided' || taught.has('draft')) return false;

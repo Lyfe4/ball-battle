@@ -2,7 +2,11 @@
 // the player. Play shows nothing social (ADR 0086): no strip. Nothing (signed out, a guest,
 // accounts off): no badge.
 import type { InboxResponse } from '../api/friends.ts';
-import { waitingCount } from './friends-text.ts';
+
+/** What waits on the player, for the Friends tab's badge: turns, challenges and friend requests. */
+export function waitingCount(inbox: InboxResponse): number {
+  return inbox.turns.length + inbox.invites.length + inbox.requests;
+}
 
 export function inboxViews(shell: {
   waiting(count: number): void;

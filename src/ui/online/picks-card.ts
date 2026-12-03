@@ -1,17 +1,28 @@
-// "Your picks" on Profile (ADR 0024 addendum of 2026-11-29): the share of rounds this device's player
-// sent the favoured ball, in the record card's look (profile-record.ts), read from this device's
-// tally (pick-tally.ts) each time Profile opens. It asks the server nothing.
-import { pickTally, type TallyStorage } from '../../app/pick-tally.ts';
-import { PICKS_EMPTY, PICKS_TITLE, picksFacts, picksNote } from '../../screens/picks-text.ts';
+// "Your picks" on Profile (ADR 0024 addendum of 2026-11-29, ADR 0102): the share of rounds the
+// player sent the favoured ball, in the record card's look (profile-record.ts). An account's comes
+// with its record (`/me/record`'s `picks`, one total on every device) plus this device's bot rounds
+// the server hasn't acknowledged yet; a guest's is this device's rounds against the bot. It asks the
+// server nothing of its own. Until an account's record is read the card keeps its place, drawn as a
+// real one with placeholder numbers and its note unseen, the whole card seen only after
+// SKELETON_AFTER_MS (unseenAtFirst), so nothing below it moves when the numbers come.
+import type { PickCounts } from '../../api/record.ts';
+import {
+  PICKS_EMPTY,
+  PICKS_TITLE,
+  picksFacts,
+  picksNote,
+  type PicksScope,
+} from '../../screens/picks-text.ts';
 import { element } from '../dom.ts';
+import { unseenAtFirst } from '../unseen.ts';
 
 export interface PicksCard {
   readonly element: HTMLElement;
-  /** Reads the tally again: Profile calls it as it opens. */
-  refresh(): void;
+  /** Shows `counts`; undefined holds the card's place until they are known (the record's read). */
+  show(counts: PickCounts | undefined, scope: PicksScope): void;
 }
 
-export function createPicksCard(storage: TallyStorage): PicksCard {
+export function createPicksCard(): PicksCard {
   const root = element('section', 'friends-card profile-picks');
   const title = element('h2', 'friends-card-title', PICKS_TITLE);
   title.id = 'profile-picks-title';
@@ -20,23 +31,34 @@ export function createPicksCard(storage: TallyStorage): PicksCard {
   const note = element('p', 'friends-card-note');
   root.append(title, facts, note);
 
-  function refresh(): void {
-    const tally = pickTally(storage);
-    facts.hidden = tally.rounds === 0;
+  function show(known: PickCounts | undefined, scope: PicksScope): void {
+    const loading = known === undefined;
+    // A card as long as a real one while loading: two facts and a note of the same words.
+    const counts = known ?? { rounds: 2, favoured: 1 };
+    root.toggleAttribute('data-loading', loading);
+    // Its placeholder words are no one's numbers: out of reach (inert) until the real ones come.
+    root.inert = loading;
+    if (loading) unseenAtFirst(root);
+    else delete root.dataset['unseen'];
+    const none = counts.rounds === 0;
+    facts.hidden = none;
     facts.replaceChildren(
-      ...(tally.rounds === 0 ? [] : picksFacts(tally)).map((fact) => {
+      ...(none ? [] : picksFacts(counts)).map((fact) => {
         const item = element('span', 'profile-fact');
         item.append(
           element('span', 'profile-fact-label', fact.label),
-          element('span', 'profile-fact-value', fact.value),
+          element(
+            'span',
+            loading ? 'skeleton-block skeleton-line-short' : 'profile-fact-value',
+            loading ? '' : fact.value,
+          ),
         );
         return item;
       }),
     );
-    note.textContent = tally.rounds === 0 ? PICKS_EMPTY : picksNote(tally);
-    note.className = tally.rounds === 0 ? 'friends-card-text' : 'friends-card-note';
+    note.textContent = none ? PICKS_EMPTY : picksNote(counts, scope);
+    note.className = none ? 'friends-card-text' : 'friends-card-note';
   }
 
-  refresh();
-  return { element: root, refresh };
+  return { element: root, show };
 }
