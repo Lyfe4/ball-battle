@@ -19,6 +19,12 @@ import { PICKING_KEY } from './picking-key.ts';
 import { FIRST_VISIT } from '../ui/first-series-text.ts';
 import { FORMAT_LINES } from '../ui/series-text.ts';
 import { check, linesOf, serious } from './a11y-flow.ts';
+import {
+  AROUND_LINEUP_COACH,
+  checkLineupCoach,
+  checkPickCoach,
+  placesOf,
+} from './coach-support.ts';
 import { controlProblems } from './controls-look-flow.ts';
 import { checkFoldShape, checkGlowInStep } from './first-visit-looks.ts';
 import { headerAnchors } from './frame-anchors-flow.ts';
@@ -91,7 +97,10 @@ async function playFirstSeries(): Promise<void> {
   expect(textOf('.lineup-mode-name')).toBe(FIRST_VISIT.play);
   expect(visible('.lineup-level-toggle'), 'Pick for me in the level’s place').toHaveLength(0);
   await checkState('the first lineup');
+  checkLineupCoach('the first lineup');
+  const around = placesOf(AROUND_LINEUP_COACH);
   await click(button('Pick for me'));
+  expect(placesOf(AROUND_LINEUP_COACH), 'the coach settles; nothing moves').toStrictEqual(around);
   const names = STARTER_TRIO.map((id) => BALL_LOOKUP.get(id)?.name);
   expect(textsOf('.lineup-tray-name')).toStrictEqual(names);
   await click(button('Reveal lineups'));
@@ -107,6 +116,7 @@ async function playFirstSeries(): Promise<void> {
   expect(lit, 'one lit row').toHaveLength(1);
   expect(lit[0]?.querySelector('.pick-row-badge[data-facing]')?.textContent).toMatch(/▲/);
   checkGlowInStep(lit[0]);
+  checkPickCoach('the first pick', '.answer-guide', '.answer-step');
   if (upright()) {
     // A phone: the banner, the coach and every pick row show without a scroll (1c).
     const parts = ['.answer-step .series-banner', '.answer-guide', '.answer-step .pick-row'];
@@ -132,6 +142,7 @@ async function playFirstSeries(): Promise<void> {
       );
       expect(textOf('#series .series-coach .coach-step')).toBe('3 of 3');
       coached += 1;
+      checkPickCoach('round 2', '#series .series-coach', '#series');
       await checkState('the first series’ round 2 pick');
       await click(picks[0] ?? document.body);
     } else await click(button(textOf('#series .hud-actions .hud-button-primary') ?? 'Play round'));
@@ -203,6 +214,7 @@ async function firstFormats(): Promise<void> {
   await click(button('Reveal lineups'));
   await until(() => visible('.answer-guide').length > 0, 5_000, 'Showdown’s box');
   expect(textOf('.answer-guide .coach-title')).toBe('How Showdown goes');
+  checkPickCoach('the first Showdown pick', '.answer-guide', '.answer-step');
   await checkState('the first Showdown pick');
   await back();
   await back();
@@ -215,6 +227,7 @@ async function firstFormats(): Promise<void> {
   await click(visible('.home-play')[0] ?? document.body);
   await settle();
   expect(textOf('.lineup-guide .coach-title')).toBe('How Blind goes');
+  checkLineupCoach('the first Blind lineup');
   await checkState('the first Blind lineup');
   await back();
   await onScreen('home');
