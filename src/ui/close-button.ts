@@ -2,7 +2,7 @@
 // (What to play, settings, the symbol legend, and the sheets to come). A 44 px target named
 // "Close" (the overlay names itself), drawn as a quiet disc that fills when pointed at or pressed.
 // Tap outside, Escape and Back close an overlay as well; nothing else in it says Close or Done.
-import { element } from './dom.ts';
+import { newButton } from './dom.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -21,8 +21,7 @@ function glyph(): SVGSVGElement {
 
 /** The shared × for an overlay's head; `onClose` closes the overlay (and returns focus). */
 export function createCloseButton(onClose: () => void): HTMLButtonElement {
-  const button = element('button', 'close-button');
-  button.type = 'button';
+  const button = newButton('close-button');
   button.setAttribute('aria-label', 'Close');
   // Back and Close sound alike (ADR 0070).
   button.dataset['sound'] = 'back';

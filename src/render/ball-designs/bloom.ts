@@ -1,6 +1,7 @@
 import { pausedUntilOf } from '../../sim/balls/bloom.ts';
 import { theme } from '../theme.ts';
 import type { BallDesign } from './types.ts';
+import { fillCircle } from '../circle.ts';
 
 /** Petals as fractions of r: how far out each sits and how big it is, open and closed. */
 const PETAL = { distance: 0.4, size: 0.24 } as const;
@@ -33,16 +34,12 @@ export const bloomDesign: BallDesign = {
     const grow = simple ? 1.2 : 1;
     p.fillStyle = accent;
     for (const [x, y] of PETALS) {
-      p.beginPath();
-      p.arc(x * distance * r, y * distance * r, size * grow * r, 0, Math.PI * 2);
-      p.fill();
+      fillCircle(p, x * distance * r, y * distance * r, size * grow * r);
     }
     if (closed >= 1) return;
     p.globalAlpha = 1 - closed;
     p.fillStyle = theme.bloomCentre;
-    p.beginPath();
-    p.arc(0, 0, (simple ? 0.12 : 0.15) * r, 0, Math.PI * 2);
-    p.fill();
+    fillCircle(p, 0, 0, (simple ? 0.12 : 0.15) * r);
     p.globalAlpha = 1;
   },
 };

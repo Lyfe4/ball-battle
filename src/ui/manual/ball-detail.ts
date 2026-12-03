@@ -10,7 +10,7 @@ import {
   statShares,
   type MatchupLine,
 } from '../balls/matchups.ts';
-import { element, setText } from '../dom.ts';
+import { element, setText, newButton } from '../dom.ts';
 import { showReason } from '../balls/reason-slot.ts';
 import { onReasons, reasonOf } from '../balls/reasons.ts';
 import { wholeNumber } from '../whole-number.ts';
@@ -56,8 +56,7 @@ export function createBallDetail(
   const description = element('p', 'ball-detail-description');
   const trait = element('span', 'ball-detail-trait');
   // Its ability as it sounds in a fight (ADR 0064): offered while sound is on.
-  const hear = element('button', 'hud-button ball-detail-hear', 'Hear it');
-  hear.type = 'button';
+  const hear = newButton('hud-button ball-detail-hear', 'Hear it');
   // What it plays is the ball's own sounds: never a tap in front of them.
   hear.dataset['sound'] = 'own';
   let heard = '';
@@ -101,8 +100,7 @@ export function createBallDetail(
   const evenHeading = element('h2', 'ball-detail-heading', 'Even with');
   const even = element('ul', 'ball-detail-even');
 
-  const tryIt = element('button', 'hud-button hud-button-primary');
-  tryIt.type = 'button';
+  const tryIt = newButton('hud-button hud-button-primary');
   let tryMatchup: Matchup | undefined;
   tryIt.addEventListener('click', () => {
     if (tryMatchup !== undefined) actions.onTry(tryMatchup);
@@ -124,8 +122,7 @@ export function createBallDetail(
   );
 
   function opponentButton(id: string, iconPx: number, className: string): HTMLButtonElement {
-    const button = element('button', className);
-    button.type = 'button';
+    const button = newButton(className);
     const ball = byId.get(id);
     const canvas = element('canvas', 'ball-detail-row-icon');
     canvas.setAttribute('aria-hidden', 'true');

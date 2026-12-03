@@ -2,7 +2,7 @@
 // rules line with Change beside it (ADR 0089 addendum of 2026-11-29), and one row to pick.
 import type { FriendSetup } from '../../app/modes.ts';
 import { CHANGE_RULES, changeSpoken, rulesLine } from '../../screens/who-text.ts';
-import { element, setText } from '../dom.ts';
+import { element, setText, newButton } from '../dom.ts';
 
 export interface WhoMode {
   readonly element: HTMLElement;
@@ -14,8 +14,7 @@ export interface WhoMode {
 export function createWhoMode(onChange: () => void): WhoMode {
   const mode = element('div', 'who-sheet-mode');
   const rules = element('p', 'who-sheet-rules');
-  const change = element('button', 'hud-button hud-button-compact who-sheet-change', CHANGE_RULES);
-  change.type = 'button';
+  const change = newButton('hud-button hud-button-compact who-sheet-change', CHANGE_RULES);
   change.setAttribute('aria-haspopup', 'dialog');
   change.addEventListener('click', onChange);
   mode.append(rules, change);
@@ -71,8 +70,7 @@ export function whoRow(
   picked: boolean,
   onPick?: () => void,
 ): HTMLElement {
-  const button = element('button', 'who-row choice');
-  button.type = 'button';
+  const button = newButton('who-row choice');
   button.dataset['who'] = key;
   button.setAttribute('role', 'radio');
   button.setAttribute('aria-checked', String(picked));

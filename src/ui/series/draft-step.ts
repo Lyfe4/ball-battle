@@ -20,7 +20,7 @@ import type { BallDefinition } from '../../sim/types.ts';
 import { createBallGrid } from '../balls/ball-grid.ts';
 import { busyOnClick } from '../busy-button.ts';
 import { createCoach } from '../coach.ts';
-import { element, setAttr, setHidden, setText } from '../dom.ts';
+import { element, setAttr, setHidden, setText, newButton } from '../dom.ts';
 import {
   AUTO_PICK_NOTICE_MS,
   autoPickLine,
@@ -143,8 +143,7 @@ export function createDraftStep(
     },
   });
 
-  const take = element('button', 'hud-button hud-button-primary');
-  take.type = 'button';
+  const take = newButton('hud-button hud-button-primary');
   busyOnClick(take, () => {
     if (chosen === undefined || !yourTurn()) return undefined;
     const ball = chosen;

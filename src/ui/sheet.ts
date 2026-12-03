@@ -7,7 +7,7 @@
 // to what opened it as it closes. A destructive action goes through its confirm step: what it does
 // in words, the action in the danger look and Cancel, which is the default and has focus.
 import { createCloseButton } from './close-button.ts';
-import { element, setHidden } from './dom.ts';
+import { element, setHidden, newButton } from './dom.ts';
 
 export interface SheetOptions {
   /** The id of the sheet's title (its accessible name). */
@@ -66,11 +66,9 @@ export function createSheet(options: SheetOptions): Sheet {
   confirmView.hidden = true;
   const confirmText = element('p', 'sheet-confirm-text');
   const confirmActions = element('div', 'sheet-confirm-actions');
-  const cancelButton = element('button', 'hud-button sheet-confirm-cancel');
-  cancelButton.type = 'button';
+  const cancelButton = newButton('hud-button sheet-confirm-cancel');
   cancelButton.dataset['sound'] = 'back';
-  const actionButton = element('button', 'hud-button danger-button sheet-confirm-action');
-  actionButton.type = 'button';
+  const actionButton = newButton('hud-button danger-button sheet-confirm-action');
   confirmActions.append(actionButton, cancelButton);
   confirmView.append(confirmText, confirmActions);
 

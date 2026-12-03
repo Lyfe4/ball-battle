@@ -6,6 +6,7 @@ import { isSplitSlime } from '../../sim/balls/slime.ts';
 import { isFirstOfSide } from '../../sim/side.ts';
 import { theme } from '../theme.ts';
 import type { BallDesign, DesignView, Painter } from './types.ts';
+import { fillCircle } from '../circle.ts';
 
 /** Points round the edge; joined by curves through their midpoints, so it stays smooth. */
 const EDGE_POINTS = 18;
@@ -58,9 +59,7 @@ function oval(p: Painter, x: number, y: number, rx: number, ry: number, turn: nu
   p.translate(x, y);
   p.rotate(turn);
   p.scale(1, ry / rx);
-  p.beginPath();
-  p.arc(0, 0, rx, 0, Math.PI * 2);
-  p.fill();
+  fillCircle(p, 0, 0, rx);
   p.restore();
 }
 
@@ -102,9 +101,7 @@ export const slimeDesign: BallDesign = {
       oval(p, x * r, -0.02 * r, eye * 0.85, eye * 1.15, 0);
       if (simple) continue;
       p.fillStyle = theme.highlight;
-      p.beginPath();
-      p.arc((x - 0.03) * r, -0.07 * r, eye * 0.35, 0, Math.PI * 2);
-      p.fill();
+      fillCircle(p, (x - 0.03) * r, -0.07 * r, eye * 0.35);
     }
 
     // The gloss: a wide shine at the upper left and, at full size, a small spark beside it.
@@ -113,9 +110,7 @@ export const slimeDesign: BallDesign = {
     oval(p, -0.42 * r, -0.46 * r, 0.24 * r, 0.11 * r, -0.75);
     p.globalAlpha = 1;
     if (!simple) {
-      p.beginPath();
-      p.arc(-0.14 * r, -0.66 * r, 0.05 * r, 0, Math.PI * 2);
-      p.fill();
+      fillCircle(p, -0.14 * r, -0.66 * r, 0.05 * r);
     }
   },
 };

@@ -24,7 +24,7 @@ import {
   statFacts,
 } from '../../screens/record-text.ts';
 import type { DefinitionLookup } from '../../sim/types.ts';
-import { element } from '../dom.ts';
+import { element, newButton } from '../dom.ts';
 import {
   DEFAULT_SKELETON_ROWS,
   failureCard,
@@ -70,8 +70,7 @@ export function createProfileRecord(host: ProfileRecordHost): ProfileRecord {
   head.append(statsTitle, more);
   // Spans, not a list: inside a button, the card's label says it all (recordLabel).
   const facts = element('span', 'profile-facts');
-  const card = element('button', 'friends-card profile-stats');
-  card.type = 'button';
+  const card = newButton('friends-card profile-stats');
   card.addEventListener('click', () => {
     if (shown !== undefined && shown.played > 0) stats.open(shown);
   });
@@ -81,8 +80,7 @@ export function createProfileRecord(host: ProfileRecordHost): ProfileRecord {
 
   const recent = element('section', 'friends-group profile-recent');
   const list = element('ul', 'friends-list');
-  const all = element('button', 'text-link profile-all', ALL_MATCHES);
-  all.type = 'button';
+  const all = newButton('text-link profile-all', ALL_MATCHES);
   // Named by its words alone: the chevron the link style adds is decoration.
   all.setAttribute('aria-label', ALL_MATCHES);
   all.addEventListener('click', host.allMatches);

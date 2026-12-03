@@ -14,7 +14,7 @@ import {
 } from '../../screens/friends-text.ts';
 import { challengeLine } from '../../screens/online-text.ts';
 import { busyOnClick, whileBusy } from '../busy-button.ts';
-import { element } from '../dom.ts';
+import { element, newButton } from '../dom.ts';
 
 export interface WaitingRowsHost {
   /** A friend's challenge: Accept (its lineup) and No thanks (the line that says why not). */
@@ -72,8 +72,7 @@ export function turnRow(turn: TurnWaiting, now: number, host: WaitingRowsHost): 
   const name = turnName(turn);
   const { item, actions } = rowWith(name, timeLeft(turn.deadline, now) ?? '');
   item.dataset['turn'] = turn.seriesId;
-  const play = element('button', 'hud-button hud-button-primary friends-accept', 'Play');
-  play.type = 'button';
+  const play = newButton('hud-button hud-button-primary friends-accept', 'Play');
   play.setAttribute('aria-label', `Play: ${name}`);
   // Into the series once it is read: busy until then (online-prime.ts).
   busyOnClick(play, () => host.play?.(turn.seriesId));
@@ -94,11 +93,9 @@ export function challengeRow(invite: Invite, host: WaitingRowsHost): HTMLElement
         },
   );
   item.dataset['invite'] = invite.token;
-  const accept = element('button', 'hud-button hud-button-primary friends-accept', 'Accept');
-  accept.type = 'button';
+  const accept = newButton('hud-button hud-button-primary friends-accept', 'Accept');
   accept.setAttribute('aria-label', `Accept ${invite.from}’s challenge`);
-  const decline = element('button', 'hud-button friends-decline', 'No thanks');
-  decline.type = 'button';
+  const decline = newButton('hud-button friends-decline', 'No thanks');
   // No thanks waits while Accept works (one answer at a time); a failure is said, the row kept.
   busyOnClick(accept, () => whileBusy(decline, host.accept?.(invite.token), host.say));
   decline.setAttribute('aria-label', `No thanks to ${invite.from}’s challenge`);
@@ -114,8 +111,7 @@ export function challengeRow(invite: Invite, host: WaitingRowsHost): HTMLElement
 function openRow(name: string, what: string, seriesId: string, host: WaitingRowsHost) {
   const { item, actions } = rowWith(name, what);
   item.dataset['game'] = seriesId;
-  const open = element('button', 'hud-button friends-open-game', 'Open');
-  open.type = 'button';
+  const open = newButton('hud-button friends-open-game', 'Open');
   open.setAttribute('aria-label', `Open: ${name}`);
   busyOnClick(open, () => host.play?.(seriesId));
   actions.append(open);

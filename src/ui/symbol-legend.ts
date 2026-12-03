@@ -1,5 +1,5 @@
 import { createCloseButton } from './close-button.ts';
-import { element } from './dom.ts';
+import { element, newButton } from './dom.ts';
 import { SYMBOL_KEYS, SYMBOLS } from './symbols.ts';
 
 export interface SymbolLegend {
@@ -31,8 +31,7 @@ let legends = 0;
 export function createSymbolLegend(): SymbolLegend {
   legends += 1;
   const id = `symbol-legend-${String(legends)}`;
-  const toggle = element('button', 'symbol-legend-toggle', '?');
-  toggle.type = 'button';
+  const toggle = newButton('symbol-legend-toggle', '?');
   toggle.setAttribute('aria-label', 'What the symbols mean');
   toggle.setAttribute('aria-expanded', 'false');
   toggle.setAttribute('aria-controls', id);

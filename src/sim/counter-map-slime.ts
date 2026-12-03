@@ -1,6 +1,7 @@
 // Counter-map entries for the Slime (ADR 0060): every pair of it with another ball, measured at 500
 // seeds in ruleset 19. The map is in counter-map.ts; its checks in scripts/counter-map.ts.
 import type { CounterEntry } from './counter-map.ts';
+import { pair } from './counter-pair.ts';
 
 /**
  * At half health the Slime splits into two small, quick slimes, and the enemy must finish both. So
@@ -9,135 +10,28 @@ import type { CounterEntry } from './counter-map.ts';
  * both halves, and the Vampire drinks from two.
  */
 export const SLIME_ENTRIES: readonly CounterEntry[] = [
-  {
-    x: 'slime',
-    y: 'brawler',
-    intended: 'even',
-  },
-  {
-    x: 'slime',
-    y: 'speedster',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'slime',
-    y: 'vampire',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'slime',
-    y: 'archer',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'slime',
-    y: 'storm',
-    intended: 'even',
-  },
-  {
-    x: 'slime',
-    y: 'frost',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'slime',
-    y: 'thorns',
-    intended: 'even',
-  },
-  {
-    x: 'slime',
-    y: 'venom',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'slime',
-    y: 'berserker',
-    intended: 'even',
-  },
-  {
-    x: 'slime',
-    y: 'sniper',
-    intended: 'x',
-    level: 'strong',
-  },
-  {
-    x: 'slime',
-    y: 'quake',
-    intended: 'even',
-  },
-  {
-    x: 'slime',
-    y: 'magnet',
-    intended: 'even',
-  },
-  {
-    x: 'slime',
-    y: 'ghost',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'slime',
-    y: 'necromancer',
-    intended: 'even',
-  },
-  {
-    x: 'slime',
-    y: 'chrono',
-    intended: 'even',
-  },
-  {
-    x: 'slime',
-    y: 'titan',
-    intended: 'even',
-  },
-  {
-    x: 'slime',
-    y: 'inferno',
-    intended: 'even',
-  },
-  {
-    x: 'slime',
-    y: 'boomerang',
-    intended: 'even',
-  },
-  {
-    x: 'slime',
-    y: 'bomber',
-    intended: 'even',
-  },
-  {
-    x: 'slime',
-    y: 'spartan',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'slime',
-    y: 'bloom',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'slime',
-    y: 'hex',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'slime',
-    y: 'spider',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'slime',
-    y: 'battery',
-    intended: 'even',
-  },
+  pair('slime', 'brawler', 'even'),
+  pair('slime', 'speedster', 'x', 'edge'),
+  pair('slime', 'vampire', 'y', 'edge'),
+  pair('slime', 'archer', 'x', 'edge'),
+  pair('slime', 'storm', 'even'),
+  pair('slime', 'frost', 'y', 'edge'),
+  pair('slime', 'thorns', 'even'),
+  pair('slime', 'venom', 'y', 'edge'),
+  pair('slime', 'berserker', 'even'),
+  pair('slime', 'sniper', 'x', 'strong'),
+  pair('slime', 'quake', 'even'),
+  pair('slime', 'magnet', 'even'),
+  pair('slime', 'ghost', 'y', 'edge'),
+  pair('slime', 'necromancer', 'even'),
+  pair('slime', 'chrono', 'even'),
+  pair('slime', 'titan', 'even'),
+  pair('slime', 'inferno', 'even'),
+  pair('slime', 'boomerang', 'even'),
+  pair('slime', 'bomber', 'even'),
+  pair('slime', 'spartan', 'x', 'edge'),
+  pair('slime', 'bloom', 'y', 'edge'),
+  pair('slime', 'hex', 'x', 'edge'),
+  pair('slime', 'spider', 'y', 'edge'),
+  pair('slime', 'battery', 'even'),
 ];

@@ -1,5 +1,6 @@
 import { theme } from '../theme.ts';
 import type { BallDesign } from './types.ts';
+import { fillCircle } from '../circle.ts';
 
 interface Drop {
   /** Centre of the drop's round bottom, its radius, and the height of its tip, as fractions of r. */
@@ -37,8 +38,6 @@ export const venomDesign: BallDesign = {
 
     const [x, y, size] = SHINE;
     p.fillStyle = theme.highlight;
-    p.beginPath();
-    p.arc(x * r, y * r, size * r, 0, Math.PI * 2);
-    p.fill();
+    fillCircle(p, x * r, y * r, size * r);
   },
 };

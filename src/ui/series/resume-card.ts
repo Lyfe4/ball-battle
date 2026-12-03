@@ -1,5 +1,5 @@
 import { scoreOf, type SeriesState } from '../../sim/series.ts';
-import { element, setText } from '../dom.ts';
+import { element, setText, newButton } from '../dom.ts';
 import { SIDE_NAMES } from '../series-text.ts';
 
 export interface ResumeCard {
@@ -14,8 +14,7 @@ export interface ResumeCard {
  * made stays made; starting a new series replaces it.
  */
 export function createResumeCard(onResume: () => void): ResumeCard {
-  const button = element('button', 'hud-button hud-button-primary resume-card');
-  button.type = 'button';
+  const button = newButton('hud-button hud-button-primary resume-card');
   const label = element('span', 'resume-card-label', 'Resume series');
   const score = element('span', 'resume-card-score');
   button.append(label, score);

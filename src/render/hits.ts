@@ -9,6 +9,7 @@
 // Pure: numbers and plain data in and out, no canvas. Drawn by draw-hits.ts, timed by effects.ts.
 import { ARENA_SIZE, STANDARD_BALL_RADIUS } from '../sim/constants.ts';
 import type { SimEvent, Vec2, WorldState } from '../sim/types.ts';
+import { clamp01 } from './curves.ts';
 
 export type HitTier = 'light' | 'solid' | 'heavy';
 
@@ -201,8 +202,6 @@ export function hitsOf(
   }
   return { hits, meets };
 }
-
-const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
 /** The flash, 0 to 1, `sinceMs` into a hit: it holds for its first third, then fades. */
 export function hitFlash(hit: Pick<Hit, 'tier' | 'emphasis'>, sinceMs: number): number {

@@ -2,6 +2,7 @@
 // the full 500-seed `pnpm balance` run of ruleset 25 by the one rule (ADR 0073).
 // Its pairs with Ra are in counter-map-ra.ts.
 import type { CounterEntry } from './counter-map.ts';
+import { pair } from './counter-pair.ts';
 
 /**
  * Every 3 s its wave carries its enemy to the far wall, which hurts (14); its own bump is light.
@@ -9,181 +10,37 @@ import type { CounterEntry } from './counter-map.ts';
  * bumps (Thorns) lose to it; heavy balls (the grown Titan) and head-on chargers beat it.
  */
 export const POSEIDON_ENTRIES: readonly CounterEntry[] = [
-  {
-    x: 'poseidon',
-    y: 'spider',
-    intended: 'x',
-    level: 'strong',
-  },
-  {
-    x: 'poseidon',
-    y: 'thorns',
-    intended: 'x',
-    level: 'strong',
-  },
-  {
-    x: 'poseidon',
-    y: 'bloom',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'poseidon',
-    y: 'frost',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'poseidon',
-    y: 'chrono',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'poseidon',
-    y: 'hunter',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'poseidon',
-    y: 'brawler',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'slime',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'kraken',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'battery',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'spartan',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'necromancer',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'vampire',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'tortoise',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'mirage',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'balloon',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'hex',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'banshee',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'inferno',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'sniper',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'hydra',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'storm',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'speedster',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'boomerang',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'archer',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'venom',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'berserker',
-    intended: 'even',
-  },
-  {
-    x: 'poseidon',
-    y: 'bomber',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'poseidon',
-    y: 'quake',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'poseidon',
-    y: 'magnet',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'poseidon',
-    y: 'ghost',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'poseidon',
-    y: 'titan',
-    intended: 'y',
-    level: 'strong',
-  },
-  {
-    x: 'poseidon',
-    y: 'jouster',
-    intended: 'y',
-    level: 'strong',
-  },
+  pair('poseidon', 'spider', 'x', 'strong'),
+  pair('poseidon', 'thorns', 'x', 'strong'),
+  pair('poseidon', 'bloom', 'x', 'edge'),
+  pair('poseidon', 'frost', 'x', 'edge'),
+  pair('poseidon', 'chrono', 'x', 'edge'),
+  pair('poseidon', 'hunter', 'x', 'edge'),
+  pair('poseidon', 'brawler', 'even'),
+  pair('poseidon', 'slime', 'even'),
+  pair('poseidon', 'kraken', 'even'),
+  pair('poseidon', 'battery', 'even'),
+  pair('poseidon', 'spartan', 'even'),
+  pair('poseidon', 'necromancer', 'even'),
+  pair('poseidon', 'vampire', 'even'),
+  pair('poseidon', 'tortoise', 'even'),
+  pair('poseidon', 'mirage', 'even'),
+  pair('poseidon', 'balloon', 'even'),
+  pair('poseidon', 'hex', 'even'),
+  pair('poseidon', 'banshee', 'even'),
+  pair('poseidon', 'inferno', 'even'),
+  pair('poseidon', 'sniper', 'even'),
+  pair('poseidon', 'hydra', 'even'),
+  pair('poseidon', 'storm', 'even'),
+  pair('poseidon', 'speedster', 'even'),
+  pair('poseidon', 'boomerang', 'even'),
+  pair('poseidon', 'archer', 'even'),
+  pair('poseidon', 'venom', 'even'),
+  pair('poseidon', 'berserker', 'even'),
+  pair('poseidon', 'bomber', 'y', 'edge'),
+  pair('poseidon', 'quake', 'y', 'edge'),
+  pair('poseidon', 'magnet', 'y', 'edge'),
+  pair('poseidon', 'ghost', 'y', 'edge'),
+  pair('poseidon', 'titan', 'y', 'strong'),
+  pair('poseidon', 'jouster', 'y', 'strong'),
 ];
