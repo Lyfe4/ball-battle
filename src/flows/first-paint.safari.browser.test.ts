@@ -1,7 +1,11 @@
 // A first visit paints its real frame once, at 390 x 664 (a phone in Safari) (ADR 0087, first-paint-flow.ts): Play,
 // Balls and Friends each show in the font, the canvas at its laid-out size, and nothing moves.
 import { describe, it } from 'vitest';
-import { checkFirstPaint, checkNewDeviceFirstPaint } from './first-paint-flow.ts';
+import {
+  checkFirstPaint,
+  checkNewDeviceFirstPaint,
+  checkSlowManualFirstPaint,
+} from './first-paint-flow.ts';
 
 describe('the first paint', () => {
   it('shows Play once, in its place', async () => {
@@ -10,6 +14,10 @@ describe('the first paint', () => {
 
   it('shows Balls once, in its place', async () => {
     await checkFirstPaint('?view=manual', 'Balls');
+  });
+
+  it('shows Balls once its code has come, however slow', async () => {
+    await checkSlowManualFirstPaint(2500);
   });
 
   it('shows Friends once, in its place', async () => {

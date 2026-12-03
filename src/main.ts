@@ -6,7 +6,7 @@ import { showWhenLaidOut } from './app/first-paint.ts';
 import { createNavigation } from './app/navigation.ts';
 import { parseRoute, writeHomeParams, type Route } from './app/route.ts';
 import { createRouter } from './app/router.ts';
-import { afterReady, gateRoutes } from './app/route-gate.ts';
+import { afterReady, gateRoutes, type ReadyFor } from './app/route-gate.ts';
 import { initialAppState, isCalmMoment, readyMomentOf, screenTitle } from './app/screen-rules.ts';
 import { generateSeed } from './app/fresh-seed.ts';
 import { readMode } from './app/series-url.ts';
@@ -74,11 +74,13 @@ const hud = createHud(hudRoot, BALL_LOOKUP, {
 });
 
 // Each screen change with its motion (ADR 0087): the URL's route, or the one given. An online
-// screen waits for online play's code (online-lazy.ts), the screen on show staying until then.
+// screen waits for online play's code (online-lazy.ts), and the Balls manual for its own
+// (manual-lazy.ts), the screen on show staying until then.
 const showRoute = withScreenMotion(screenKeyOf, currentRoute, (route) => {
   router.show(route);
 });
-const showCurrentRoute = gateRoutes(currentRoute, (screen) => online.ready(screen), showRoute);
+const readyFor: ReadyFor = (to) => (to === 'manual' ? manual.ready() : online.ready(to));
+const showCurrentRoute = gateRoutes(currentRoute, readyFor, showRoute);
 const { go, replaceWith, goHome, backOrHome } = createMoves(navigation, showCurrentRoute);
 
 const home = createHomeController(getElement('home', HTMLElement), BALLS, BALL_LOOKUP, {
@@ -354,7 +356,8 @@ navigation.onChange(showCurrentRoute);
 // invalid), or a match behind a setup screen, which keeps its own URL; home puts on its demo.
 showCurrentRoute(initialRoute);
 // The first screen is laid out: the stage shows in one frame, in the font (ADR 0087). A link to an
-// online screen is laid out once online play's code has come (or failed): never a blank screen.
-afterReady(online.ready(initialRoute.screen), () => {
+// online screen or the Balls manual is laid out once its code has come (or failed): never a blank
+// screen, never a screen whose content lands after it shows.
+afterReady(readyFor(initialRoute.screen), () => {
   showWhenLaidOut(window, stage, arena.fit);
 });

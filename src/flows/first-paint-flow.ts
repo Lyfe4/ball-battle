@@ -15,8 +15,9 @@
 import { expect } from 'vitest';
 import { FIRST_PAINT_FONT, STAGE_SHOWN_MARK } from '../app/first-paint.ts';
 import { FIRST_SERIES_STORAGE_KEY, PLAYED_KEYS } from '../app/first-series.ts';
+import { SLOW_CHUNK_COOKIE } from '../../scripts/slow-chunk.ts';
 import { frames } from './page-support.ts';
-import { openFramed, waitFor, type Framed } from './reload-support.ts';
+import { openFramedNow, waitFor, type Framed } from './reload-support.ts';
 
 /**
  * The most layout shift a first visit may show after the stage shows (Chromium's layout-shift
@@ -107,22 +108,45 @@ function canvasFit(framed: Framed) {
   };
 }
 
+/**
+ * The Balls manual's chunk, slowed by `ms` for a first paint (slow-chunk.ts): the stage must wait
+ * for it, as for online play's (ADR 0094), so its grid is there when the stage shows.
+ */
+export async function checkSlowManualFirstPaint(ms: number): Promise<void> {
+  const cookie = `${SLOW_CHUNK_COOKIE}=${encodeURIComponent(MANUAL_CHUNK)}`;
+  document.cookie = `${cookie}:${String(ms)}; path=/`;
+  try {
+    await checkFirstPaint('?view=manual', 'Balls, its code slow to come');
+  } finally {
+    document.cookie = `${cookie}:0; path=/; max-age=0`;
+  }
+}
+
+/** The Balls manual's chunk as the dev server serves it (manual-lazy.ts imports it). */
+const MANUAL_CHUNK = '/src/screens/manual.ts';
+
 /** Opens `search` as a first visit and checks its first paint (above). */
 export async function checkFirstPaint(search: string, where: string): Promise<void> {
-  const framed = await openFramed(search);
+  // Watched from the start: the frame's load event also waits for a lazily loaded chunk.
+  const framed = openFramedNow(search);
   await waitFor(
     framed,
-    () => framed.win().performance.getEntriesByName(STAGE_SHOWN_MARK).length > 0,
+    () =>
+      framed.win().location.pathname === '/index.html' &&
+      framed.win().performance.getEntriesByName(STAGE_SHOWN_MARK).length > 0,
     10_000,
     `the stage of ${where} to show`,
   );
   const stage = framed.doc().querySelector<HTMLElement>('#stage');
+  // A screen whose code comes as a chunk shows only once it has (ADR 0094): never busy drawing it.
+  const busy = framed.doc().querySelector('#manual:not([hidden])[aria-busy="true"]') !== null;
   const marks = framed.win().performance.getEntriesByName(STAGE_SHOWN_MARK) as PerformanceMark[];
   const shownAt = marks[0]?.startTime ?? 0;
   expect(
     {
       where,
       booting: stage?.dataset['booting'] !== undefined,
+      busy,
       fallback: framed.doc().getElementById('boot-fallback') !== null,
       shownOnce: marks.length,
       fontReady: (marks[0]?.detail as { fontReady?: boolean } | undefined)?.fontReady,
@@ -132,6 +156,7 @@ export async function checkFirstPaint(search: string, where: string): Promise<vo
   ).toStrictEqual({
     where,
     booting: false,
+    busy: false,
     fallback: false,
     shownOnce: 1,
     fontReady: true,
