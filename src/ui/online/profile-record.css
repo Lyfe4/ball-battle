@@ -11,9 +11,14 @@
   margin-top: var(--space-group);
 }
 
-/* Your picks (picks-card.ts): the record card's look, read from this device. */
+/* Your picks (picks-card.ts): the record card's look, read with the record (ADR 0102). */
 .profile-picks {
   margin-top: var(--space-group);
+}
+
+/* While an account's record is read: its note's words keep their place, unseen. */
+.profile-picks[data-loading] .friends-card-note {
+  visibility: hidden;
 }
 
 .profile-facts {

@@ -1,5 +1,6 @@
 // Guests and their sessions (ADR 0052, section 2). A guest is made on the first online action only,
 // with the player's confirmation that they are 16 or older (section 6).
+import type { Progress } from './progress.ts';
 
 /** POST /api/v1/session: make a guest, or keep the one this browser already has. */
 export interface CreateGuestRequest {
@@ -20,6 +21,11 @@ export interface PlayerResponse {
    * is past the guided first series. Absent where accounts are off, and for a guest.
    */
   readonly played?: boolean;
+  /**
+   * What the player has seen (ADR 0102): read in the same statement, for guests and accounts. Absent
+   * from an older server, and from the answer to making a guest (a new guest has seen nothing).
+   */
+  readonly progress?: Progress;
 }
 
 /**

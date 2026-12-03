@@ -4,6 +4,7 @@
 // opens the menu when it does.
 import { PLAYBACK_SPEEDS, type PlaybackSpeed } from '../app/speed.ts';
 import { firstSeries } from '../app/first-series-device.ts';
+import { tipsReset } from '../app/progress-moments.ts';
 import { createCloseButton } from './close-button.ts';
 import { element, newButton } from './dom.ts';
 import { createSegmented, type Segmented } from './segmented.ts';
@@ -130,6 +131,8 @@ function buildMenu(): Menu {
     // The next visit to Play is a first one too (ADR 0090): a shared device can give the next
     // newcomer the guided first series.
     firstSeries.reset();
+    // The player's too, where they have one (ADR 0102): every device of theirs starts over.
+    tipsReset();
     render();
     again.textContent = 'All tips will show again';
   });

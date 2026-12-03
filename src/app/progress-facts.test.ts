@@ -1,14 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { FACT } from '../api/progress.ts';
 import { createFirstSeries, FIRST_SERIES_STORAGE_KEY } from './first-series.ts';
-import {
-  absorbFacts,
-  deviceFacts,
-  factsMissing,
-  factsOfParts,
-  higherFirst,
-  partsOf,
-  unionFacts,
-} from './progress-facts.ts';
+import { absorbFacts, deviceFacts, factsMissing, normalFacts } from './holder-facts.ts';
+import { valuesOf } from './progress-facts.ts';
 import {
   createTips,
   FAVOURED_LOSS_ELSEWHERE,
@@ -46,40 +40,46 @@ const EVERY_KIND = [
 ];
 
 describe('the facts of what a player has seen (ADR 0102)', () => {
-  it('splits into parts and back, every kind', () => {
-    expect(factsOfParts(partsOf(EVERY_KIND))).toEqual(EVERY_KIND);
+  it('is every kind the server keeps (FACT), and no other', () => {
+    for (const fact of EVERY_KIND) expect(FACT.test(fact), fact).toBe(true);
+    for (const fact of ['first:guided', 'chose:ranked', 'hint:', 'line:other']) {
+      expect(FACT.test(fact), fact).toBe(false);
+    }
   });
 
-  it('leaves out anything off the grammar, as a newer page may send', () => {
-    const parts = partsOf([
-      'hint:archer',
-      'hint:',
-      'ready:archer',
-      'ready:Archer|brawler',
+  it('reads what the facts of one kind name', () => {
+    expect(valuesOf(EVERY_KIND, 'hint')).toEqual(['archer', 'headOn']);
+    expect(valuesOf(EVERY_KIND, 'ready')).toEqual(['archer|brawler']);
+    expect(valuesOf(['hintx:a', 'hint:b'], 'hint')).toEqual(['b']);
+  });
+
+  it('is learnt by kind, every kind, and a newer page’s kinds are left alone', () => {
+    const { storage } = memory({ [FIRST_SERIES_STORAGE_KEY]: 'guided' });
+    const holders = [createTips(storage), createFirstSeries(storage)];
+    absorbFacts(holders, [
+      ...EVERY_KIND,
       'chose:ranked',
       'first:guided',
       'colourless',
       'line:other',
+      'rank:gold',
     ]);
-    expect(factsOfParts(parts)).toEqual(['hint:archer']);
+    expect(deviceFacts(holders)).toEqual(EVERY_KIND);
   });
 
   it('takes the highest rung of the first series: done beats graduated', () => {
-    expect(higherFirst(undefined, undefined)).toBeUndefined();
-    expect(higherFirst(undefined, 'graduated')).toBe('graduated');
-    expect(higherFirst('graduated', 'done')).toBe('done');
-    expect(higherFirst('done', 'graduated')).toBe('done');
-    expect(partsOf(['first:done', 'first:graduated']).first).toBe('done');
+    const first = createFirstSeries(memory().storage);
+    absorbFacts([first], ['first:done', 'first:graduated']);
+    expect(first.facts()).toEqual(['first:done']);
   });
 
-  it('unions in any order, and twice is once', () => {
-    const a = ['hint:archer', 'ready:archer|brawler'];
-    const b = ['hint:venom', 'hint:archer'];
-    const c = ['first:done'];
-    expect(unionFacts(a, b)).toEqual(unionFacts(b, a));
-    expect(unionFacts(unionFacts(a, b), c)).toEqual(unionFacts(a, unionFacts(b, c)));
-    expect(unionFacts(a, a)).toEqual([...a].sort());
-    expect(unionFacts(unionFacts(a, b), b)).toEqual(unionFacts(a, b));
+  it('learns a set twice as once', () => {
+    const { storage } = memory();
+    const holders = [createTips(storage), createFirstSeries(storage)];
+    absorbFacts(holders, EVERY_KIND);
+    const once = deviceFacts(holders);
+    absorbFacts(holders, EVERY_KIND);
+    expect(deviceFacts(holders)).toEqual(once);
   });
 
   it('says what a device still has to send', () => {
@@ -126,7 +126,7 @@ describe('the device holds its facts in its own keys', () => {
     expect(tips.takeHint('archer')).toBe(false);
     expect(tips.takeReady('brawler', 'archer')).toBe(false);
     const again = [createTips(storage), createFirstSeries(storage)];
-    expect(deviceFacts(again)).toEqual(unionFacts(EVERY_KIND, ['hint:venom']));
+    expect(deviceFacts(again)).toEqual(normalFacts([...EVERY_KIND, 'hint:venom']));
   });
 
   it('never says the favoured-loss line on a device that learnt it was said elsewhere', () => {

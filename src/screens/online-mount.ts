@@ -4,6 +4,8 @@
 // for until it comes; `offlineMount` (online-off.ts) stands in without it, sending any online URL
 // home. main.ts holds one or the other, so it never asks which build it is in again.
 import { askMe } from './who-ask.ts';
+import { mountProgress } from './progress-mount.ts';
+import { firstSeries } from '../app/first-series-device.ts';
 import type { Navigation } from '../app/navigation.ts';
 import type { Screen } from '../app/route.ts';
 import type { ScreenHandlers } from '../app/router.ts';
@@ -20,8 +22,7 @@ import { createOnlineScreens } from './online.ts';
 import type { InboxResponse } from '../api/friends.ts';
 import { invitesMayShow, isFighting, type ScreenMoment } from '../app/screen-rules.ts';
 import { createInboxWatch } from './inbox-watch.ts';
-import { leftLine, takeLeft } from '../app/left-match.ts';
-import { createIncomingBanner } from '../ui/online/incoming-banner.ts';
+import { createLeftNews } from './left-news.ts';
 import { createRematchWatch, type RematchHomeBack } from './rematch-watch.ts';
 import { createHomeBack } from '../ui/online/back-to-match.ts';
 import { rematchBackWords } from '../ui/online/back-to-match-text.ts';
@@ -37,8 +38,6 @@ import { showPlayRow } from '../ui/online/play-waiting.ts';
 
 /** The screens a tab opens (tabs.ts), where the avatar shows. */
 const TAB_SCREENS: ReadonlySet<string> = new Set(TABS.map((tab) => tab.screen));
-
-/** How often home asks again while it shows a way back to a live match. */
 
 export interface OnlineMount {
   readonly handlers: Pick<
@@ -171,7 +170,7 @@ export function mountOnline(context: MountContext): OnlineMount {
       })
     : undefined;
   // One `/me` for the avatar and the screens, kept for the visit (ADR 0087).
-  const whoSource = createWhoSource(askMe, visitCache);
+  const whoSource = createWhoSource(mountProgress(askMe), visitCache); // progress, ADR 0102
   const screens = createOnlineScreens(hud, foot, BALLS, BALL_LOOKUP, {
     who: whoSource,
     ended: (view) => {
@@ -255,6 +254,7 @@ export function mountOnline(context: MountContext): OnlineMount {
   // Who this is is asked once the page loads, on whichever screen it opens (2026-11-23: a page
   // opened on the manual never read the inbox, so a friend's challenge waited for home).
   void askWho();
+  if (avatars === undefined) void whoSource.ask(); // for the progress alone (ADR 0102)
   const playRow = homeRoot.querySelector<HTMLElement>('.home-play-row');
   // "Back to your match" takes Play's place while a live match or lobby is on (ADR 0053), and is
   // asked about again every few seconds on home so it goes when the match ends. A rematch waiting
@@ -272,13 +272,15 @@ export function mountOnline(context: MountContext): OnlineMount {
     );
     if (playRow === null) return;
     const covered = homePlay.kind === 'back' || rematchShowing;
-    showPlayRow(playRow, covered ? 'covered' : homePlay.kind === 'waiting' ? 'waiting' : 'play');
+    // The first series waits for `/me` too (ADR 0102): Play never starts a guided series by mistake.
+    const waits = homePlay.kind === 'waiting' || firstSeries.pending();
+    showPlayRow(playRow, covered ? 'covered' : waits ? 'waiting' : 'play');
   }
+  firstSeries.listen(showPlay);
   // From the first frame of a page opened on Play: never a Play the server hasn't vouched for.
   showPlay();
-  // Asked again only while "Back to your match" shows on a seen home, by poke where it can
-  // (home-ask.ts, ADR 0099); a lobby shown is asked about just after it would stop (ADR 0089
-  // addendum): "Back to your lobby" never outlives it.
+  // Asked again only while "Back to your match" shows on a seen home, by poke where it can (ADR
+  // 0099); a lobby just after it would stop (ADR 0089 addendum), so its way back never outlives it.
   const homeAsk = createHomeAsk({
     read: async () => {
       homePlay = await screens.backToMatch.refresh();
@@ -292,16 +294,7 @@ export function mountOnline(context: MountContext): OnlineMount {
   document.addEventListener('visibilitychange', () => {
     homeAsk.visibility();
   });
-  const leftRoot = document.createElement('div');
-  document.body.append(leftRoot);
-  const leftNews = createIncomingBanner(leftRoot, 'Match', {
-    accept: () => Promise.resolve(),
-    decline: () => Promise.resolve(),
-    dismiss: () => {
-      leftNews.show(undefined);
-    },
-    later: () => undefined,
-  });
+  const leftNews = createLeftNews();
   // A live fight's line, where the speed toggle sits (it makes way: live fights are 1x only).
   const liveLine = document.createElement('p');
   liveLine.className = 'live-line';
@@ -355,10 +348,7 @@ export function mountOnline(context: MountContext): OnlineMount {
       showPlay();
       homeAsk.ask();
       // Just left a live match: said once, on the banner's look, with OK (ADR 0086).
-      const they = takeLeft();
-      if (they !== undefined) {
-        leftNews.show({ who: they, title: leftLine(they), line: '', answers: 'ok' });
-      }
+      leftNews();
     },
     playFriend: (setup) => screens.playFriend(setup),
     asksWho: () => screens.asksWho(),

@@ -29,6 +29,11 @@ export function tabsFor(online: boolean, accounts: boolean): readonly Tab[] {
 
 export const TABS: readonly Tab[] = tabsFor(ONLINE_BUILD, ACCOUNTS_BUILD);
 
+/** The Friends tab's accessible name, with what waits in it (ADR 0081). */
+export function friendsTabLabel(waiting: number): string {
+  return waiting === 0 ? 'Friends' : `Friends, ${String(waiting)} waiting`;
+}
+
 /**
  * The tab a screen is, if it is one: the bar shows on these screens alone. Never a match, a series,
  * a setup or lineup, a live room, sign-in, Profile or a ball's own page (ADR 0081: nothing over a

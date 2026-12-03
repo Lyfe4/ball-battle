@@ -34,6 +34,8 @@ export const ONLINE_SHARDS: readonly (readonly (readonly [file: string, seconds:
     ['phone-sleep.online.test.ts', 334],
     // Estimated (2026-12-01): two phones, a reload watched 22 s, a leave seen after the grace.
     ['friend-status.online.test.ts', 75],
+    // Estimated (2026-12-03): three flows of two phones with two or three sign-ins, 30 s each.
+    ['progress.online.test.ts', 90],
   ],
   [
     ['slime-live.online.test.ts', 167],

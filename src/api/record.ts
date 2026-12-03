@@ -72,6 +72,17 @@ export interface RecordResponse {
   readonly recent: readonly RecentSeries[];
   /** The cursor of the page after `recent` (GET /api/v1/me/matches?after=), null when none. */
   readonly next: string | null;
+  /**
+   * "Your picks" (ADR 0102): rounds played, online and against the bot on every device, and in how
+   * many the player's ball was the one the counter map favoured. Absent from an older server.
+   */
+  readonly picks?: PickCounts;
+}
+
+/** Rounds counted, and in how many the player's ball was the favoured one. */
+export interface PickCounts {
+  readonly rounds: number;
+  readonly favoured: number;
 }
 
 /** GET /api/v1/me/matches?after=<cursor>: the next RECENT_SERIES of All matches (ADR 0089). */
