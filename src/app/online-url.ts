@@ -10,8 +10,8 @@
 //   Google's callback sends the page back.
 // Nothing secret is in any of them: the series id needs a session that plays in it, and the token
 // is the link itself, meant to be shared.
-import { isGoogleResult, type GoogleResult } from '../api/accounts.ts';
-import { isChallengeToken } from '../api/challenges.ts';
+import { isGoogleResult, type GoogleResult } from '../api/google-results.ts';
+import { isChallengeToken } from '../api/challenge-token.ts';
 import { ACCOUNTS_BUILD } from './accounts-build.ts';
 import { FORMATS, type BestOf, type Format } from '../sim/series.ts';
 import { readMode } from './series-url.ts';

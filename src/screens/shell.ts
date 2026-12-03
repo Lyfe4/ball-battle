@@ -12,10 +12,9 @@ import {
 } from '../app/route.ts';
 import type { ScreenHandler } from '../app/router.ts';
 import { screenKeyOf } from '../app/history-rules.ts';
-import { shellOf, tabOf, TABS, type Tab } from '../app/tabs.ts';
+import { friendsTabLabel, shellOf, tabOf, TABS, type Tab } from '../app/tabs.ts';
 import { BALL_LOOKUP } from '../sim/balls/index.ts';
 import { createTabBar } from '../ui/tab-bar.ts';
-import { friendsTabLabel } from './friends-text.ts';
 import { ACCOUNTS_BUILD } from '../app/accounts-build.ts';
 import { writeSendParams } from '../app/online-url.ts';
 import { loadFriendSetup } from '../app/modes.ts';

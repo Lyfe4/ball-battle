@@ -33,5 +33,6 @@ export const recordFixture = (over: Partial<RecordResponse> = {}): RecordRespons
   stats: STATS_FIXTURE,
   recent: [],
   next: null,
+  picks: { rounds: 0, favoured: 0 },
   ...over,
 });

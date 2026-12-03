@@ -20,6 +20,7 @@ import { installErrorReports } from '../app/error-report-build.ts';
 import { ONLINE_BUILD } from '../app/online-build.ts';
 import type { FriendSetup } from '../app/modes.ts';
 import { hasGuest } from '../app/online-device.ts';
+import { firstSeries } from '../app/first-series-device.ts';
 import { writeSendParams } from '../app/online-url.ts';
 import { writeShellParams, type Screen } from '../app/route.ts';
 import type { ScreenHandler, ScreenHandlers } from '../app/router.ts';
@@ -65,6 +66,8 @@ const loadChunk = (): Promise<OnlineChunk> =>
 
 /** Online play as this build has it: the stand-in for its chunk, or none (online-off.ts). */
 export function onlineFor(context: LazyContext): OnlineMount {
+  // No online play: nobody to ask `/me`, so the first series never waits (ADR 0102).
+  if (!ONLINE_BUILD) firstSeries.settle();
   return ONLINE_BUILD
     ? lazyOnline(context)
     : offlineMount(() => {
@@ -83,7 +86,9 @@ export function lazyOnline(context: LazyContext, load = loadChunk): OnlineMount 
   const playRow = getElement('home', HTMLElement).querySelector<HTMLElement>('.home-play-row');
   // Play's place from the first frame, as the mount draws it (home-play-state.ts): a device that
   // has played online waits for the server; one that hasn't has nothing to go back to.
-  if (playRow !== null) showPlayRow(playRow, hasGuest(browserStorage) ? 'waiting' : 'play');
+  // A device whose first series waits for `/me` (ADR 0102) waits the same way.
+  const waits = hasGuest(browserStorage) || firstSeries.pending();
+  if (playRow !== null) showPlayRow(playRow, waits ? 'waiting' : 'play');
   // The avatar on the tab screens (accounts builds), in its place from the first frame.
   const avatars = ACCOUNTS_BUILD
     ? createAvatars(() => {
@@ -128,6 +133,8 @@ export function lazyOnline(context: LazyContext, load = loadChunk): OnlineMount 
         // Not loaded: the next online screen (or Try again) asks again, and Play can't wait on it.
         loading = undefined;
         if (playRow !== null) showPlayRow(playRow, 'play');
+        // Nobody can ask `/me`: the first series decides on the device.
+        firstSeries.settle();
       },
     );
     return loading;

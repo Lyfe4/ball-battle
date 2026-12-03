@@ -8,7 +8,6 @@ import type {
   FriendsResponse,
   Ending,
   GameWaiting,
-  InboxResponse,
   TurnWaiting,
 } from '../api/friends.ts';
 import type { CurrentMatch } from '../api/live.ts';
@@ -180,16 +179,6 @@ export function friendsTitle(
   const online = friends.filter((friend) => friend.status === 'online').length;
   const count = `${title} · ${String(friends.length)}`;
   return online === 0 ? count : `${count} · ${String(online)} online`;
-}
-
-/** What waits on the player, for the Friends tab's badge: turns, challenges and friend requests. */
-export function waitingCount(inbox: InboxResponse): number {
-  return inbox.turns.length + inbox.invites.length + inbox.requests;
-}
-
-/** The Friends tab's accessible name, with what waits in it (ADR 0081). */
-export function friendsTabLabel(waiting: number): string {
-  return waiting === 0 ? 'Friends' : `Friends, ${String(waiting)} waiting`;
 }
 
 /** A friend's challenge in Waiting for you: who asks. */

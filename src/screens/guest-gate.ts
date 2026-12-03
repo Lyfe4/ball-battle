@@ -3,7 +3,7 @@
 // online action become a notice with a way on: the question again after a 401, the "already in a
 // match" card, or the failure with Try again.
 import { callApi, failureKindOf, type ApiFailure } from '../app/api.ts';
-import { hasGuest, rememberGuest, type DeviceStorage } from '../app/online-device.ts';
+import { hasGuest, rememberGuest, sessionEnded, type DeviceStorage } from '../app/online-device.ts';
 import type { CurrentMatch } from '../api/live.ts';
 import type { NoticeContent } from '../ui/notice-content.ts';
 import { inAMatchCard } from './current-match.ts';
@@ -30,10 +30,16 @@ export interface GuestGate {
   readonly askFirst: (then: () => unknown) => boolean;
 }
 
+/** The page loads again where it is: a device that lost its player starts afresh. */
+const reloadPage = () => {
+  window.location.reload();
+};
+
 export function createGuestGate(host: GuestGateHost): GuestGate {
   function failed(answer: ApiFailure, retry: () => Promise<unknown>): Promise<void> {
     if (answer.kind === 'error' && answer.code === 'unauthenticated') {
-      rememberGuest(host.storage, false);
+      // The player's session ended elsewhere: the page starts afresh as a new device (ADR 0102).
+      if (sessionEnded(host.storage, reloadPage)) return Promise.resolve();
       host.show(adultCard(() => startGuest(retry), host.back));
     } else if (answer.kind === 'error' && answer.code === 'in_a_match') {
       // Which match: asked when tapped, so the way back is never stale (ADR 0086). A lobby of the

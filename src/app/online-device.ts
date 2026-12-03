@@ -94,3 +94,20 @@ export function forgetDevice(storage: DeviceStorage): void {
     for (const key of keys) store.removeItem(key);
   }, undefined);
 }
+
+/**
+ * The server says this device's session has ended (a 401) without Log out (ADR 0102): deleted from
+ * another device, swept, or its cookie gone. A device that had a player forgets it as Log out does,
+ * every `ballbattle.*` key, then `startAfresh` (the page loads again where it was), so the last
+ * player's facts never join the next player here. Returns whether it did; a device that had none
+ * only notes there is no guest.
+ */
+export function sessionEnded(storage: DeviceStorage, startAfresh: () => void): boolean {
+  if (!hasGuest(storage) && !hasAccount(storage)) {
+    rememberGuest(storage, false);
+    return false;
+  }
+  forgetDevice(storage);
+  startAfresh();
+  return true;
+}
