@@ -3,6 +3,11 @@
 // session cookie stays. A device with neither the player hint (a readable cookie the server sets
 // beside the session) nor a remembered player is nobody, without a request: a first visit costs
 // no function call. The answer updates the device's keys, which stay a cache only.
+//
+// A session that ended without Log out (deleted from another device, swept, the cookie gone) is
+// `ended` (ADR 0102): the device had a player and `/me` says nobody. The page then forgets the
+// player as Log out does, so their facts never join whoever plays here next.
+import type { Progress } from '../api/progress.ts';
 import { hasPlayerHint, type PlayerResponse } from '../api/session.ts';
 import type { ApiResult } from './api.ts';
 import {
@@ -15,9 +20,18 @@ import {
 
 /** An account (with its username, if chosen), a guest, nobody, or not known (offline, failing). */
 export type WhoAmI =
-  | { readonly kind: 'account'; readonly username: string | null }
-  | { readonly kind: 'guest' }
-  | { readonly kind: 'none' }
+  | {
+      readonly kind: 'account';
+      readonly username: string | null;
+      /** What the player has seen, from the same read (ADR 0102); absent from an older server. */
+      readonly progress?: Progress;
+    }
+  | { readonly kind: 'guest'; readonly progress?: Progress }
+  | {
+      readonly kind: 'none';
+      /** The device had a player whose session has ended: forget them as Log out does. */
+      readonly ended?: true;
+    }
   | { readonly kind: 'unknown' };
 
 /** Whether this device may have a player, so asking `/me` is worth a request. */
@@ -43,12 +57,17 @@ export async function whoAmI(
     if (account && me.body.played === true) onPlayed?.();
     rememberAccount(storage, account);
     if (!account) rememberGuest(storage, true);
-    return account ? { kind: 'account', username: me.body.username ?? null } : { kind: 'guest' };
+    const progress = me.body?.progress;
+    const known = progress === undefined ? {} : { progress };
+    return account
+      ? { kind: 'account', username: me.body.username ?? null, ...known }
+      : { kind: 'guest', ...known };
   }
   // No session (it ended, or was never made here): nobody, and the cache says so too.
   if (me.kind === 'error' && me.status === 401) {
+    const ended = hasGuest(storage) || hasAccount(storage);
     rememberGuest(storage, false);
-    return { kind: 'none' };
+    return ended ? { kind: 'none', ended: true } : { kind: 'none' };
   }
   return { kind: 'unknown' };
 }

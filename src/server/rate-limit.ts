@@ -176,6 +176,12 @@ export const LIMITS = {
    * class of players hitting one bug fits, and a script can't spend the error service's quota.
    */
   pageErrors: { bucket: 'page.error', max: 60, windowSeconds: 3600 },
+  /**
+   * Progress writes by one player (ADR 0102): a page writes at a series' end, when hidden or
+   * closed, and after a sign-in, and only when it has something new. Per player, never per
+   * network, so a family or a class on one address is never held up.
+   */
+  progress: { bucket: 'progress', max: 60, windowSeconds: 3600 },
   /** A Google sign-in's state, used once (ADR 0079): a copied cookie can't finish it again. */
   googleState: { bucket: 'google.state', max: 1, windowSeconds: 600 },
 } as const satisfies Record<string, Limit>;

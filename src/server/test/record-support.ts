@@ -20,6 +20,8 @@ export interface Ending {
   /** Why a forfeit ended (game.series.end_reason); none for one played out. */
   readonly reason?: 'timeout' | 'left' | 'disconnected' | 'start_missed';
   readonly bestOf?: 3 | 5;
+  /** The two balls of every round, side a's first: an even pairing unless a test says. */
+  readonly balls?: readonly [string, string];
 }
 
 export function recordSupport(deps: Deps, admin: Sql) {
@@ -39,10 +41,11 @@ export function recordSupport(deps: Deps, admin: Sql) {
     const id = await newSeries(deps, { a, b }, 'reveal', ending.bestOf);
     const { a: wonA, b: wonB } = ending.rounds ?? { a: 0, b: 0 };
     const winners: Side[] = [...Array<Side>(wonA).fill('a'), ...Array<Side>(wonB).fill('b')];
+    const [ballA, ballB] = ending.balls ?? ['archer', 'brawler'];
     for (const [round, winner] of winners.entries()) {
       await admin`
         insert into game.rounds (series_id, round, a, b, seeds, outcomes, winner, sudden_death)
-        values (${id}, ${round}, 'archer', 'brawler', ${[1]}, ${[winner]}, ${winner}, false)`;
+        values (${id}, ${round}, ${ballA}, ${ballB}, ${[1]}, ${[winner]}, ${winner}, false)`;
     }
     await admin`
       update game.series set status = ${ending.status}, winner = ${ending.winner}, turn = null,

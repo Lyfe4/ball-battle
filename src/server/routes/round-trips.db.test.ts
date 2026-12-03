@@ -12,6 +12,7 @@ import type { Deps } from '../http.ts';
 import { TestBrowser } from '../test/client.ts';
 import { leftOf, newPlayer, newSeries, read, type Player } from '../test/series-support.ts';
 import { adminSql, testDeps } from '../test/support.ts';
+import { me, meProgress } from './me.ts';
 import { meMatches, meRecord } from './record.ts';
 import { seriesOne } from './series.ts';
 
@@ -135,5 +136,28 @@ describe('a move across an ocean', () => {
     const paging = await measure(page);
     expect(paging.queries).toBe(1);
     expect(paging.ms).toBeLessThan(2 * ROUND_TRIP_MS);
+  });
+
+  it('reads /me and writes progress in one round trip each (ADR 0102)', async () => {
+    const player = await newPlayer(deps);
+    const browser = farOf(player);
+    const reading = () => browser.call(me, 'GET', '/api/v1/me');
+    expect((await reading()).status).toBe(200);
+    const read = await measure(reading);
+    expect(read.queries).toBe(1);
+    expect(read.ms).toBeLessThan(2 * ROUND_TRIP_MS);
+    let n = 0;
+    const writing = () => {
+      n += 1;
+      return browser.call(meProgress, 'POST', '/api/v1/me/progress', {
+        generation: 0,
+        facts: [`hint:b${String(n)}`],
+        tally: { device: crypto.randomUUID(), series: 1, rounds: 3, favoured: 1, first: true },
+      });
+    };
+    expect((await writing()).status).toBe(200);
+    const wrote = await measure(writing);
+    expect(wrote.queries).toBe(1);
+    expect(wrote.ms).toBeLessThan(2 * ROUND_TRIP_MS);
   });
 });

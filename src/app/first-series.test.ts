@@ -158,4 +158,61 @@ describe('the first series (ADR 0090)', () => {
     expect(first.takeFormatBox('blind')).toBe(true);
     expect(store.get(FIRST_SERIES_STORAGE_KEY)).toBe('graduated');
   });
+
+  it('waits for /me where the player hint says there may be a player (ADR 0102)', () => {
+    const { storage, store } = memory();
+    const first = createFirstSeries(storage, () => true);
+    let heard = 0;
+    first.listen(() => {
+      heard += 1;
+    });
+    // Pending counts as done (most likely a player who has played), and Play waits.
+    expect([first.pending(), first.done()]).toStrictEqual([true, true]);
+    expect(first.facts()).toStrictEqual([]);
+    // Facts without the first series' rung leave it waiting; settle decides on the device.
+    first.absorb(['hint:archer']);
+    expect(first.pending()).toBe(true);
+    first.settle();
+    expect([first.pending(), first.done(), heard]).toStrictEqual([false, false, 1]);
+    // Reading decided nothing on the device: the guided state is written when it begins.
+    expect(store.has(FIRST_SERIES_STORAGE_KEY)).toBe(false);
+  });
+
+  it('takes the account’s rung while pending, and an account that played skips it', () => {
+    const learnt = createFirstSeries(memory().storage, () => true);
+    learnt.absorb(['first:graduated', 'chose:blind']);
+    learnt.settle();
+    expect([learnt.pending(), learnt.done(), learnt.isNew('blind')]).toStrictEqual([
+      false,
+      true,
+      false,
+    ]);
+    const played = createFirstSeries(memory().storage, () => true);
+    played.skip();
+    played.settle();
+    expect([played.pending(), played.done()]).toStrictEqual([false, true]);
+  });
+
+  it('never waits on a device with state of its own or played keys', () => {
+    expect(
+      createFirstSeries(
+        memory({ [FIRST_SERIES_STORAGE_KEY]: 'guided' }).storage,
+        () => true,
+      ).pending(),
+    ).toBe(false);
+    expect(
+      createFirstSeries(
+        memory({ [HINTS_SEEN_STORAGE_KEY]: 'archer' }).storage,
+        () => true,
+      ).pending(),
+    ).toBe(false);
+  });
+
+  it('forgets everything on another device’s reset: guided again, nothing chosen', () => {
+    const { storage } = memory({ [FIRST_SERIES_STORAGE_KEY]: 'graduated' });
+    const first = createFirstSeries(storage);
+    first.chose('blind');
+    first.forget();
+    expect([first.done(), first.facts()]).toStrictEqual([false, []]);
+  });
 });

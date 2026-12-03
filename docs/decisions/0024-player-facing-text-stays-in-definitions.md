@@ -2,6 +2,7 @@
 
 - Status: Accepted (closes audit finding L7 as won't-fix)
 - Date: 2026-11-05
+- Amended by: ADR 0102 ("Your picks" is the player's: online rounds from the series, bot rounds from each device)
 - Amended by: ADR 0073 (a level's odds in words, a band's middle, never a measured rate); addendum of 2026-11-29 (upsets, a fair loss, Your picks)
 
 ## Context

@@ -67,25 +67,7 @@ export function decodeVerifyCode(body: unknown): VerifyCodeRequest | undefined {
   return normal === undefined ? undefined : { code: normal };
 }
 
-/**
- * Where Google's callback sends the page back (`?view=signin&google=<result>`): signed in, an
- * existing account to switch to, or why not.
- */
-export const GOOGLE_RESULTS = [
-  'signed_in',
-  'switch',
-  /** The player cancelled at Google, or Google refused. */
-  'cancelled',
-  /** The sign-in took longer than 10 minutes, was started elsewhere, or its link was reused. */
-  'expired',
-  'in_a_match',
-  'failed',
-] as const;
-
-export type GoogleResult = (typeof GOOGLE_RESULTS)[number];
-
-export const isGoogleResult = (value: unknown): value is GoogleResult =>
-  GOOGLE_RESULTS.some((result) => result === value);
+export { GOOGLE_RESULTS, isGoogleResult, type GoogleResult } from './google-results.ts';
 
 /** What a username may be, in the words the server refuses with and the page shows (ADR 0079). */
 export const USERNAME_RULE = 'Letters a–z, numbers and _ only, 3–15 characters';

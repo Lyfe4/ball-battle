@@ -47,6 +47,7 @@ describe('an account’s record (ADR 0088)', () => {
       },
       recent: [],
       next: null,
+      picks: { rounds: 0, favoured: 0 },
     });
 
     const won = await played(me, jo, {
