@@ -3,6 +3,7 @@ import { COUNTER_MAP } from '../../sim/counter-map.ts';
 import { RULESET_VERSION } from '../../sim/ruleset.ts';
 import type { RoundRecord, SeriesState, Side } from '../../sim/series.ts';
 import {
+  favouredLost,
   favouredSeriesSide,
   favouredSideOf,
   picksWereRight,
@@ -110,5 +111,16 @@ describe('a series upset', () => {
     expect(picksWereRight(series([favouredA, even], 'a'), 'a')).toBe(false);
     // Lost while the other side was favoured: no consolation the marks don't back.
     expect(picksWereRight(series([favouredB, even], 'b'), 'a')).toBe(false);
+  });
+});
+
+describe('the player’s favoured ball losing (feedback 1, 8A)', () => {
+  it('is an upset against the player’s side only', () => {
+    expect(favouredLost(setup, round(0, strong, weak, 'b'))).toBe(true);
+    expect(favouredLost(setup, round(0, weak, strong, 'a'))).toBe(false);
+    expect(favouredLost(setup, round(0, strong, weak, 'a'))).toBe(false);
+    expect(favouredLost(setup, round(0, weak, strong, 'a'), 'b')).toBe(true);
+    expect(favouredLost(setup, round(0, evenEntry.x, evenEntry.y, 'b'))).toBe(false);
+    expect(favouredLost(setup, round(0, strong, weak, 'b', true))).toBe(false);
   });
 });

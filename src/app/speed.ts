@@ -46,7 +46,9 @@ export function saveSpeed(storage: () => Pick<Storage, 'setItem'>, speed: Playba
 /**
  * The speed the arena plays at on `screen`: the viewer's choice for the matches they watch, but
  * always normal speed for the home screen's demo, which is a first impression, not their match.
+ * A series round plays at `pace` times it: below 1 only at a tutorial round's start (tutorial-pace.ts).
  */
-export function playbackSpeedFor(screen: Screen, chosen: PlaybackSpeed): PlaybackSpeed {
-  return screen === 'home' ? 1 : chosen;
+export function playbackSpeedFor(screen: Screen, chosen: PlaybackSpeed, pace = 1): number {
+  if (screen === 'home') return 1;
+  return screen === 'series' ? chosen * pace : chosen;
 }

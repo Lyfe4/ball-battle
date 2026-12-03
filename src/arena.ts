@@ -42,8 +42,11 @@ import { createWinnerSticker } from './ui/winner-sticker.ts';
 export interface ArenaHost {
   /** True while something covers the match (a dialog): no time passes, like a hidden tab. */
   isPaused(): boolean;
-  /** How fast real time plays: the chosen speed, or a live fight's rate (1, or catching up). */
-  readonly speed: () => number;
+  /**
+   * How fast real time plays at the shown world's `tick`: the chosen speed (a tutorial round's
+   * start slower, tutorial-pace.ts), or a live fight's rate (1, or catching up).
+   */
+  readonly speed: (tick: number) => number;
   /** After a frame's ticks: the series records a finished match here. */
   afterTicks(world: WorldState): void;
   /**
@@ -260,7 +263,7 @@ export function createArena(
       const wasCelebrated = effects.celebrationOver(playback.effectMs);
       // The rate is chosen for the moment this frame shows, so it counts this frame's time too.
       pending = held ? 0 : Math.min(Math.max(nowMs - lastFrameMs, 0), MAX_FRAME_MS);
-      const frameMs = scaleFrame(nowMs - lastFrameMs, host.speed());
+      const frameMs = scaleFrame(nowMs - lastFrameMs, host.speed(playback.world.tick));
       pending = 0;
       // Counted as the clock counts it: a stalled frame plays at most MAX_FRAME_MS.
       if (!held) played += Math.min(Math.max(frameMs, 0), MAX_FRAME_MS);

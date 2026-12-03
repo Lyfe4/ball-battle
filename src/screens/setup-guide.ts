@@ -27,8 +27,11 @@ export interface SetupGuide {
   answer(state: SeriesState): CoachTip | undefined;
   /** The bot's ball shown first in the guided series' round 1, which the first pick answers. */
   shownFirst(state: SeriesState): string | undefined;
-  /** A series in this format started: its first-time box comes down. */
-  taught(format: Format): void;
+  /**
+   * A series in this format started: its first-time box comes down. True when it was up: the
+   * series is that way's first, a tutorial (tutorial-pace.ts).
+   */
+  taught(format: Format): boolean;
 }
 
 export function createSetupGuide(
@@ -79,8 +82,6 @@ export function createSetupGuide(
       return { steps, step: { at: 2, of: FIRST_SERIES_GUIDE } };
     },
     shownFirst,
-    taught(format) {
-      teaching.delete(format);
-    },
+    taught: (format) => teaching.delete(format),
   };
 }

@@ -290,3 +290,14 @@
 .series-result-line[hidden] {
   display: none;
 }
+
+/* Under the story of the first favoured ball's loss this device sees, once ever (8A). */
+.series-favoured-loss {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.series-favoured-loss[hidden] {
+  display: none;
+}

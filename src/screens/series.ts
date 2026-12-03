@@ -9,6 +9,7 @@ import { writeHomeParams } from '../app/route.ts';
 import { seriesRound } from '../app/screen-rules.ts';
 import { writeSeriesModeParams } from '../app/series-url.ts';
 import type { Navigation } from '../app/navigation.ts';
+import type { Tips } from '../app/tips.ts';
 import { heldPlayOf, type HeldPlay } from '../app/held-play.ts';
 import { createSeriesController, type SeriesController } from './series-play.ts';
 import { createSeriesSetup, type SeriesSetupFlow } from './series-setup.ts';
@@ -31,6 +32,8 @@ export interface SeriesScreensHost {
   showFinished(world: WorldState, seed: number): void;
   /** Where the series is kept across a reload (ADR 0042). */
   readonly storage: SaveStorage;
+  /** What this device has been shown: the favoured-loss line is once ever (tips.ts). */
+  readonly tips: Pick<Tips, 'takeFavouredLoss'>;
   /** Counts every world put on the arena (the series checks its match is still there). */
   worldsShown(): number;
   /** A series started (the screen is now the series being played). */
@@ -86,13 +89,13 @@ export function createSeriesScreens(
     resume: () => {
       resume();
     },
-    start: (series, firstPick) => {
+    start: (series, firstPick, coached) => {
       // From the round-1 answer this replaces it: the series is one entry, so Back can't reopen
       // the answer (ADR 0025).
       navigation.go((url) => {
         writeSeriesModeParams(url, series.format, 'play', series.bestOf);
       });
-      play.start(series, false, firstPick);
+      play.start(series, false, firstPick, coached);
       // After the start, so the arena is on screen to take focus.
       host.started();
     },
@@ -139,6 +142,7 @@ export function createSeriesScreens(
     firstSeriesOver: () => {
       firstSeries.finish();
     },
+    takeFavouredLoss: (where) => host.tips.takeFavouredLoss(where),
     leave: (left) => {
       navigation.back(() => {
         host.replaceWith((url) => {
