@@ -150,3 +150,52 @@ jolts. Looks only, from state, no sim change; the sound is unchanged.
   minifier inlines. The online build's first script 136.8 of 137 kB, its scripts 205.4 of 207 kB.
 - The style guide shows the jolt (and none with reduced motion) as tiles, and a section of charges
   at 25, 50 and 90% and heaves at 90, 50 and 20% strength, large and at phone size, moving and still.
+
+## Addendum: hit effects v3 (2026-12-03)
+
+The owner approved a third look for hits (`proposals-design2`, its prototype `hits3.ts`), with
+four fixes. It replaces this ADR's per-angle bursts. Looks only: no sim change, no ruleset bump.
+
+- **Every hit says how much it dealt** (`hits.ts`), by its damage event's amount: light under 10,
+  solid 10 to 19, heavy from 20 (`tierOf`). The ball hit flashes white, brighter and longer the
+  bigger the hit (110, 170 and 260 ms, holding a third before it fades); its health bar's lost
+  chunk shows white and pales as it drains (`ghostAlphaOf`); sparks fly in the **hitter's**
+  colour on a dark edge, 3, 5 and 8 of them (`draw-hits.ts`, two strokes a hit however many). A
+  heavy hit pauses a little longer the harder it is (60 to 95 ms, `hitStopOf`; a knockout keeps
+  its own) and throws a soft white ring round the ball.
+- **A bump squashes the ball from the side it was hit, anchored where they touched** (fix a):
+  the side that touched stays put and the far side gives, so the balls still look touching at the
+  hit (`hitSquash` moves the centre by the squash, `withBallTransform`). A test checks the touching
+  side stays a radius from the centre all through the spring.
+- **Head-on bumps** (directness 0.9 or more, fix b) get the ring and a slightly stronger, longer
+  flash on the ball hit, whatever their tier; when both balls hit each other head-on, both get
+  them, and one short bright flash marks where they met (130 ms).
+- **Shots and bites read like bumps** (fix c): their sparks leave from the exact point the shot
+  struck (`projectileHit`'s `point`), flying back the way the shot came (its velocity a tick
+  before), in the shooter's colour, by the same three levels; a bite's fly straight out of the
+  ball. The amber rays for shots are gone (a minion shot or struck down keeps its crunch). A test
+  plays whole Archer and Sniper matches and checks every shot's sparks start at its hit point.
+- **Area hits** (the Storm's strike, bombs, fire, a wail) flash and take their chunk only: no
+  direction, so no squash, sparks or ring. A Jouster's lance keeps its own splinters and ×3, with
+  no sparks or ring of its own.
+- **Removed** (fix d): the scuff, angled sparks and head-on star, "Direct!" and `?direct`
+  (`direct-stickers.ts`), and ADR 0007's impact dots for bumps. **Kept**: the silent wall puff,
+  the Sniper's trace, the Storm's miss scorch and edge ticks, the ×3, the one-time Head-on tip.
+- **Reduced motion**: the flash and the bar's chunk fade as usual; no squash; sparks sit a little
+  out from where they start and fade, rings hold their size, nothing flies.
+- **Busy fights stay bounded**: at most 8 hits' sparks, 6 rings and 6 meeting flashes alive,
+  oldest first (`hit-tracker.ts`); a Hydra and a Slime's halves are checked in
+  `effects-feel.test.ts`.
+- **Readable on every ball**: a spark is the hitter's colour inside a dark edge, so it keeps 3:1
+  against the floor (every ball's colour does, `arena-contrast.test.ts`) and against any ball it
+  crosses.
+- **A ball pinned on a wall** would throw a bump's sparks off its far side into the wall, out of
+  sight (the prototype did). They start mirrored back onto the court and, within 120 units of a
+  wall, glance along it instead (`keptOnCourt`).
+- **Measured**: a frame drawing every hit at once (8 hits' sparks, 6 rings, 6 meeting flashes,
+  both balls flashing and squashed, both bars' chunks) costs 6.9 ms against 2.4 ms with none, on
+  the phone court (343 px at 2×, Chromium, CPU slowed 6×, 300 frames each, the canvas read back
+  each frame): about 0.75 ms unslowed in the worst case; a real fight has one or two at a time.
+  The sparks are nearly all of it, so they have square ends (round ones cost half as much again
+  and don't show at a spark's size) and at most 8 alive. `frame-pacing.touch.browser.test.ts`
+  passes.

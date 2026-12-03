@@ -120,7 +120,7 @@ export interface Moments {
   pops(nowMs: number): readonly PopMoment[];
   copyPops(nowMs: number): readonly CopyPopMoment[];
   lances(nowMs: number): readonly LanceMoment[];
-  /** Bumps' bursts, shots ending on a wall and the Sniper's trace (hit-marks.ts, ADR 0100). */
+  /** Shots ending on a wall and the Sniper's trace (hit-marks.ts, ADR 0100). */
   hitMarks(nowMs: number): HitMarkFrame;
   /** Every moment showing at `nowMs`, as the frame draws them. */
   frame(nowMs: number): MomentFrame;
@@ -162,9 +162,8 @@ export function snappedWebs(
   return snapped;
 }
 
-/** `direct`: "Direct!" over head-on bumps (`?direct`, ADR 0100). */
-export function createMoments(options: { readonly direct: boolean } = { direct: false }): Moments {
-  const marks = createHitMarks(options);
+export function createMoments(): Moments {
+  const marks = createHitMarks();
   let splits: (Omit<SplitMoment, 'progress'> & { readonly startMs: number })[] = [];
   let snaps: (Omit<SnapMoment, 'progress'> & { readonly startMs: number })[] = [];
   let pops: (Omit<PopMoment, 'progress'> & { readonly startMs: number })[] = [];

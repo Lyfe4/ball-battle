@@ -1,35 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { burst, burstSeed, particleAt, shardAt, shardPieces } from './particles.ts';
+import { burstSeed, shardAt, shardPieces } from './particles.ts';
 import { theme } from './theme.ts';
 
-describe('impact particles', () => {
-  const point = { x: 400, y: 300 };
-
-  it('spawns a few for a light hit and more for a hard one, within the theme range', () => {
-    expect(burst(point, 0, 1, 0)).toHaveLength(theme.particleMin);
-    expect(burst(point, 1, 1, 0)).toHaveLength(theme.particleMax);
-  });
-
-  it('bursts the same way for the same tick and ball, and differently otherwise', () => {
-    const seed = burstSeed(120, 'ball-1');
-    expect(burst(point, 0.5, seed, 0)).toStrictEqual(burst(point, 0.5, seed, 0));
-    expect(burst(point, 0.5, burstSeed(121, 'ball-1'), 0)).not.toStrictEqual(
-      burst(point, 0.5, seed, 0),
-    );
-  });
-
-  it('flies out, slows, fades and is gone at the end of its life', () => {
-    const [particle] = burst(point, 1, 7, 1000);
-    if (particle === undefined) throw new Error('expected a particle');
-    expect(particleAt(particle, 1000)).toStrictEqual({
-      position: point,
-      radius: theme.particleRadius,
-      alpha: 1,
-    });
-    const half = particleAt(particle, 1000 + theme.particleMs / 2);
-    expect(half?.alpha).toBeCloseTo(0.5, 9);
-    expect(half?.position).not.toStrictEqual(point);
-    expect(particleAt(particle, 1000 + theme.particleMs)).toBeUndefined();
+describe('burst seeds', () => {
+  it('are the same for the same tick and ball, and differ otherwise', () => {
+    expect(burstSeed(120, 'ball-1')).toBe(burstSeed(120, 'ball-1'));
+    expect(burstSeed(121, 'ball-1')).not.toBe(burstSeed(120, 'ball-1'));
+    expect(burstSeed(120, 'ball-2')).not.toBe(burstSeed(120, 'ball-1'));
   });
 });
 

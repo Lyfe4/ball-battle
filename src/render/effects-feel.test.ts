@@ -1,3 +1,4 @@
+import { HIT_CAP, RING_CAP } from './hit-tracker.ts';
 import { describe, expect, it } from 'vitest';
 import { BALL_LOOKUP } from '../sim/balls/index.ts';
 import { getDefinition } from '../sim/definitions.ts';
@@ -5,6 +6,7 @@ import { step } from '../sim/step.ts';
 import type { DamageEvent, SimEvent } from '../sim/types.ts';
 import { createWorld } from '../sim/world.ts';
 import { createEffects } from './effects.ts';
+import { HIT_LOOK, SPRING_MS } from './hits.ts';
 import { wallBounces } from './impact.ts';
 import { theme } from './theme.ts';
 
@@ -58,15 +60,18 @@ describe('battle feel effects', () => {
     expect(effects.ghost('ball-1', 40, end)).toBe(40);
   });
 
-  it('squashes a ball along the hit, and on a wall bounce', () => {
+  it('squashes a ball along the hit, dented where it touched, and on a wall bounce', () => {
     const effects = createEffects();
-    effects.apply([collision(10), hit(theme.fullImpactDamage, 30)], 0);
+    effects.apply([collision(10), hit(28, 30)], 0);
+    const heavy = HIT_LOOK.heavy.squash;
     expect(effects.squash('ball-1', 0)).toStrictEqual({
       normal: { x: 0, y: 1 },
-      along: 1 - theme.squashImpact,
-      across: 1 + theme.squashImpact / 2,
+      along: 1 - heavy,
+      across: 1 + heavy * 0.45,
+      // Back towards the hitter by as much as it flattens: its touching side stays put.
+      shift: 0 - heavy,
     });
-    expect(effects.squash('ball-1', theme.squashMs)).toBeUndefined();
+    expect(effects.squash('ball-1', SPRING_MS)).toBeUndefined();
     effects.bounced([{ ballId: 'ball-0', normal: { x: 1, y: 0 } }], 0);
     expect(effects.squash('ball-0', 0)?.along).toBe(1 - theme.squashWall);
   });
@@ -145,44 +150,53 @@ describe('battle feel effects', () => {
     expect(effects.winner(50)).toBeUndefined();
   });
 
-  it('drops shake, squash, particles and shards with reduced motion', () => {
+  it('drops shake, squash and shards with reduced motion, and keeps sparks from flying', () => {
     const effects = createEffects();
     effects.setReducedMotion(true);
     effects.apply(knockout(300), 0);
     expect(effects.shake(10)).toStrictEqual({ x: 0, y: 0 });
     expect(effects.squash('ball-1', 0)).toBeUndefined();
-    expect(effects.particles(0)).toStrictEqual([]);
     expect(effects.knockouts(0)).toStrictEqual([]);
-    // The flash and the result delay still apply.
-    expect(effects.flash('ball-1', 0)).toBe(1);
+    // The flash, the result delay and the hit's sparks (drawn still, draw-hits.ts) still apply.
+    expect(effects.flash('ball-1', 0)).toBe(HIT_LOOK.heavy.flash);
+    expect(effects.hits(0).sparks).toHaveLength(1);
     expect(effects.resultVisible(0)).toBe(false);
   });
 
-  it('caps particles however many hits land at once', () => {
+  it("caps hits' sparks and rings however many land at once", () => {
     const effects = createEffects();
     const events = Array.from({ length: 50 }, (_, i): SimEvent[] => [
       shot(i, `ball-${String(i)}`),
       { ...hit(30, 10, i), targetId: `ball-${String(i)}`, cause: 'ability', via: 'projectile' },
     ]).flat();
     effects.apply(events, 0);
-    expect(effects.particles(0).length).toBeGreaterThan(0);
-    expect(effects.particles(0).length).toBeLessThanOrEqual(theme.particleCap);
+    expect(effects.hits(0).sparks).toHaveLength(HIT_CAP);
+    expect(effects.hits(0).rings).toHaveLength(6);
   });
 
-  it('leaves a bump to its burst (hit-marks.ts): no dots, the squash still', () => {
+  it('gives a bump the squash and sparks, a shot sparks and no squash', () => {
     const effects = createEffects();
-    effects.apply([collision(10), hit(theme.fullImpactDamage, 30)], 0);
-    expect(effects.particles(0)).toStrictEqual([]);
+    effects.apply([collision(10), hit(28, 30)], 0);
     expect(effects.squash('ball-1', 0)).toBeDefined();
-    effects.apply([shot(11), { ...hit(20, 10, 11), cause: 'ability', via: 'projectile' }], 0);
-    expect(effects.particles(0).length).toBeGreaterThan(0);
+    expect(effects.hits(0).sparks).toHaveLength(1);
+    effects.apply(
+      [
+        shot(11, 'ball-0'),
+        { ...hit(20, 10, 11), targetId: 'ball-0', cause: 'ability', via: 'projectile' },
+      ],
+      0,
+    );
+    expect(effects.squash('ball-0', 0)).toBeUndefined();
+    expect(effects.hits(0).sparks).toHaveLength(2);
   });
 
-  it('keeps every effect list bounded over whole matches', () => {
+  it("keeps every effect list bounded over whole matches, a Hydra's and a Slime's too", () => {
     for (const [a, b] of [
       ['storm', 'storm'],
       ['archer', 'archer'],
       ['spartan', 'speedster'],
+      // The busiest: a Hydra's heads and a Slime's halves.
+      ['hydra', 'slime'],
     ] as const) {
       const effects = createEffects();
       let world = createWorld(8, [getDefinition(BALL_LOOKUP, a), getDefinition(BALL_LOOKUP, b)]);
@@ -195,11 +209,14 @@ describe('battle feel effects', () => {
         world = result.world;
         most = Math.max(
           most,
-          effects.particles(now).length + effects.sparks(now).length + effects.strikes(now).length,
+          effects.hits(now).sparks.length +
+            effects.hits(now).rings.length +
+            effects.sparks(now).length +
+            effects.strikes(now).length,
         );
       }
       expect(most).toBeGreaterThan(0);
-      expect(most).toBeLessThanOrEqual(theme.particleCap + 10);
+      expect(most).toBeLessThanOrEqual(HIT_CAP + RING_CAP + 10);
     }
   });
 });

@@ -7,7 +7,7 @@ import { ballColor, isRepeatOfEarlierBall, withAlpha } from './ball-colors.ts';
 import type { Knockout, Squash, WinnerRing } from './effects.ts';
 import { healthBarRect, healthColor } from './health-bar.ts';
 import type { Smear } from './motion-smear.ts';
-import { shardAt, shardPieces, type Dot } from './particles.ts';
+import { shardAt, shardPieces } from './particles.ts';
 import { theme } from './theme.ts';
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
@@ -32,6 +32,9 @@ export function withBallTransform(
   ctx.translate(ball.position.x, ball.position.y);
   ctx.scale(intro.scale, intro.scale);
   if (squash !== undefined) {
+    // A hit's dent stays where the balls touched: the centre moves back as the ball flattens.
+    const shift = (squash.shift ?? 0) * ball.radius;
+    ctx.translate(squash.normal.x * shift, squash.normal.y * shift);
     const angle = Math.atan2(squash.normal.y, squash.normal.x);
     ctx.rotate(angle);
     ctx.scale(squash.along, squash.across);
@@ -54,6 +57,8 @@ export function drawHealthBar(
   arenaSize: number,
   /** The share its colour reads (a Slime half's is its side's, ADR 0060); else `fraction`. */
   colorFraction = fraction,
+  /** How opaque the lost chunk is: white at the hit, paler as it drains (hits.ts). */
+  ghostAlpha = 1,
 ): void {
   const rect = healthBarRect(ball, arenaSize);
   const health = clamp01(fraction);
@@ -71,27 +76,16 @@ export function drawHealthBar(
   const inner = { x: rect.x + inset, y: rect.y + inset, width: rect.width - inset * 2 };
   const innerHeight = rect.height - inset * 2;
   if (ghost > health) {
+    ctx.save();
+    ctx.globalAlpha *= ghostAlpha;
     ctx.fillStyle = theme.healthGhost;
     pill(inner.x, inner.y, inner.width * ghost, innerHeight);
+    ctx.restore();
   }
   if (health > 0) {
     ctx.fillStyle = healthColor(colorFraction);
     pill(inner.x, inner.y, inner.width * health, innerHeight);
   }
-}
-
-/** Impact particles: small dots that fly out and fade. */
-export function drawParticles(ctx: CanvasRenderingContext2D, dots: readonly Dot[]): void {
-  if (dots.length === 0) return;
-  ctx.save();
-  ctx.fillStyle = theme.particleColor;
-  for (const { position, radius, alpha } of dots) {
-    ctx.globalAlpha = alpha;
-    ctx.beginPath();
-    ctx.arc(position.x, position.y, radius, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
 }
 
 /** Knocked-out balls breaking into wedges in their own colour, flying apart and fading. */
