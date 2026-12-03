@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-07
+- Amended by: ADR 0102 (what has been seen follows the player where they have a guest or an account)
 - Amends: ADR 0007 (the intro can run longer for the versus card), ADR 0025 (show less: tips are
   one-time, and the match story is closed by default)
 - Amended by: ADR 0040 (tips are two switches in settings), ADR 0041 (a rule gets a one-time hint)

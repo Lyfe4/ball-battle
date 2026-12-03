@@ -145,6 +145,4 @@ export function decodeAcceptChallenge(body: unknown): AcceptChallenge | undefine
   return balls === undefined ? undefined : { lineup: balls };
 }
 
-/** A link's token as it may appear in a URL: 22 base64url characters (16 bytes). */
-export const isChallengeToken = (value: unknown): value is string =>
-  typeof value === 'string' && /^[A-Za-z0-9_-]{22}$/.test(value);
+export { isChallengeToken } from './challenge-token.ts';

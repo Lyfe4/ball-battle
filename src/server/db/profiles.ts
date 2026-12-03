@@ -1,5 +1,6 @@
 // game.profiles: one row per player (ADR 0052, section 5).
 import { SEEN_WRITE_MS } from '../../api/friends.ts';
+import type { Progress } from '../../api/progress.ts';
 import type { Sql, TransactionSql } from '../db.ts';
 
 type Db = Sql | TransactionSql;
@@ -136,20 +137,27 @@ export async function profileOf(
 
 /**
  * `/me`'s read in one statement (ADR 0090 addendum): the player's profile as `profileOf` reads it
- * (marking them seen), and whether an account has finished an online series (a counted one: played
- * out or forfeited, never a bot's), so a device it signs in on skips the guided first series.
+ * (marking them seen), whether an account has finished an online series (a counted one: played
+ * out or forfeited, never a bot's), so a device it signs in on skips the guided first series, and
+ * the player's progress (ADR 0102), guest or account.
  */
 export async function meOf(
   sql: Db,
   userId: string,
   sessionId?: string,
-): Promise<{ readonly profile: Profile | undefined; readonly played: boolean }> {
+): Promise<{
+  readonly profile: Profile | undefined;
+  readonly played: boolean;
+  readonly progress: Progress;
+}> {
   const [row] = await sql<
     {
       readonly name: string;
       readonly username: string | null;
       readonly account: boolean;
       readonly played: boolean;
+      readonly progress: string[];
+      readonly progress_generation: number;
     }[]
   >`
     with seen as (${markSeen(sql, userId)})
@@ -159,13 +167,15 @@ export async function meOf(
         select 1 from game.series s
         where (s.player_a = p.user_id or s.player_b = p.user_id)
           and s.status in ('finished', 'forfeit') and s.bot is null
-      ) as played
+      ) as played,
+      p.progress, p.progress_generation
     from game.profiles p where p.user_id = ${userId} and ${sessionLive(sql, sessionId)}`;
   return row === undefined
-    ? { profile: undefined, played: false }
+    ? { profile: undefined, played: false, progress: { generation: 0, facts: [] } }
     : {
         profile: { userId, name: row.name, username: row.username, account: row.account },
         played: row.played,
+        progress: { generation: row.progress_generation, facts: row.progress },
       };
 }
 

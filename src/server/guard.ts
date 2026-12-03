@@ -3,7 +3,7 @@
 //   must be `application/json`, which a cross-site form can't send without a preflight we never
 //   answer. The session cookie is SameSite=Lax as well.
 // - The method is one the route serves.
-// - A body is small JSON (no route takes more than a lineup).
+// - A body is small JSON (no route takes more than a lineup, but a first progress write, ADR 0102).
 import { ApiError } from './http.ts';
 
 const SAFE = new Set(['GET', 'HEAD']);
@@ -24,13 +24,13 @@ export function guard(request: Request, allowed: readonly string[]): void {
 }
 
 /** The JSON body of a request that changes something; refuses anything else. */
-export async function jsonBody(request: Request): Promise<unknown> {
+export async function jsonBody(request: Request, maxBytes = MAX_BODY_BYTES): Promise<unknown> {
   const type = request.headers.get('Content-Type') ?? '';
   if (!/^application\/json\s*(?:;|$)/i.test(type)) {
     throw new ApiError(415, 'unsupported_media_type', 'Send the body as application/json');
   }
   const text = await request.text();
-  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
+  if (new TextEncoder().encode(text).length > maxBytes) {
     throw new ApiError(400, 'bad_request', 'The body is too large');
   }
   try {

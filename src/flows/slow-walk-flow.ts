@@ -6,7 +6,9 @@
 // that pushes things); when a skeleton is still up after every answer came (a spinner with no end);
 // when a wait on another player shows no waiting indicator; or, failing, when it shows neither what
 // it knew nor a failure card with Try again. The screens are the page's own, reached by their URLs
-// (FRAME_SCREENS and the online flows' states), with the API answered by the test.
+// (FRAME_SCREENS and the online flows' states), with the API answered by the test. Home while the
+// first series waits for `/me` (ADR 0102) needs a page that has never decided, so it is walked on
+// a page of its own: first-series-waits.safari.browser.test.ts.
 import { expect, vi } from 'vitest';
 import { firstSeries } from '../app/first-series-device.ts';
 import { rememberLive } from '../app/live-memory.ts';

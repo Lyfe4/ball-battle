@@ -58,6 +58,11 @@ export interface SeriesHost {
   /** The first series is over, finished or left: home shows everything from now on. */
   firstSeriesOver(): void;
   /**
+   * A series played on this page (never a replayed link) was just decided: "Your picks" counts it
+   * (bot-picks.ts, ADR 0102).
+   */
+  decided?(state: SeriesState): void;
+  /**
    * True the first time this device sees its favoured ball lose a round, `where` naming it, and for
    * that round again (tips.ts): once ever.
    */
@@ -307,6 +312,7 @@ export function createSeriesController(
       if (settled.state.winner !== undefined) {
         writeAddress(settled);
         if (guided) host.firstSeriesOver();
+        if (settled.replay === undefined) host.decided?.(settled.state);
       }
     },
     update(world, celebrated) {

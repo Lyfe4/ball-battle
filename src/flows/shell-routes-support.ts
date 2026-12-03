@@ -12,7 +12,10 @@ export interface Build {
   readonly accounts: boolean;
 }
 
-/** A test's own API answers, by path ("/api/v1/me"); any other path is refused. */
+/**
+ * A test's own API answers, by path ("/api/v1/me"); any other path is refused. A promise answers
+ * once it settles.
+ */
 export type Answers = Readonly<Record<string, unknown>>;
 
 /** An answer with no response at all: the device is offline (a fetch that rejects). */
@@ -33,11 +36,12 @@ export async function openAs(build: Build, search: string, answers: Answers = {}
   vi.stubEnv('VITE_ONLINE', build.online ? '1' : '');
   vi.stubEnv('VITE_ACCOUNTS', build.accounts ? '1' : '');
   const real = window.fetch.bind(window);
-  vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : input, location.href);
     if (!url.pathname.startsWith('/api/')) return real(input, init);
     // Sign-in's options, so Google's return is read, and the test's own; everything else refused.
-    const answer = answers[url.pathname];
+    // An answer may be a promise: the server answers when the test says (a slow read).
+    const answer: unknown = await answers[url.pathname];
     if (answer === OFFLINE) return Promise.reject(new TypeError('Failed to fetch'));
     const given = statusOf(answer);
     if (given !== undefined) {
