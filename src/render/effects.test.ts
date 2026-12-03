@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { DamageEvent } from '../sim/types.ts';
-import { createEffects, FLASH_MS, HEAL_MS, SPARK_MS, STRIKE_MS } from './effects.ts';
+import { createEffects, HEAL_MS, SPARK_MS, STRIKE_MS } from './effects.ts';
+import { HIT_LOOK } from './hits.ts';
 import { theme } from './theme.ts';
+
+/** A solid hit's flash (15 damage): its peak, and how long it lasts. */
+const SOLID = HIT_LOOK.solid;
+const FLASH_MS = SOLID.flashMs;
 
 const hit: DamageEvent = {
   type: 'damage',
@@ -11,16 +16,18 @@ const hit: DamageEvent = {
   cause: 'contact',
   amount: 15,
   healthAfter: 70,
-  multiplier: 1,
+  // Not head-on, so its flash is its tier's alone (hits.ts).
+  multiplier: 0.6,
   survivedLethal: false,
 };
 
 describe('effects', () => {
-  it('flashes a damaged ball at full strength, then fades to nothing', () => {
+  it("flashes a damaged ball at its tier's strength, holds it, then fades to nothing", () => {
     const effects = createEffects();
     effects.apply([hit], 1000);
-    expect(effects.flash('ball-1', 1000)).toBe(1);
-    expect(effects.flash('ball-1', 1000 + FLASH_MS / 2)).toBeCloseTo(0.5, 9);
+    expect(effects.flash('ball-1', 1000)).toBe(SOLID.flash);
+    expect(effects.flash('ball-1', 1000 + FLASH_MS * 0.29)).toBe(SOLID.flash);
+    expect(effects.flash('ball-1', 1000 + FLASH_MS * 0.65)).toBeCloseTo(SOLID.flash / 2, 9);
     expect(effects.flash('ball-1', 1000 + FLASH_MS)).toBe(0);
     expect(effects.flash('ball-0', 1000)).toBe(0);
   });
@@ -43,7 +50,7 @@ describe('effects', () => {
       [{ type: 'matchEnded', tick: 11, result: { kind: 'draw' }, reason: 'knockout' }, hit],
       FLASH_MS,
     );
-    expect(effects.flash('ball-1', FLASH_MS)).toBe(1);
+    expect(effects.flash('ball-1', FLASH_MS)).toBe(SOLID.flash);
   });
 
   it('clears everything on reset', () => {
@@ -75,7 +82,29 @@ describe('effects', () => {
     expect(effects.isActive(HEAL_MS)).toBe(false);
   });
 
-  it('shows a spark where a projectile hit, then drops it', () => {
+  it('shows a crunch where a minion was shot down, then drops it', () => {
+    const effects = createEffects();
+    effects.apply(
+      [
+        {
+          type: 'minionDestroyed',
+          tick: 5,
+          minionId: 'minion-0',
+          ownerId: 'ball-0',
+          position: { x: 300, y: 400 },
+          reason: 'projectile',
+        },
+      ],
+      0,
+    );
+    expect(effects.sparks(0)).toStrictEqual([{ point: { x: 300, y: 400 }, strength: 1 }]);
+    expect(effects.sparks(SPARK_MS / 2)[0]?.strength).toBeCloseTo(0.5, 9);
+    expect(effects.isActive(SPARK_MS - 1)).toBe(true);
+    expect(effects.sparks(SPARK_MS)).toStrictEqual([]);
+    expect(effects.isActive(SPARK_MS)).toBe(false);
+  });
+
+  it("gives a shot that hits a ball no amber spark: its sparks are the hit's own (hits.ts)", () => {
     const effects = createEffects();
     effects.apply(
       [
@@ -88,14 +117,13 @@ describe('effects', () => {
           point: { x: 300, y: 400 },
           amount: 10,
         },
+        { ...hit, cause: 'ability', amount: 10, via: 'projectile' },
       ],
       0,
     );
-    expect(effects.sparks(0)).toStrictEqual([{ point: { x: 300, y: 400 }, strength: 1 }]);
-    expect(effects.sparks(SPARK_MS / 2)[0]?.strength).toBeCloseTo(0.5, 9);
-    expect(effects.isActive(SPARK_MS - 1)).toBe(true);
-    expect(effects.sparks(SPARK_MS)).toStrictEqual([]);
-    expect(effects.isActive(SPARK_MS)).toBe(false);
+    expect(effects.sparks(0)).toStrictEqual([]);
+    expect(effects.hits(0).sparks).toHaveLength(1);
+    expect(effects.hits(0).sparks[0]?.spark.origin).toStrictEqual({ x: 300, y: 400 });
   });
 
   it('shows a strike for every zone that struck, hit or miss, then drops it', () => {
