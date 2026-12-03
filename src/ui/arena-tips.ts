@@ -24,7 +24,8 @@ import type {
   WorldState,
 } from '../sim/types.ts';
 import { createTipRing, LEAVE_MS, tipMark } from './arena-tip-ring.ts';
-import { HEAD_ON_HINT, HEAD_ON_SENTENCE, headOnBumpOf } from '../app/head-on-tip.ts';
+import { HEAD_ON_HINT, headOnBumpOf } from '../app/head-on-tip.ts';
+import { HEAD_ON_SENTENCE } from './terms.ts';
 import { element, setHidden, setText } from './dom.ts';
 
 /**

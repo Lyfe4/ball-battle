@@ -5,9 +5,6 @@ import type { DamageEvent, SimEvent } from '../sim/types.ts';
 
 /** The once-per-device key of the head-on tip (ADR 0100): not a ball's, so no ball id. */
 export const HEAD_ON_HINT = 'headOn';
-/** The head-on tip's words; the glossary's Head-on says the same. */
-export const HEAD_ON_SENTENCE =
-  'Head-on: a bump does full damage dead on, down to a quarter at a glance.';
 /** A bump this head-on (its damage multiplier) and this big is the one the tip waits for. */
 export const HEAD_ON_MULTIPLIER = 0.9;
 export const HEAD_ON_DAMAGE = 20;

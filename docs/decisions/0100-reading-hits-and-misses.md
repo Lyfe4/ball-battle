@@ -38,8 +38,8 @@ with reduced motion.
   0007's "no floating damage numbers" stands.
 - **A one-time head-on tip** (ADR 0036): the first bump a device sees at 0.9 or more for 20 or more
   (never a lance) shows the arena tip on the ball that was hit (`tipOn` 'struck'), titled
-  "Head-on", saying "Head-on: a bump does full damage dead on, down to a quarter at a glance."
-  (the glossary's sentence too). Taken once under its own key, `headOn`, in the hints seen; off
+  "Head-on", over "A bump does full damage dead on, down to a quarter at a glance." (the
+  manual's Words say the same: one `HEAD_ON_SENTENCE` in `src/ui/terms.ts`, ADR 0101). Taken once under its own key, `headOn`, in the hints seen; off
   with Ability hints; given back if it never showed, like a ball's hint.
 - **A shot that ends on a wall leaves a puff** (three soft circles) and two chips in its owner's
   colour, 420 ms, from `projectileExpired` with `wall` and the shot's place a tick before. Silent:

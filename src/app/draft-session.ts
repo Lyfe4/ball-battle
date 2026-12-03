@@ -13,6 +13,7 @@ import {
   poolOf,
   recordDraftPick,
   startDraft,
+  takenOf,
   type DraftSize,
   type DraftState,
 } from '../sim/draft.ts';
@@ -122,6 +123,13 @@ export function hintOf(ball: string, theirs: readonly string[]): Hint {
   }
   return best.standing > 0 ? best : worst;
 }
+
+/**
+ * A draft to come back to (feedback 1, 3A): a pick made and picks left. Home offers it as Resume
+ * draft, as it offers a held series.
+ */
+export const isHeldDraft = (session: DraftSession): boolean =>
+  takenOf(session.draft).length > 0 && setupOf(session) === undefined;
 
 /** The series the finished draft plays, or undefined while picks are left. */
 export function setupOf(session: DraftSession): SeriesSetup | undefined {

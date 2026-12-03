@@ -9,6 +9,7 @@ import { writeHomeParams } from '../app/route.ts';
 import { seriesRound } from '../app/screen-rules.ts';
 import { writeSeriesModeParams } from '../app/series-url.ts';
 import type { Navigation } from '../app/navigation.ts';
+import { heldPlayOf, type HeldPlay } from '../app/held-play.ts';
 import { createSeriesController, type SeriesController } from './series-play.ts';
 import { createSeriesSetup, type SeriesSetupFlow } from './series-setup.ts';
 import type { SeriesPanelRoots } from '../ui/series-panel.ts';
@@ -45,8 +46,12 @@ export interface SeriesScreens {
   readonly play: SeriesController;
   /** The router's handler for a series URL: a setup step, or a round. */
   readonly screen: ScreenHandler<'series'>;
-  /** Carries on with the held series: its own entry again (the setup's and home's Resume). */
+  /** What home's Play carries on with: the held series, else a draft under way (feedback 1, 3A). */
+  held(): HeldPlay | undefined;
+  /** Carries on with it: the series' own entry again, or the draft's (the setup's and home's Resume). */
   resume(): void;
+  /** Forgets both: home's New series. */
+  forget(): void;
 }
 
 export function createSeriesScreens(
@@ -174,13 +179,25 @@ export function createSeriesScreens(
     },
   };
 
-  /** The series' own entry again; the route carries on with the held series. */
+  const held = () => heldPlayOf(play.held(), setup.heldDraft());
+
+  /** The held series' own entry again, or the held draft's; the route carries on with it. */
   function resume(): void {
+    const now = held();
     host.go((url) => {
-      const held = play.held()?.setup;
-      writeSeriesModeParams(url, held?.format, 'play', held?.bestOf);
+      if (now?.kind === 'draft') {
+        writeSeriesModeParams(url, now.session.format, 'draft', now.session.bestOf);
+        return;
+      }
+      const series = now?.state.setup;
+      writeSeriesModeParams(url, series?.format, 'play', series?.bestOf);
     });
   }
 
-  return { setup, play, screen, resume };
+  function forget(): void {
+    play.forget();
+    setup.forgetDraft();
+  }
+
+  return { setup, play, screen, held, resume, forget };
 }

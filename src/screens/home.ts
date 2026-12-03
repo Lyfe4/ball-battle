@@ -18,7 +18,7 @@ import { writePickParams } from '../app/route.ts';
 import { browserStorage as storage } from '../app/storage.ts';
 import { generateSeed } from '../app/fresh-seed.ts';
 import { getDefinition } from '../sim/definitions.ts';
-import type { SeriesState } from '../sim/series.ts';
+import type { HeldPlay } from '../app/held-play.ts';
 import type { BallDefinition, DefinitionLookup, WorldState } from '../sim/types.ts';
 import { TURNS_BUILD } from '../app/turns-build.ts';
 import { createWorld } from '../sim/world.ts';
@@ -32,11 +32,14 @@ export interface HomeHost {
   showWorld(world: WorldState, seed: number): void;
   /** Moves to the screen `write` describes, by the Back rules, and shows it. */
   go(write: (params: URLSearchParams) => void): void;
-  /** An undecided series held (a Back, or saved before a reload): Play resumes it instead. */
-  held(): SeriesState | undefined;
-  /** Carries on with the held series. */
+  /**
+   * An undecided series held (a Back, or saved before a reload), else a draft against the bot under
+   * way (feedback 1, 3A): Play resumes it instead.
+   */
+  held(): HeldPlay | undefined;
+  /** Carries on with what is held. */
   resume(): void;
-  /** Forgets the held series (New series opens Play's lineup after it). */
+  /** Forgets what is held, series and draft (New series opens Play's lineup after it). */
   forget(): void;
   /**
    * Play against a friend (online builds; made after home, so asked for when needed): signed in,

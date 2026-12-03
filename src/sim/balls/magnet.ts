@@ -53,12 +53,12 @@ export function isPulling(ball: BallState, tick: number): boolean {
 export const magnet = defineBall<MagnetState>({
   id: 'magnet',
   name: 'Magnet',
-  description: 'Pulls every 2 s, and at once when hit from range.',
+  description: `Pulls every ${secondsOf(PULL_PERIOD_TICKS)} s, and at once when a shot or skull hits it.`,
   color: '#e11d48',
   ability: { name: 'Pull', shownBy: { kind: 'hook', hook: 'onTick' }, tipOn: 'self' },
   howItWorks: [
     `Every ${secondsOf(PULL_PERIOD_TICKS)} s it pulls the nearest enemy toward it for ${secondsOf(PULL_TICKS)} s.`,
-    `A shot, throw or minion that hits it starts a harder pull at once, for ${secondsOf(HIT_PULL_TICKS)} s; the next can start ${secondsOf(HIT_PULL_REST_TICKS)} s after it ends.`,
+    `A shot or a skull that hits it starts a harder pull at once, for ${secondsOf(HIT_PULL_TICKS)} s; the next can start ${secondsOf(HIT_PULL_REST_TICKS)} s after it ends.`,
     'The pull only turns the other ball; it keeps its own speed.',
   ],
   radius: STANDARD_BALL_RADIUS,
