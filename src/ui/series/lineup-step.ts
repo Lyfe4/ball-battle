@@ -17,6 +17,8 @@ import {
 import { setupLine } from '../modes-text.ts';
 import { createScreenHeader } from '../screen-header.ts';
 import { createCoach, type CoachTip } from '../coach.ts';
+import type { BallInfoLink } from '../balls/ball-link.ts';
+import { createBallLine } from './ball-line.ts';
 import { createLevelChoice } from './level-choice.ts';
 
 /**
@@ -73,6 +75,8 @@ export interface LineupActions {
    * by turns from a friend's sheet): the rules step, then back here.
    */
   readonly onRules?: () => void;
+  /** Against the bot: the chosen ball's line under the tray, linking to its manual page. */
+  readonly ballLink?: BallInfoLink;
 }
 
 const TRAY_ICON_PX = 36;
@@ -158,9 +162,13 @@ export function createLineupStep(
     return { item, button, icon, name };
   });
 
+  const line = actions.ballLink === undefined ? undefined : createBallLine(actions.ballLink);
+  /** The ball the line tells of: the last one put in the tray, while it is there. */
+  let told: string | undefined;
   const grid = createBallGrid(balls, {
     label: 'Balls',
     onPick: (id) => {
+      if (!draft.includes(id)) told = id;
       // In the tray already: the tap takes it out (as a tap on its slot does).
       const adding = !draft.includes(id);
       update(toggleInDraft(draft, id, size));
@@ -178,7 +186,9 @@ export function createLineupStep(
   footer.append(done);
   /** The same button, by a name `open`'s `done` (its words) doesn't hide. */
   const doneButton = done;
-  root.append(header.element, mode, teach.element, tray, grid.element, footer);
+  root.append(header.element, mode, teach.element, tray);
+  if (line !== undefined) root.append(line.element);
+  root.append(grid.element, footer);
   /** The rules line as `open` wrote it, for a guide that is taken away. */
   let rulesLine = '';
   let levelShown = false;
@@ -221,6 +231,9 @@ export function createLineupStep(
         ]),
       ),
     });
+    if (told !== undefined && !draft.includes(told)) told = undefined;
+    // After a reload nothing was just chosen: the line tells the tray's last ball.
+    line?.show(byId.get(told ?? draft.at(-1) ?? ''));
     const complete = completeLineup(draft, size) !== undefined;
     // Acted on: with the slots full, the coach keeps only its title line.
     teach.settle(complete);

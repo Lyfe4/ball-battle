@@ -12,6 +12,7 @@ import type { Navigation } from '../app/navigation.ts';
 import { heldPlayOf, type HeldPlay } from '../app/held-play.ts';
 import { createSeriesController, type SeriesController } from './series-play.ts';
 import { createSeriesSetup, type SeriesSetupFlow } from './series-setup.ts';
+import { createBallLink } from './ball-link.ts';
 import type { SeriesPanelRoots } from '../ui/series-panel.ts';
 import { bestOfOf, formatOf, type SeriesSetup } from '../sim/series.ts';
 
@@ -79,6 +80,9 @@ export function createSeriesScreens(
       host.exitToHome();
     },
     held: () => play.held(),
+    ballLink: createBallLink((write) => {
+      host.go(write);
+    }),
     resume: () => {
       resume();
     },

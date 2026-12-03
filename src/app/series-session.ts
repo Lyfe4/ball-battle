@@ -16,6 +16,7 @@ import {
   type BestOf,
   type Format,
   type NextMatch,
+  type Opponent,
   type SeriesSetup,
   type SeriesState,
 } from '../sim/series.ts';
@@ -39,6 +40,13 @@ export interface SeriesSession {
  * ruleset (ADR 0073), or the default level.
  */
 export const botOf = (setup: SeriesSetup): LineupBot => botFor(setup.opponent, setup.ruleset);
+
+/** The bot whose lineup was just picked from `seed`, so a verifier can pick it again. */
+export const botOpponent = (bot: string, seed: number): Opponent => ({
+  kind: 'bot',
+  bot,
+  lineupSeed: seed,
+});
 
 /** Starts a series: played live, or `fromLink`, replaying a link's picks. */
 export function beginSession(setup: SeriesSetup, fromLink = false): SeriesSession {

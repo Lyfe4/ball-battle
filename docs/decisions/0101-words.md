@@ -61,3 +61,27 @@ reason now says the flare passes them by.
 
 - A new ball's text must pass the ban; its fold appears by itself if its text uses a term.
 - A new term goes in `TERMS` with the words that mark it, and a test that some ball uses it.
+
+## Addendum (2026-12-03): finding a ball
+
+Feedback 1 also said what a ball does was only in the Balls tab, and the manual's previous and next
+were hard to find on a phone (at the foot of every page, 2 to 4.8 screens down).
+
+1. **A phone's step bar.** On a phone held upright the manual's steps are a bar that stays just
+   above the tab bar: "‹ Archer · 5 of 35 · Frost ›". It is the page's last part, sticky, so at the
+   end of a page it rests in its own place and hides nothing; the page's colour covers what scrolls
+   under it, as the screen footer's does. Its buttons keep the standard 48 px (a compact button's
+   look would need a class a desktop doesn't want). At 200% text its names wrap rather than widen
+   the page. Beside and on a desktop nothing changes: the steps sit under Try it, with no count.
+2. **The chosen ball's line** (`ball-line.ts`). Under the lineup's tray and the draft's trays, the
+   ball just chosen: its name, its one-liner (the arena tip's sentence, ADR 0036) and "About the
+   Storm ›", a link to its page. Back returns to the lineup or the draft, kept as they were (the
+   setup's tray and the draft session are already saved, ADR 0042, 0095). Before a choice it says
+   "Tap a ball to see what it does."; its room (three lines: the name and one-liner take two at
+   most, the link has its own) is kept from the first frame, so a tap changes words, never the
+   layout. After a reload it tells the tray's last ball. In a device's first draft it waits behind
+   the coach until the first pick, which already moves the screen (at 390 x 664 the coach and the
+   line together pushed the pool under the main action). Beside and on a desktop it ends the left
+   column. Against the
+   bot only: a live lineup or draft runs on a clock, and leaving it for a page there would cost a
+   pick, so those screens are unchanged.
