@@ -29,6 +29,7 @@ const click = (target: Element) => userEvent.click(target, { timeout: 10_000 });
 const textOf = (selector: string) => visible(selector)[0]?.textContent.trim();
 const phase = () => document.querySelector<HTMLElement>('#series')?.dataset['phase'];
 const upright = () => !matchMedia('(min-aspect-ratio: 5/4)').matches;
+const desktop = () => matchMedia('(min-width: 64rem) and (min-aspect-ratio: 5/4)').matches;
 /** Where the pool starts on the page (not the window: a click may scroll it into view). */
 const poolTop = () => {
   const box = visible('.draft-pool')[0]?.getBoundingClientRect();
@@ -52,7 +53,8 @@ function checkFits(where: string): void {
   const doc = document.documentElement;
   expect(doc.scrollWidth > doc.clientWidth, `${where}: no sideways scroll`).toBe(false);
   const action = visible('.draft-step .screen-footer')[0]?.getBoundingClientRect();
-  const parts = [visible('.draft-trays')[0], visible('.draft-turn')[0], visible('.ball-tile')[0]];
+  // Each side's row (on a desktop a column of cards, its box the only one: the trays' steps aside).
+  const parts = [...visible('.draft-tray'), visible('.draft-turn')[0], visible('.ball-tile')[0]];
   for (const part of parts) {
     const box = part?.getBoundingClientRect();
     // On a phone held upright the action is under the pool; beside, it has a column of its own.
@@ -61,6 +63,23 @@ function checkFits(where: string): void {
       box !== undefined && box.top >= 0 && Math.round(box.bottom) <= Math.round(floor),
       `${where}: ${part?.className ?? 'a part'} in view above the main action (${String(box?.top)}-${String(box?.bottom)} of ${String(floor)})`,
     ).toBe(true);
+  }
+  if (desktop()) checkSides(where);
+}
+
+/** On a desktop (2026-12-03): your picks a column of cards left of the pool, theirs right of it. */
+function checkSides(where: string): void {
+  const pool = visible('.draft-pool')[0]?.getBoundingClientRect();
+  const [a, b] = ['a', 'b'].map((side) =>
+    visible(`.draft-tray[data-side='${side}']`)[0]?.getBoundingClientRect(),
+  );
+  if (pool === undefined || a === undefined || b === undefined)
+    throw new Error(`${where}: no sides`);
+  expect(a.right, `${where}: your picks left of the pool`).toBeLessThanOrEqual(pool.left);
+  expect(b.left, `${where}: their picks right of the pool`).toBeGreaterThanOrEqual(pool.right);
+  expect(Math.abs(a.top - b.top), `${where}: both columns start level`).toBeLessThanOrEqual(0.5);
+  for (const icon of visible('.draft-slot-icon')) {
+    expect(icon.getBoundingClientRect().width, `${where}: a card's ball`).toBe(64);
   }
 }
 

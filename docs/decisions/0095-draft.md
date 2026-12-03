@@ -295,3 +295,24 @@ on a phone, above all the second of two in a row.
 - **"Favoured", never "beats"**: the chosen ball's line under the trays says "Frost favoured vs 1
   of theirs · weak vs 1", a threat is read "Kraken, favoured vs your Frost", and the coach's legend
   says the same (ADR 0024's words).
+
+## Addendum (2026-12-03): the draft on a desktop
+
+The approved design (option B of the desktop review): on a desktop (`(min-width: 64rem) and
+(min-aspect-ratio: 5/4)`) each side's picks are a column of big cards either side of the pool,
+yours on the left, theirs on the right, two cards a row, each with its ball at 64 px and its name
+("Pick 3" while empty). Whose pick it is sits over the pool, the mode line across the top, and the
+main action at the bottom centre, sticky, at most 22 rem wide. Under your cards the chosen ball's
+line, under theirs how it fares against them; the first draft's coach under your line. The trays'
+box steps aside (`display: contents`, `draft-desktop.css`), so nothing in the DOM moves and a
+phone and a phone turned sideways keep their layouts unchanged.
+
+- Every part keeps its room as it changes: an empty card keeps a ball's, the chosen ball's line
+  four lines (the most any ball's takes at that width), the line under theirs two, and the mode
+  row the level button's height, so choosing a ball, the coin and a pick landing move nothing
+  that was not already moving before (layout shift measured at 1280 × 800, 1440 × 900 and
+  1920 × 1080: only the pool tiles' own notes).
+- The hint marks sit in each card's top-right corner, the danger "!" in its top-left, with the
+  ring around the card. The side due to pick is outlined in the pick colour.
+- `draft-flow.ts` checks on a desktop that your column is left of the pool, theirs right of it,
+  both start level and each card's ball is 64 px.
