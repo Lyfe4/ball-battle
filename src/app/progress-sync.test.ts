@@ -1,120 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { DeviceTally, ProgressResponse, ProgressWrite } from '../api/progress.ts';
-import type { ApiResult } from './api.ts';
-import { createBotPicks } from './bot-picks.ts';
-import { normalFacts, type FactHolder } from './progress-facts.ts';
-import {
-  createProgressSync,
-  MOST_FACTS_LEAVING,
-  PROGRESS_SYNC_STORAGE_KEY,
-  type SyncStorage,
-} from './progress-sync.ts';
-import type { RoundRecord } from '../sim/series.ts';
-
-function memory() {
-  const store = new Map<string, string>();
-  const storage = () => ({
-    getItem: (key: string) => store.get(key) ?? null,
-    setItem: (key: string, value: string) => {
-      store.set(key, value);
-    },
-  });
-  return { storage: storage satisfies SyncStorage, store };
-}
-
-/** One holder for every kind of fact: what the tips and the first series hold together. */
-function holder(initial: string[] = []): FactHolder & { set: Set<string> } {
-  const set = new Set(initial);
-  return {
-    set,
-    facts: () => [...set],
-    absorb(facts) {
-      for (const fact of facts) set.add(fact);
-    },
-    forget() {
-      set.clear();
-    },
-  };
-}
-
-/** The server's rules (ADR 0102) in miniature: a union under the generation, tallies at their highest. */
-function server() {
-  let generation = 0;
-  let facts = new Set<string>();
-  const tallies = new Map<string, DeviceTally>();
-  const writes: ProgressWrite[] = [];
-  /** `offline`: nothing reaches it; `lost`: it writes, and the answer never comes back. */
-  let failing: 'no' | 'offline' | 'lost' = 'no';
-  const reply = (body: ProgressResponse): ApiResult<ProgressResponse | undefined> => ({
-    ok: true,
-    status: 200,
-    body,
-    etag: null,
-    clock: undefined,
-  });
-  return {
-    writes,
-    fail(next: 'no' | 'offline' | 'lost') {
-      failing = next;
-    },
-    resetElsewhere() {
-      generation += 1;
-      facts = new Set();
-    },
-    me: () => ({ generation, facts: normalFacts(facts) }),
-    picks: () =>
-      [...tallies.values()].reduce(
-        (sum, tally) => ({
-          rounds: sum.rounds + tally.rounds,
-          favoured: sum.favoured + tally.favoured,
-        }),
-        { rounds: 0, favoured: 0 },
-      ),
-    send(body: ProgressWrite): Promise<ApiResult<ProgressResponse | undefined>> {
-      writes.push(body);
-      if (failing === 'offline') return Promise.resolve({ ok: false, kind: 'offline' });
-      let outcome: 'ok' | 'unknown' | undefined;
-      if (body.generation === generation) {
-        if (body.reset === true) {
-          generation += 1;
-          facts = new Set();
-        } else for (const fact of body.facts) facts.add(fact);
-        if (body.tally !== undefined) {
-          const held = tallies.get(body.tally.device);
-          if (held === undefined && !body.tally.first) outcome = 'unknown';
-          else {
-            if (body.tally.series > (held?.series ?? 0)) tallies.set(body.tally.device, body.tally);
-            outcome = 'ok';
-          }
-        }
-      }
-      if (failing === 'lost') return Promise.resolve({ ok: false, kind: 'timeout' });
-      return Promise.resolve(
-        reply({
-          generation,
-          facts: normalFacts(facts),
-          ...(outcome === undefined ? {} : { tally: outcome }),
-        }),
-      );
-    },
-  };
-}
-
-const round = { round: 0, a: 'archer', b: 'balloon' } as unknown as RoundRecord;
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-
-function device(api: ReturnType<typeof server>, facts: string[] = []) {
-  const { storage, store } = memory();
-  const held = holder(facts);
-  const bot = createBotPicks(storage);
-  const sync = createProgressSync({
-    holders: [held],
-    bot,
-    storage,
-    send: (body) => api.send(body),
-  });
-  return { sync, held, bot, store };
-}
+import { MOST_FACTS_SENT } from '../api/progress.ts';
+import { normalFacts } from './progress-facts.ts';
+import { createProgressSync, PROGRESS_SYNC_STORAGE_KEY } from './progress-sync.ts';
+import { device, memory, round, server, settle } from './progress-sync-support.ts';
 
 describe('the progress sync (ADR 0102)', () => {
   it('learns the profile’s facts and sends only what the profile lacks', async () => {
@@ -137,6 +25,7 @@ describe('the progress sync (ADR 0102)', () => {
     expect(api.writes).toHaveLength(1);
     expect(JSON.parse(phone.store.get(PROGRESS_SYNC_STORAGE_KEY) ?? '')).toStrictEqual({
       generation: 0,
+      reset: false,
     });
   });
 
@@ -212,7 +101,7 @@ describe('the progress sync (ADR 0102)', () => {
     expect(api.me().facts).toStrictEqual(['hint:archer']);
   });
 
-  it('sends a long-lived device’s facts in several writes, and fewer as the page closes', async () => {
+  it('sends a long-lived device’s facts in several writes, and one as the page closes', async () => {
     const api = server();
     const many = Array.from({ length: 1000 }, (_, index) => `hint:b${String(index)}`);
     const phone = device(api, many);
@@ -234,9 +123,10 @@ describe('the progress sync (ADR 0102)', () => {
     });
     sync.heard({ generation: 0, facts: many });
     tablet.held.set.add('hint:new');
-    for (let index = 0; index < 400; index += 1) tablet.held.set.add(`hint:n${String(index)}`);
+    for (let index = 0; index < 900; index += 1) tablet.held.set.add(`hint:n${String(index)}`);
     await sync.write(true);
-    expect(writes).toStrictEqual([-MOST_FACTS_LEAVING]);
+    // One `keepalive` request, no more than the route takes: the rest waits for the next visit.
+    expect(writes).toStrictEqual([-MOST_FACTS_SENT]);
   });
 
   it('writes one at a time', async () => {
@@ -247,17 +137,5 @@ describe('the progress sync (ADR 0102)', () => {
     await phone.sync.write();
     await settle();
     expect(api.writes).toHaveLength(1);
-  });
-
-  it('resets the account and drops the device’s facts with it', async () => {
-    const api = server();
-    const phone = device(api, ['hint:archer']);
-    phone.sync.heard(api.me());
-    await settle();
-    expect(await phone.sync.reset()).toBe(true);
-    expect([api.me(), normalFacts(phone.held.set)]).toStrictEqual([
-      { generation: 1, facts: [] },
-      [],
-    ]);
   });
 });

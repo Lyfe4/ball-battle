@@ -36,14 +36,10 @@ export function createPicksCard(): PicksCard {
     // A card as long as a real one while loading: two facts and a note of the same words.
     const counts = known ?? { rounds: 2, favoured: 1 };
     root.toggleAttribute('data-loading', loading);
-    // Its placeholder words are no one's numbers: read to no one until the real ones come.
-    if (loading) {
-      unseenAtFirst(root);
-      root.setAttribute('aria-hidden', 'true');
-    } else {
-      delete root.dataset['unseen'];
-      root.removeAttribute('aria-hidden');
-    }
+    // Its placeholder words are no one's numbers: out of reach (inert) until the real ones come.
+    root.inert = loading;
+    if (loading) unseenAtFirst(root);
+    else delete root.dataset['unseen'];
     const none = counts.rounds === 0;
     facts.hidden = none;
     facts.replaceChildren(

@@ -36,14 +36,15 @@ export function mountProgress(read: () => Promise<WhoAmI>): () => Promise<WhoAmI
     over: () => {
       void sync.write();
     },
+    reset: () => {
+      void sync.reset();
+    },
   });
-  const leaving = () => {
-    void sync.write(true);
-  };
+  // Hidden is the last moment every engine reports, a tab closed or a phone locked alike (pagehide
+  // isn't fired reliably on phones; a page that comes back writes again at its next moment).
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') leaving();
+    if (document.hidden) void sync.write(true);
   });
-  window.addEventListener('pagehide', leaving);
 
   async function ask(): Promise<WhoAmI> {
     const who = await read();

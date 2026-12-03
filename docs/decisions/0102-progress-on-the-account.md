@@ -49,6 +49,13 @@ under way, the slow-frames line, the friend last picked, the caches. A device th
   generation, guarded by the generation the device knew. A write under an older generation writes
   nothing and is answered with the new one; that device then drops its facts and adopts the
   account's.
+- **A reset the account hasn't heard of yet waits on the device** (`progressSync.reset`): pressed
+  before the page's `/me` answered, offline, or with the page closing, it is kept beside the
+  generation it was pressed under and sent with the next write (with any tally; a reset write's
+  facts are ignored), and meanwhile the account's set is never learnt back. If another device reset
+  the account first (a newer generation), the device takes the account's set and drops its own
+  reset. A device that never synced has no player's progress to reset: its own tips are all of it.
+  The press reaches the online chunk as a moment (`tipsReset`), queued until the sync loads.
 
 ### Who
 
@@ -110,7 +117,9 @@ favoured}`); they ride in the progress write it makes at that series' result, so
 ### Writes, and the cost (ADR 0084)
 
 A device writes only when it has something new, at a series' result (the whole series' facts and
-its tally), when the page is hidden or closed (a `keepalive` fetch), right after `/me` when it
+its tally), when the page is hidden (`visibilitychange`, the last moment every engine reports, a
+tab closed or a phone locked alike; a `keepalive` fetch of at most one write, whose 64 KiB is the
+route's own limit), right after `/me` when it
 holds facts the account lacks, and after "Show all tips again". Never mid-fight, never on a timer,
 no retry loop: a failed write leaves the delta for the next moment. About 2 writes per synced
 player a day (6 at most): ~1.4% of a player's calls; at 1,000 daily players ~60k calls and ~24
@@ -144,11 +153,17 @@ live.…)`; under read committed a concurrent `update` re-checks its `where` and
 ## Bundle (ADR 0094)
 
 The sync, the bot tally and Profile's picks are online code (about 1 kB gzipped). The main chunk
-keeps the holders' `absorb`/`forget`, the pending state and the two moments. To stay inside both
+keeps the holders' `absorb`/`forget`, the pending state and the three moments. To stay inside both
 budgets without raising them, three pieces of online code that sat in the main chunk for one
 helper each moved out: the Friends text (the tab bar's label now lives in `tabs.ts`, the badge's
 count in `inbox-views.ts`) and the Friends loading states (home's Play row imports `unseen.ts`).
-The main chunk is 1.6 kB smaller than before; all scripts stay under 207 kB.
+The main chunk is 1.6 kB smaller than before; all scripts stay under 207 kB. The account's "Show
+all tips again" then took the last of the scripts' headroom (2 bytes spare on 2026-12-04), found
+by simplifying this ADR's own code rather than raising the budget: the reset rides in the ordinary
+write, one rule keeps a reset until the generation moves on, the close-time write keeps the one
+cap the route already has (no smaller `keepalive` cap; the route's 64 KiB is Fetch's), the page
+writes on `visibilitychange` alone (no `pagehide`), the moments share one queue, and the loading
+picks card is `inert`. The next addition to any chunk needs bytes found first.
 
 ## Consequences
 

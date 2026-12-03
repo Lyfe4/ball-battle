@@ -29,11 +29,6 @@ import {
 
 /** The generation this device last synced under (wiped with every `ballbattle.*` key). */
 export const PROGRESS_SYNC_STORAGE_KEY = 'ballbattle.progressSync';
-/**
- * Facts in a write as the page closes: a `keepalive` request may carry 64 KiB in all (Fetch), so it
- * stays well under; the rest waits for the next visit.
- */
-export const MOST_FACTS_LEAVING = 300;
 
 export type SyncStorage = () => Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -50,25 +45,34 @@ export interface ProgressSync {
   heard(progress: Progress | undefined): void;
   /** A moment to write what the profile lacks; `leaving` as the page is hidden or closed. */
   write(leaving?: boolean): Promise<void>;
-  /** "Show all tips again" for the player (ADR 0102): their profile starts a new generation. */
-  reset(): Promise<boolean>;
+  /**
+   * "Show all tips again" for the player (ADR 0102): their profile starts a new generation, now or,
+   * where it can't be sent yet, at the next `/me` or write.
+   */
+  reset(): Promise<void>;
 }
 
-function storedGeneration(storage: SyncStorage): number | undefined {
+/** What the device keeps: the generation it last synced under, and a reset not yet sent. */
+interface Synced {
+  readonly generation?: number | undefined;
+  /** "Show all tips again" was pressed before the account heard of it: sent at the next `/me`. */
+  readonly reset?: boolean | undefined;
+}
+
+function readSynced(storage: SyncStorage): Synced {
   try {
-    const raw: unknown = JSON.parse(storage().getItem(PROGRESS_SYNC_STORAGE_KEY) ?? 'null');
-    const generation = (raw as { generation?: unknown } | null)?.generation;
-    return Number.isInteger(generation) && (generation as number) >= 0
-      ? (generation as number)
-      : undefined;
+    const { generation, reset } = Object(
+      JSON.parse(storage().getItem(PROGRESS_SYNC_STORAGE_KEY) ?? 'null'),
+    ) as Synced;
+    return { generation: Number.isInteger(generation) ? generation : undefined, reset };
   } catch {
-    return undefined;
+    return {};
   }
 }
 
-function storeGeneration(storage: SyncStorage, generation: number): void {
+function storeSynced(storage: SyncStorage, synced: Synced): void {
   try {
-    storage().setItem(PROGRESS_SYNC_STORAGE_KEY, JSON.stringify({ generation }));
+    storage().setItem(PROGRESS_SYNC_STORAGE_KEY, JSON.stringify(synced));
   } catch {
     // Not remembered: the next visit learns the profile's set again, a union, so nothing is lost.
   }
@@ -80,35 +84,49 @@ export function createProgressSync(host: ProgressSyncHost): ProgressSync {
   let generation = 0;
   let writing: Promise<unknown> | undefined;
 
-  /** The profile's set, as an answer gives it: learnt, or taken whole under a newer generation. */
+  /**
+   * The profile's set, as an answer gives it: learnt, or taken whole under a newer generation. A
+   * reset not yet sent (ADR 0102) stays until the generation moves on (sent, or done on another
+   * device), and meanwhile the set it will empty is never learnt back.
+   */
   function learn(progress: Progress, before: number | undefined): void {
+    const reset = readSynced(host.storage).reset === true && progress.generation === before;
     if (before !== undefined && progress.generation > before) {
       adoptFacts(host.holders, progress.facts);
-    } else absorbFacts(host.holders, progress.facts);
+    } else if (!reset) absorbFacts(host.holders, progress.facts);
     known = new Set(progress.facts);
     generation = progress.generation;
-    storeGeneration(host.storage, generation);
+    storeSynced(host.storage, { generation, reset });
+  }
+
+  /** One write at a time: the answer, or nothing for a failure (the next moment tries again). */
+  async function post(body: ProgressWrite, leaving: boolean) {
+    const sending = host.send(body, leaving);
+    writing = sending;
+    try {
+      const answer = await sending;
+      return answer.ok ? answer.body : undefined;
+    } finally {
+      writing = undefined;
+    }
   }
 
   async function write(leaving: boolean): Promise<void> {
     if (known === undefined || writing !== undefined) return;
-    const missing = factsMissing(deviceFacts(host.holders), known);
+    // A reset the account hasn't had (ADR 0102) empties its set first; facts wait for the next write.
+    const reset = readSynced(host.storage).reset === true;
+    const missing = reset ? [] : factsMissing(deviceFacts(host.holders), known);
     const tally = host.bot.unsent();
-    if (missing.length === 0 && tally === undefined) return;
-    const facts = missing.slice(0, leaving ? MOST_FACTS_LEAVING : MOST_FACTS_SENT);
-    const sending = host.send(
-      { generation, facts, ...(tally === undefined ? {} : { tally }) },
+    if (!reset && missing.length === 0 && tally === undefined) return;
+    // At most one write's worth, which stays under the route's 64 KiB, as much as a `keepalive`
+    // request may carry (Fetch) as the page closes; the rest at once, or at the next visit.
+    const facts = missing.slice(0, MOST_FACTS_SENT);
+    const answer = await post(
+      { generation, facts, ...(reset ? { reset } : {}), ...(tally === undefined ? {} : { tally }) },
       leaving,
     );
-    writing = sending;
-    let answer: Awaited<typeof sending>;
-    try {
-      answer = await sending;
-    } finally {
-      writing = undefined;
-    }
-    if (!answer.ok || answer.body === undefined) return;
-    const { tally: outcome, ...progress } = answer.body;
+    if (answer === undefined) return;
+    const { tally: outcome, ...progress } = answer;
     if (tally !== undefined && outcome !== undefined) host.bot.answered(tally, outcome);
     learn(progress, generation);
     // More than one write's worth (a long-lived device's first sync): the rest at once.
@@ -118,17 +136,18 @@ export function createProgressSync(host: ProgressSyncHost): ProgressSync {
   return {
     heard(progress) {
       if (progress === undefined) return;
-      learn(progress, storedGeneration(host.storage));
+      learn(progress, readSynced(host.storage).generation);
       void write(false);
     },
     write: (leaving = false) => write(leaving),
     async reset() {
-      if (known === undefined) return false;
+      const { generation: synced } = readSynced(host.storage);
+      // A device that never synced holds no player's progress: its own reset is the whole of it.
+      if (synced === undefined) return;
+      // Kept until the account has it, so a page closed or offline meanwhile sends it next visit.
+      storeSynced(host.storage, { generation: synced, reset: true });
       await writing;
-      const answer = await host.send({ generation, facts: [], reset: true }, false);
-      if (!answer.ok || answer.body === undefined) return false;
-      learn(answer.body, generation);
-      return true;
+      await write(false);
     },
   };
 }

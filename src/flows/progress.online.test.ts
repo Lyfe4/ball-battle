@@ -91,11 +91,10 @@ describe('progress on the account', () => {
     await expect.poll(() => stored(laptop, 'ballbattle.hintsSeen')).toBe('archer');
     // Your picks: one total, on the phone that never played them.
     await laptop.getByRole('button', { name: `Profile, ${username}` }).click();
-    await laptop.locator('.profile-picks .profile-fact').first().waitFor();
-    expect(await laptop.locator('.profile-picks .profile-fact').allInnerTexts()).toStrictEqual([
-      'Favoured\n50%',
-      'Rounds\n2',
-    ]);
+    // Read with the record: the card holds its place with placeholders until then.
+    const picks = laptop.locator('.profile-picks:not([data-loading]) .profile-fact');
+    await picks.first().waitFor();
+    expect(await picks.allInnerTexts()).toStrictEqual(['Favoured\n50%', 'Rounds\n2']);
 
     // Safari's wipe of the laptop's storage: home waits for `/me` (the player hint), then knows the
     // player is past the first series rather than guiding them through it again.
@@ -159,4 +158,39 @@ describe('progress on the account', () => {
       expect(unexpected, unexpected.join(' | ')).toStrictEqual([]);
     },
   );
+
+  it('starts over everywhere after Show all tips again', { timeout: 120_000 }, async () => {
+    const username = `Tip_${crypto.randomUUID().slice(0, 8)}`;
+    const email = `${username.toLowerCase()}@example.com`;
+    const phone = await signedInPhone(browser, BASE, username, errors);
+    await phone.evaluate(() => {
+      localStorage.setItem('ballbattle.hintsSeen', 'archer');
+    });
+    await phone.goto(BASE);
+    await expect.poll(() => factsOf(phone), { timeout: 15_000 }).toContain('hint:archer');
+    const laptop = await secondPhone(email);
+    await laptop.goto(BASE);
+    await expect.poll(() => stored(laptop, 'ballbattle.hintsSeen')).toBe('archer');
+
+    // Pressed on the phone: the account starts over, a new generation with nothing seen.
+    await phone.getByRole('button', { name: 'Settings' }).first().click();
+    await phone.getByRole('button', { name: 'Show all tips again' }).click();
+    const generationOf = (page: Page) =>
+      page.evaluate(async () => {
+        const me = (await (await fetch('/api/v1/me')).json()) as {
+          progress?: { generation: number; facts: string[] };
+        };
+        return me.progress;
+      });
+    await expect
+      .poll(() => generationOf(phone), { timeout: 15_000 })
+      .toStrictEqual({ generation: 1, facts: [] });
+    // The laptop's next visit takes the account's set: the Archer's tip shows there again too.
+    await laptop.reload();
+    await expect.poll(() => stored(laptop, 'ballbattle.hintsSeen')).toBeNull();
+    expect(await generationOf(laptop)).toStrictEqual({ generation: 1, facts: [] });
+    // The deleted account's phones above logged their 401s into the same list: expected there.
+    const unexpected = errors.filter((error) => !error.includes('status of 401'));
+    expect(unexpected, unexpected.join(' | ')).toStrictEqual([]);
+  });
 });
