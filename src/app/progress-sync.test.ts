@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { DeviceTally, ProgressResponse, ProgressWrite } from '../api/progress.ts';
 import type { ApiResult } from './api.ts';
 import { createBotPicks } from './bot-picks.ts';
-import { normalFacts, type FactHolder } from './progress-facts.ts';
+import { normalFacts } from './holder-facts.ts';
+import type { FactHolder } from './progress-facts.ts';
 import {
   createProgressSync,
   MOST_FACTS_LEAVING,

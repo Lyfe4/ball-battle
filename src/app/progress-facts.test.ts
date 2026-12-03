@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { FACT } from '../api/progress.ts';
 import { createFirstSeries, FIRST_SERIES_STORAGE_KEY } from './first-series.ts';
-import { absorbFacts, deviceFacts, factsMissing, normalFacts, valuesOf } from './progress-facts.ts';
+import { absorbFacts, deviceFacts, factsMissing, normalFacts } from './holder-facts.ts';
+import { valuesOf } from './progress-facts.ts';
 import {
   createTips,
   FAVOURED_LOSS_ELSEWHERE,

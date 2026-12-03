@@ -3,6 +3,9 @@
 // a refusal each say so, and every one offers Try again. Pure words, no DOM.
 import type { ErrorCode } from '../api/errors.ts';
 import { failureKindOf, type ApiFailure, type FailureKind } from '../app/api.ts';
+import { failureLine } from './failure-line.ts';
+
+export { failureLine } from './failure-line.ts';
 
 export interface FailureText {
   readonly title: string;
@@ -83,20 +86,6 @@ export function failureText(kind: FailureKind, reason?: string, code?: ErrorCode
       };
     case 'refused':
       return { title: 'That didn’t work', body: reason ?? 'The server turned this down.' };
-  }
-}
-
-/** One line for a failure where a whole notice won't fit (settings' Forget me). */
-export function failureLine(kind: FailureKind, reason?: string): string {
-  switch (kind) {
-    case 'offline':
-      return 'You’re offline: try again when you’re back.';
-    case 'timeout':
-      return 'The server is taking too long to answer: try again in a moment.';
-    case 'error':
-      return 'The server couldn’t answer just now: try again in a moment.';
-    case 'refused':
-      return reason ?? 'The server turned this down.';
   }
 }
 
