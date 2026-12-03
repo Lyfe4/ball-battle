@@ -194,11 +194,18 @@ export const theme = {
   titanJawAlpha: 0.3,
   /** The Vampire's collar edge flushes this colour when it heals; its thirst drips it too. */
   vampireHeal: '#e11d48',
-  /** The Storm's bolt brightens from this alpha as it charges, then flickers near the strike. */
-  stormBoltMinAlpha: 0.25,
-  stormFlickerFrom: 0.85,
-  stormFlickerTicks: 3,
-  stormFlickerDim: 0.45,
+  /**
+   * The Storm's thunderhead (ADR 0100 addendum "the Storm, a thunderhead"): its back and front
+   * puffs darken from calm to charged as its strike charges; pale yellow sparks and a yellow bolt;
+   * white as it calls.
+   */
+  stormBackCalm: '#cbd5e1',
+  stormBackCharged: '#1e293b',
+  stormFrontCalm: '#f1f5f9',
+  stormFrontCharged: '#475569',
+  stormSpark: '#fef9c3',
+  stormBolt: '#fef08a',
+  stormCall: '#ffffff',
   /**
    * The Sniper's locked aim: a thin laser line from its edge to the wall, brightening as the shot
    * nears. The same red lights the centre of its scope.

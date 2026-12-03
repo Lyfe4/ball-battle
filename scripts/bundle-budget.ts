@@ -40,11 +40,12 @@
 // panel imports no code from the first script's modules but what they hand it: an import of
 // motion.ts (which keeps state) made the bundler move it, with dom.ts and the close button, into a
 // shared chunk index.html loads at start, which only hid them from this check.
-// The looks batch (2026-12-03, ADR 0100 addenda): hit effects v3, the Inferno's layered fire and
-// the Boomerang's painted boomerang are drawn in every fight, the home screen's included, so not a
-// chunk, and no dead code or unused token was found to take out (the theme has none). They took the
-// online build's scripts from 206.4 to 207.2 kB (the first script 135.3 kB, inside its budget). The
-// scripts' budget up to 208 kB, the smallest step past it; the first script's kept.
+// The looks batch (2026-12-03, ADR 0100 addenda): hit effects v3, the Inferno's layered fire, the
+// Boomerang's painted boomerang and the Storm's thunderhead are drawn in every fight, the home
+// screen's included, so not a chunk, and no dead code or unused token was found to take out (the
+// theme has none). They took the online build's scripts from 206.4 to 207.6 kB (the first script
+// 136.3 kB, inside its budget). The scripts' budget up to 208 kB, the smallest step past it; the
+// first script's kept.
 import { gzipSync } from 'node:zlib';
 
 /**

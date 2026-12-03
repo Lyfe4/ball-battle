@@ -240,3 +240,18 @@ only.
   back in its spin. In flight it is a brighter teal (`boomerangFlying`): the darker one read on its
   ball but was lost on the floor (the first recording). Its icon everywhere is the same design.
 - **Reduced motion**: no spin copies (it still turns, as it did, from the tick).
+
+## Addendum: the Storm, a thunderhead (2026-12-03)
+
+The owner chose option A (`proposals-design2`). Looks only.
+
+- **The ball** (`ball-designs/storm.ts`): a thunderhead of puffs, a back row and a front row, that
+  darkens from pale to slate as its next strike charges (over its 105-tick cooldown,
+  `stormLook`), pale sparks crackling inside it, up to five (two at phone size, thicker), jumping
+  every 3 ticks; its yellow bolt fades in under it over the last 15% of the charge; and as it calls
+  a strike the whole cloud flashes white for 12 ticks, the bolt bright. It replaces the flat cloud
+  whose bolt brightened and flickered (`stormFlicker` and its tokens are gone). Its icon everywhere
+  is the same design.
+- **Reduced motion**: the sparks hold their places (their number still grows with the charge); the
+  darkening and the call's flash only fade.
+- Its circle on the court, the strike, the miss scorch and the landing ticks are unchanged.

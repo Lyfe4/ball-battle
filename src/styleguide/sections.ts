@@ -109,7 +109,7 @@ export const SECTIONS: readonly (readonly [string, readonly Tile[]])[] = [
     'Archer: bow faces its target and draws back as the shot charges',
     [
       ...[0, 0.5, 1].map((charge): Tile => ({
-        label: `charge ${charge * 100}%`,
+        label: charge === 0 ? 'calling (charge 0%)' : `charge ${charge * 100}%`,
         id: 'archer',
         abilityState: charged('nextShotTick', ARCHER_COOLDOWN, charge),
         toward: right,
@@ -130,10 +130,10 @@ export const SECTIONS: readonly (readonly [string, readonly Tile[]])[] = [
     ],
   ],
   [
-    'Storm: the bolt brightens as the strike charges, then flickers',
+    'Storm: a thunderhead that lights up white as it calls a strike, then darkens as the next charges, sparks crackling in it and its bolt showing at the end (ADR 0100 addendum)',
     [
       ...[0, 0.5, 0.85, 1].map((charge): Tile => ({
-        label: `charge ${charge * 100}%`,
+        label: charge === 0 ? 'calling (charge 0%)' : `charge ${charge * 100}%`,
         id: 'storm',
         abilityState: charged('nextStrikeTick', STORM_COOLDOWN, charge),
       })),
