@@ -3,6 +3,7 @@ import type { BallState } from '../../sim/types.ts';
 import { theme } from '../theme.ts';
 import type { BallDesign, Painter } from './types.ts';
 import { TAU, fillCircle, strokeCircle } from '../circle.ts';
+import { clamp01 } from '../curves.ts';
 
 /** Its rays, one more lit for every twelfth of the charge. */
 export const RAYS = 12;
@@ -16,7 +17,7 @@ const num = (ball: BallState, key: string): number | undefined => {
 export function flareCharge(ball: BallState, tick: number): number {
   const from = num(ball, 'calmFrom');
   if (from === undefined || from < 0) return 0;
-  return Math.min(1, Math.max(0, (tick - from) / CHARGE_TICKS));
+  return clamp01((tick - from) / CHARGE_TICKS);
 }
 
 /** Ticks since its last flare, or undefined if none is still showing. */

@@ -5,9 +5,7 @@
 import type { Vec2 } from '../sim/types.ts';
 import type { LanceMoment } from './moments.ts';
 import { theme } from './theme.ts';
-
-/** Eases out: fast at first, settling at the end. */
-const easeOut = (t: number): number => 1 - (1 - t) * (1 - t);
+import { easeOut } from './curves.ts';
 
 /** The arena's one family (ADR 0032), for the ×3. */
 const FONT_FAMILY = "'Bricolage Grotesque Variable', system-ui, sans-serif";

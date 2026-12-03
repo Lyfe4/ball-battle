@@ -7,9 +7,7 @@ import { ownerColor } from './ball-colors.ts';
 import type { HitMarkFrame, PuffMark, TraceMark } from './hit-marks.ts';
 import { theme } from './theme.ts';
 import { TAU } from './circle.ts';
-
-/** Eases out: fast at first, settling at the end. */
-const easeOut = (t: number): number => 1 - (1 - t) * (1 - t);
+import { easeOut } from './curves.ts';
 
 function drawPuff(
   ctx: CanvasRenderingContext2D,

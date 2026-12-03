@@ -5,9 +5,7 @@ import type { PopMoment, SnapMoment, SplitMoment } from './moments.ts';
 import { theme } from './theme.ts';
 import { webFrame, webPath } from './webs.ts';
 import { fillCircle } from './circle.ts';
-
-/** Eases out: fast at first, settling at the end. */
-const easeOut = (t: number): number => 1 - (1 - t) * (1 - t);
+import { easeOut } from './curves.ts';
 
 /**
  * A split, under the balls: a band of jelly joining the two halves that thins and breaks

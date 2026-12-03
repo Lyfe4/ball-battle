@@ -3,6 +3,7 @@ import type { BallState } from '../../sim/types.ts';
 import { theme } from '../theme.ts';
 import type { BallDesign } from './types.ts';
 import { TAU, fillCircle, strokeCircle } from '../circle.ts';
+import { clamp01 } from '../curves.ts';
 
 interface Scope {
   /** The scope ring's radius, and where each crosshair arm starts and ends, as fractions of r. */
@@ -33,12 +34,12 @@ export interface SniperLook {
 export function sniperLookOf(ball: BallState, tick: number): SniperLook {
   const charge = chargeOf(ball);
   if (charge !== undefined) {
-    const lock = Math.min(1, Math.max(0, 1 - (charge.fireTick - tick) / CHARGE_TICKS));
+    const lock = clamp01(1 - (charge.fireTick - tick) / CHARGE_TICKS);
     return { reload: 1, lock, flash: 0 };
   }
   const next = ball.abilityState['nextChargeTick'];
   if (typeof next !== 'number') return { reload: 1, lock: undefined, flash: 0 };
-  const reload = Math.min(1, Math.max(0, 1 - (next - tick) / COOLDOWN_TICKS));
+  const reload = clamp01(1 - (next - tick) / COOLDOWN_TICKS);
   // The shot left COOLDOWN_TICKS before the next charge (none yet before the first).
   const since = tick - (next - COOLDOWN_TICKS);
   const flash =
