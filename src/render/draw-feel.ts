@@ -9,8 +9,8 @@ import { healthBarRect, healthColor } from './health-bar.ts';
 import type { Smear } from './motion-smear.ts';
 import { shardAt, shardPieces } from './particles.ts';
 import { theme } from './theme.ts';
-
-const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
+import { TAU, strokeCircle } from './circle.ts';
+import { clamp01 } from './curves.ts';
 
 /**
  * Runs `draw` with the ball squashed along its impact normal and scaled and faded for the intro,
@@ -139,15 +139,12 @@ function drawRing(ctx: CanvasRenderingContext2D, ball: BallState, ring: WinnerRi
   ctx.globalAlpha = ring.alpha;
   ctx.strokeStyle = theme.winnerRing;
   ctx.lineWidth = theme.winnerRingWidth;
-  ctx.beginPath();
-  ctx.arc(
+  strokeCircle(
+    ctx,
     ball.position.x,
     ball.position.y,
     ball.radius + theme.winnerRingWidth + ring.growth,
-    0,
-    Math.PI * 2,
   );
-  ctx.stroke();
   ctx.restore();
 }
 
@@ -174,7 +171,7 @@ function drawSlowRing(ctx: CanvasRenderingContext2D, ball: BallState, radius: nu
   ctx.lineWidth = theme.slowRingWidth;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.arc(x, y, radius, 0, TAU);
   for (let index = 0; index < theme.slowTicks; index++) {
     const angle = (index / theme.slowTicks) * Math.PI * 2;
     const dx = Math.cos(angle);
@@ -192,13 +189,11 @@ function drawPoisonRing(ctx: CanvasRenderingContext2D, ball: BallState, radius: 
   ctx.strokeStyle = theme.poisonRing;
   ctx.lineWidth = theme.poisonRingWidth;
   // Zero-length dashes with round caps are dots. The gap is stretched so the dots space evenly.
-  const circumference = Math.PI * 2 * radius;
+  const circumference = TAU * radius;
   const dots = Math.max(1, Math.round(circumference / theme.poisonDotGap));
   ctx.lineCap = 'round';
   ctx.setLineDash([0, circumference / dots]);
-  ctx.beginPath();
-  ctx.arc(ball.position.x, ball.position.y, radius, 0, Math.PI * 2);
-  ctx.stroke();
+  strokeCircle(ctx, ball.position.x, ball.position.y, radius);
   ctx.restore();
 }
 

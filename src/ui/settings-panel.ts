@@ -5,7 +5,7 @@
 import { PLAYBACK_SPEEDS, type PlaybackSpeed } from '../app/speed.ts';
 import { firstSeries } from '../app/first-series-device.ts';
 import { createCloseButton } from './close-button.ts';
-import { element } from './dom.ts';
+import { element, newButton } from './dom.ts';
 import { createSegmented, type Segmented } from './segmented.ts';
 import { menuMaxHeight, placeClear, placeMenu, type Insets } from './settings-place.ts';
 // Types only from settings-menu.ts, and the game's Reduce motion passed in from it: importing
@@ -80,8 +80,7 @@ interface Menu {
 
 /** A switch: its words, and a pill that shows on or off (role=switch, aria-checked). */
 function createSwitch(text: string, onToggle: () => void): HTMLButtonElement {
-  const toggle = element('button', 'settings-switch');
-  toggle.type = 'button';
+  const toggle = newButton('settings-switch');
   toggle.setAttribute('role', 'switch');
   const track = element('span', 'settings-switch-track');
   track.setAttribute('aria-hidden', 'true');

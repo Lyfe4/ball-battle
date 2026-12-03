@@ -1,6 +1,7 @@
 // Counter-map entries for the Spider (ADR 0049): every pair of it with another ball. The map is in
 // counter-map.ts; its checks in scripts/counter-map.ts.
 import type { CounterEntry } from './counter-map.ts';
+import { pair } from './counter-pair.ts';
 
 /**
  * The Spider webs every wall it bounces off; a ball that bounces off a web is slowed and nipped.
@@ -10,116 +11,25 @@ import type { CounterEntry } from './counter-map.ts';
  * (the Archer's arrows, the Boomerang, the Bomber's blasts, the Spartan's spear behind its shield).
  */
 export const SPIDER_ENTRIES: readonly CounterEntry[] = [
-  {
-    x: 'spider',
-    y: 'brawler',
-    intended: 'even',
-  },
-  {
-    x: 'spider',
-    y: 'speedster',
-    intended: 'x',
-    level: 'strong',
-  },
-  {
-    x: 'spider',
-    y: 'vampire',
-    intended: 'even',
-  },
-  {
-    x: 'spider',
-    y: 'archer',
-    intended: 'y',
-    level: 'strong',
-  },
-  {
-    x: 'spider',
-    y: 'storm',
-    intended: 'even',
-  },
-  {
-    x: 'spider',
-    y: 'frost',
-    intended: 'even',
-  },
-  {
-    x: 'spider',
-    y: 'thorns',
-    intended: 'even',
-  },
-  {
-    x: 'spider',
-    y: 'venom',
-    intended: 'even',
-  },
-  {
-    x: 'spider',
-    y: 'berserker',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'spider',
-    y: 'sniper',
-    intended: 'even',
-  },
-  {
-    x: 'spider',
-    y: 'quake',
-    intended: 'even',
-  },
-  {
-    x: 'spider',
-    y: 'magnet',
-    intended: 'even',
-  },
-  {
-    x: 'spider',
-    y: 'ghost',
-    intended: 'even',
-  },
-  {
-    x: 'spider',
-    y: 'necromancer',
-    intended: 'even',
-  },
-  {
-    x: 'spider',
-    y: 'chrono',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'spider',
-    y: 'titan',
-    intended: 'even',
-  },
-  {
-    x: 'spider',
-    y: 'inferno',
-    intended: 'even',
-  },
-  {
-    x: 'spider',
-    y: 'boomerang',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'spider',
-    y: 'bomber',
-    intended: 'y',
-    level: 'strong',
-  },
-  {
-    x: 'spider',
-    y: 'spartan',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'spider',
-    y: 'bloom',
-    intended: 'even',
-  },
+  pair('spider', 'brawler', 'even'),
+  pair('spider', 'speedster', 'x', 'strong'),
+  pair('spider', 'vampire', 'even'),
+  pair('spider', 'archer', 'y', 'strong'),
+  pair('spider', 'storm', 'even'),
+  pair('spider', 'frost', 'even'),
+  pair('spider', 'thorns', 'even'),
+  pair('spider', 'venom', 'even'),
+  pair('spider', 'berserker', 'y', 'edge'),
+  pair('spider', 'sniper', 'even'),
+  pair('spider', 'quake', 'even'),
+  pair('spider', 'magnet', 'even'),
+  pair('spider', 'ghost', 'even'),
+  pair('spider', 'necromancer', 'even'),
+  pair('spider', 'chrono', 'x', 'edge'),
+  pair('spider', 'titan', 'even'),
+  pair('spider', 'inferno', 'even'),
+  pair('spider', 'boomerang', 'y', 'edge'),
+  pair('spider', 'bomber', 'y', 'strong'),
+  pair('spider', 'spartan', 'y', 'edge'),
+  pair('spider', 'bloom', 'even'),
 ];

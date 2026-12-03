@@ -2,6 +2,7 @@
 // layered"): drawn on a Painter (a canvas context satisfies it), so the ball's design and the
 // court share it.
 import type { Painter } from './ball-designs/types.ts';
+import { TAU } from './circle.ts';
 
 /**
  * A flame standing on a round base at the origin: half-width `w`, its tip `h` up and `lean` across.
@@ -21,4 +22,4 @@ export function flame(p: Painter, w: number, h: number, lean: number): void {
 
 /** A flame's flicker on `tick`: 0 to 1 and back over `period` ticks, from `phase`. */
 export const flicker = (tick: number, period: number, phase: number): number =>
-  0.5 + 0.5 * Math.sin(((tick + phase) / period) * Math.PI * 2);
+  0.5 + 0.5 * Math.sin(((tick + phase) / period) * TAU);

@@ -1,4 +1,4 @@
-import { element } from './dom.ts';
+import { element, newButton } from './dom.ts';
 
 export interface SegmentOption<T> {
   readonly value: T;
@@ -56,8 +56,7 @@ export function createSegmented<T>(
   }
 
   const buttons = options.map((option) => {
-    const button = element('button', 'segmented-button choice');
-    button.type = 'button';
+    const button = newButton('segmented-button choice');
     button.append(element('span', 'segmented-text'));
     if (option.hint !== undefined) button.append(element('span', 'segmented-hint', option.hint));
     draw(button, option, option.tag);

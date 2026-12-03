@@ -18,7 +18,7 @@ import { writeSignInParams } from '../app/online-url.ts';
 import { writeShellParams } from '../app/route.ts';
 import { TURNS_BUILD } from '../app/turns-build.ts';
 import type { WhoSource } from '../app/who-source.ts';
-import { element } from '../ui/dom.ts';
+import { element, newButton } from '../ui/dom.ts';
 import { createWhoSheet, type WhoPreset } from '../ui/online/who-sheet.ts';
 import { createPlaySheet, type PlaySheet } from '../ui/play-sheet.ts';
 import type { ChallengeInfo } from '../api/challenges.ts';
@@ -145,8 +145,7 @@ export function pickerFor(
       if (!waitsForAnyone(card) || owner() !== undefined) return undefined;
       // A guest (or unknown): one line, how to challenge friends by name.
       const line = element('p', 'who-lobby-line');
-      const sign = element('button', 'text-link who-lobby-sign-in', SIGN_IN);
-      sign.type = 'button';
+      const sign = newButton('text-link who-lobby-sign-in', SIGN_IN);
       sign.setAttribute('aria-label', `${SIGN_IN} ${SIGN_IN_LINE}`);
       sign.addEventListener('click', () => {
         host.go(writeSignInParams);

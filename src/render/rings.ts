@@ -4,13 +4,14 @@
 import { WAIL_RADIUS } from '../sim/balls/banshee.ts';
 import { FLARE_REACH } from '../sim/balls/ra.ts';
 import { theme } from './theme.ts';
+import { clamp01 } from './curves.ts';
 
 /**
  * The Banshee's wail ring `since` ticks after the wail, from its centre: out to WAIL_RADIUS over
  * the first share of the wail's time (at once with reduced motion), then held there as it fades.
  */
 export function wailRingRadius(ballRadius: number, since: number, reducedMotion: boolean): number {
-  const spent = Math.min(1, Math.max(0, since / theme.bansheeWailTicks));
+  const spent = clamp01(since / theme.bansheeWailTicks);
   const t = Math.min(1, spent / theme.bansheeSweepShare);
   const out = reducedMotion ? 1 : 1 - (1 - t) * (1 - t);
   return ballRadius + (WAIL_RADIUS - ballRadius) * out;

@@ -5,7 +5,7 @@
 import type { FriendEntry } from '../../api/friends.ts';
 import { personStatus, type FriendGroup } from '../../screens/friends-text.ts';
 import { busyOnClick } from '../busy-button.ts';
-import { element } from '../dom.ts';
+import { element, newButton } from '../dom.ts';
 import { personDisc } from './person-disc.ts';
 
 export interface PersonRowHost {
@@ -28,8 +28,7 @@ export function personRow(
   item.dataset['friend'] = friend.id;
   const kind = group.key === 'friends' ? 'friend' : group.key;
   const status = personStatus(friend, kind, host.waiting);
-  const open = element('button', 'friends-who friends-open');
-  open.type = 'button';
+  const open = newButton('friends-who friends-open');
   open.setAttribute('aria-label', `${friend.name}: ${status}`);
   const line = element('span', 'friends-status', status);
   // A dot only on a friend's status line (ADR 0086), in its status's colour.
@@ -42,19 +41,16 @@ export function personRow(
   const actions = element('span', 'friends-actions');
   item.append(open, actions);
   if (kind === 'incoming') {
-    const decline = element('button', 'hud-button friends-decline', 'Decline');
-    decline.type = 'button';
+    const decline = newButton('hud-button friends-decline', 'Decline');
     decline.setAttribute('aria-label', `Decline ${friend.name}`);
     busyOnClick(decline, host.made('DELETE', `friends/${friend.id}`));
-    const accept = element('button', 'hud-button hud-button-primary friends-accept', 'Accept');
-    accept.type = 'button';
+    const accept = newButton('hud-button hud-button-primary friends-accept', 'Accept');
     accept.setAttribute('aria-label', `Accept ${friend.name}`);
     busyOnClick(accept, host.made('POST', `friends/${friend.id}/accept`));
     actions.append(decline, accept);
   } else if (kind === 'friend' && friend.status === 'online' && host.challenge !== undefined) {
     const challenge = host.challenge;
-    const send = element('button', 'hud-button friends-challenge', 'Challenge');
-    send.type = 'button';
+    const send = newButton('hud-button friends-challenge', 'Challenge');
     send.setAttribute('aria-label', `Challenge ${friend.name}`);
     send.addEventListener('click', () => {
       challenge(friend);

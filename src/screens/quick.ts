@@ -14,7 +14,7 @@ import { DESKTOP_LAYOUT } from '../app/layout-query.ts';
 import { getDefinition } from '../sim/definitions.ts';
 import type { BallDefinition, DefinitionLookup, WorldState } from '../sim/types.ts';
 import { createWorld } from '../sim/world.ts';
-import { element } from '../ui/dom.ts';
+import { newButton } from '../ui/dom.ts';
 import { createScreenHeader } from '../ui/screen-header.ts';
 import type { BallInfoLink } from '../ui/balls/ball-link.ts';
 import { createQuickSetup } from '../ui/quick-setup.ts';
@@ -91,8 +91,7 @@ export function createQuickController(
     },
   });
 
-  const changeBalls = element('button', 'hud-button', 'Change balls');
-  changeBalls.type = 'button';
+  const changeBalls = newButton('hud-button', 'Change balls');
   // Back to the setup this match came from (a Back, not a second copy of it), ADR 0025.
   const change = () => {
     host.go((url) => {
@@ -100,8 +99,7 @@ export function createQuickController(
     });
   };
   changeBalls.addEventListener('click', change);
-  const home = element('button', 'hud-button', 'Home');
-  home.type = 'button';
+  const home = newButton('hud-button', 'Home');
   home.addEventListener('click', () => {
     host.goHome();
   });
@@ -116,8 +114,7 @@ export function createQuickController(
     { legend: true },
   );
   header.element.classList.add('match-head');
-  const changeRow = element('button', 'sheet-row match-change', 'Change balls');
-  changeRow.type = 'button';
+  const changeRow = newButton('sheet-row match-change', 'Change balls');
   changeRow.dataset['opens'] = '';
   changeRow.addEventListener('click', change);
   const gear = createSettingsToggle();

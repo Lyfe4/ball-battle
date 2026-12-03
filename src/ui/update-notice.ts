@@ -2,7 +2,7 @@
 // moment (home, or an offline series that is over), never over a fight, a setup or anything online.
 // Found mid-fight, it waits for the next calm moment. Its look is the notice surface the slow-frames
 // line uses (frame-tip.css); the card floats at the bottom so it never moves what is on screen.
-import { element, setHidden, setText } from './dom.ts';
+import { element, setHidden, setText, newButton } from './dom.ts';
 
 export const UPDATE_TEXT = 'A new version of BallBattle is ready.';
 
@@ -16,8 +16,7 @@ export interface UpdateNotice {
 /** The card drawing into `root` (`#update-notice`); `reload` is its button. */
 export function createUpdateNotice(root: HTMLElement, reload: () => void): UpdateNotice {
   const text = element('p', 'update-notice-text');
-  const button = element('button', 'hud-button update-notice-reload', 'Reload');
-  button.type = 'button';
+  const button = newButton('hud-button update-notice-reload', 'Reload');
   button.setAttribute('aria-label', 'Reload to get the new version');
   button.addEventListener('click', reload);
   root.replaceChildren(text, button);

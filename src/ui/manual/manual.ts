@@ -1,7 +1,7 @@
 import type { Matchup } from '../../app/matchup.ts';
 import type { BallDefinition } from '../../sim/types.ts';
 import { createBallGrid } from '../balls/ball-grid.ts';
-import { element, setText } from '../dom.ts';
+import { element, setText, newButton } from '../dom.ts';
 import { BALLS_TITLE } from './manual-title.ts';
 import { createScreenHeader } from '../screen-header.ts';
 import { createViewTabs } from '../view-tabs.ts';
@@ -69,10 +69,8 @@ export function createManual(
 
   const entry = element('section', 'manual-entry');
   const steps = element('div', 'manual-steps');
-  const previous = element('button', 'hud-button manual-step');
-  previous.type = 'button';
-  const next = element('button', 'hud-button manual-step');
-  next.type = 'button';
+  const previous = newButton('hud-button manual-step');
+  const next = newButton('hud-button manual-step');
   // Where this ball sits in the roster ("5 of 35"): on a phone the steps are a bar that stays
   // above the tab bar, and the count says the pages run in order (manual.css).
   const count = element('span', 'manual-step-count');

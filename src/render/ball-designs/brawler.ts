@@ -1,5 +1,6 @@
 import { theme } from '../theme.ts';
 import type { BallDesign } from './types.ts';
+import { TAU } from '../circle.ts';
 
 /** Half the band's height, as a fraction of r: heavier at small size, where the stitches go. */
 const BAND = 0.3;
@@ -19,7 +20,7 @@ export const brawlerDesign: BallDesign = {
     const half = (simple ? SIMPLE_BAND : BAND) * r;
     p.save();
     p.beginPath();
-    p.arc(0, 0, r, 0, Math.PI * 2);
+    p.arc(0, 0, r, 0, TAU);
     p.clip();
     p.fillStyle = accent;
     p.beginPath();

@@ -14,8 +14,8 @@ import {
 import { sideOf } from '../sim/side.ts';
 import type { BallState, WorldState } from '../sim/types.ts';
 import { theme } from './theme.ts';
+import { TAU, fillCircle } from './circle.ts';
 
-const TAU = Math.PI * 2;
 const scatter = (i: number): number => {
   const x = Math.sin(i * 78.233 + 1.7) * 43758.5453;
   return x - Math.floor(x);
@@ -148,9 +148,7 @@ function drawRoller(
       const y = (k + 0.5) * (size / 26);
       const x = crestAt(front, y, t, still);
       const bob = still ? 0.5 : 0.5 + 0.5 * Math.sin(t * 0.5 + k * 1.3);
-      ctx.beginPath();
-      ctx.arc(x + 4, y, 9 + 7 * bob, 0, TAU);
-      ctx.fill();
+      fillCircle(ctx, x + 4, y, 9 + 7 * bob);
     }
     if (!still) {
       // Spray thrown ahead of the crest.
@@ -158,9 +156,7 @@ function drawRoller(
         const y = scatter(k + t) * size;
         const x = crestAt(front, y, t, still) + 18 + 50 * scatter(k * 3 + t);
         ctx.globalAlpha = 0.7 * scatter(k + 5);
-        ctx.beginPath();
-        ctx.arc(x, y, 3 + 3 * scatter(k + 9), 0, TAU);
-        ctx.fill();
+        fillCircle(ctx, x, y, 3 + 3 * scatter(k + 9));
       }
     }
   }
@@ -187,15 +183,12 @@ function drawCarried(
       const a = (k / 10) * TAU + (still ? 0 : world.tick * 0.12);
       const out = target.radius + 4 + (still ? 0 : 4 * Math.sin(world.tick * 0.4 + k));
       ctx.globalAlpha = 0.85 * fade;
-      ctx.beginPath();
-      ctx.arc(
+      fillCircle(
+        ctx,
         target.position.x + Math.cos(a) * out,
         target.position.y + Math.sin(a) * out,
         7 + 3 * scatter(k),
-        0,
-        TAU,
       );
-      ctx.fill();
     }
   }
   ctx.restore();
@@ -234,14 +227,10 @@ function drawSplash(
     const x = splashX + Math.cos(a) * speed * t;
     const y = splashY + Math.sin(a) * speed * t + 90 * t * t;
     ctx.globalAlpha = fade;
-    ctx.beginPath();
-    ctx.arc(x, y, 5 + 6 * scatter(k + 2) * fade, 0, TAU);
-    ctx.fill();
+    fillCircle(ctx, x, y, 5 + 6 * scatter(k + 2) * fade);
   }
   ctx.globalAlpha = 0.6 * fade;
-  ctx.beginPath();
-  ctx.arc(splashX + ax * 20, splashY + ay * 20, 26 * (still ? 1 : 0.6 + 0.8 * t), 0, TAU);
-  ctx.fill();
+  fillCircle(ctx, splashX + ax * 20, splashY + ay * 20, 26 * (still ? 1 : 0.6 + 0.8 * t));
   ctx.restore();
 }
 

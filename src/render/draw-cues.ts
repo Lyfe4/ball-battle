@@ -4,6 +4,7 @@ import type { BallState } from '../sim/types.ts';
 import { healSize, type HealPulse } from './heal-pulse.ts';
 import { healthBarRect } from './health-bar.ts';
 import { theme } from './theme.ts';
+import { TAU, fillCircle, strokeCircle } from './circle.ts';
 
 /**
  * A green wash over the ball and a ring that swells out from its edge, both sized by the heal. With
@@ -21,17 +22,13 @@ export function drawHealPulse(
   ctx.save();
   ctx.fillStyle = theme.healRing;
   ctx.globalAlpha = strength * theme.healWashAlpha * size;
-  ctx.beginPath();
-  ctx.arc(x, y, ball.radius, 0, Math.PI * 2);
-  ctx.fill();
+  fillCircle(ctx, x, y, ball.radius);
 
   const growth = reducedMotion ? 0 : (1 - strength) * theme.healRingGrowth * size;
   ctx.globalAlpha = strength * (0.5 + 0.5 * size);
   ctx.strokeStyle = theme.healRing;
   ctx.lineWidth = theme.healRingWidth * (0.5 + 0.5 * size);
-  ctx.beginPath();
-  ctx.arc(x, y, ball.radius + ctx.lineWidth / 2 + growth, 0, Math.PI * 2);
-  ctx.stroke();
+  strokeCircle(ctx, x, y, ball.radius + ctx.lineWidth / 2 + growth);
   ctx.restore();
 }
 
@@ -59,7 +56,7 @@ export function drawSourceChip(
   ctx.save();
   ctx.globalAlpha = Math.min(1, strength * 2.5);
   ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.arc(cx, cy, radius, 0, TAU);
   ctx.lineWidth = theme.sourceChipOutlineWidth;
   ctx.strokeStyle = theme.healthTrack;
   ctx.stroke();

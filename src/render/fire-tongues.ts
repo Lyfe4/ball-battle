@@ -1,6 +1,7 @@
 // Where a burning patch's flames stand (ADR 0100 addendum "the Inferno, layered"), apart from the
 // drawing (fire-patches.ts) so tests can check the fire stays inside the zone without a canvas.
 import type { WorldState } from '../sim/types.ts';
+import { TAU } from './circle.ts';
 import { flicker } from './fire-shapes.ts';
 import { theme } from './theme.ts';
 import { burnLook, idNumber } from './zone-geometry.ts';
@@ -33,7 +34,7 @@ export function tonguesOf(zone: Zone, tick: number, still: boolean): Tongue[] {
   const tall = r * theme.fireTongueHeight * (0.45 + 0.55 * life) * (1 + 0.25 * glow);
   const base = r * theme.fireTongueBase;
   return Array.from({ length: RING_FLAMES }, (_, k) => {
-    const angle = (k / RING_FLAMES) * Math.PI * 2 + seed * 0.2;
+    const angle = (k / RING_FLAMES) * TAU + seed * 0.2;
     const bx = x + Math.cos(angle) * r * RING_AT;
     const by = y + Math.sin(angle) * r * RING_AT;
     const flick = still ? 0.5 : flicker(tick, 6 + (k % 3), seed + k * 4);
