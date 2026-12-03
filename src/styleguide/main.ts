@@ -24,6 +24,7 @@ import { HALF_RADIUS } from '../sim/balls/slime.ts';
 import { arenaAbilityState, right, SECTIONS, TICK, type Tile } from './sections.ts';
 import { uiPartsSection } from './ui-parts.ts';
 import { snapsFigure, strikesFigure } from './strikes.ts';
+import { hitMarksSection } from './hit-marks.ts';
 import { canvasFor } from './canvas.ts';
 
 const LARGE_RADIUS_PX = 56;
@@ -236,6 +237,7 @@ function render(root: HTMLElement): void {
   const strikes = document.createElement('h2');
   strikes.textContent = 'Strikes: lightning, then a shockwave sweeping out as it fades';
   root.append(strikes, strikesFigure(), snapsFigure(false), snapsFigure(true));
+  root.append(hitMarksSection());
   root.append(phoneArenaSection());
 }
 

@@ -117,6 +117,7 @@ describe('effects', () => {
         ownerId: 'ball-0',
         position: { x: 200, y: 300 },
         radius: 170,
+        hit: true,
         strength: 1,
       },
       {
@@ -124,6 +125,7 @@ describe('effects', () => {
         ownerId: 'ball-0',
         position: { x: 200, y: 300 },
         radius: 170,
+        hit: false,
         strength: 1,
       },
     ]);

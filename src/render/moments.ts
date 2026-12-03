@@ -7,6 +7,7 @@
 import { copyPosition, mirageStateOf } from '../sim/balls/mirage.ts';
 import { WEB_HALF_LENGTH, websOf, type Web } from '../sim/balls/spider.ts';
 import type { SimEvent, Vec2, WorldState } from '../sim/types.ts';
+import { createHitMarks, type HitMarkFrame } from './hit-marks.ts';
 import { theme } from './theme.ts';
 
 /** A split being shown: the two halves, and how far through it is (0 to 1). */
@@ -103,6 +104,15 @@ export function lanceHits(events: readonly SimEvent[]): Omit<LanceMoment, 'progr
   return hits;
 }
 
+export interface MomentFrame {
+  readonly splits: readonly SplitMoment[];
+  readonly snaps: readonly SnapMoment[];
+  readonly pops: readonly PopMoment[];
+  readonly copyPops: readonly CopyPopMoment[];
+  readonly lances: readonly LanceMoment[];
+  readonly hitMarks: HitMarkFrame;
+}
+
 export interface Moments {
   apply(events: readonly SimEvent[], previous: WorldState, next: WorldState, nowMs: number): void;
   splits(nowMs: number): readonly SplitMoment[];
@@ -110,6 +120,10 @@ export interface Moments {
   pops(nowMs: number): readonly PopMoment[];
   copyPops(nowMs: number): readonly CopyPopMoment[];
   lances(nowMs: number): readonly LanceMoment[];
+  /** Bumps' bursts, shots ending on a wall and the Sniper's trace (hit-marks.ts, ADR 0100). */
+  hitMarks(nowMs: number): HitMarkFrame;
+  /** Every moment showing at `nowMs`, as the frame draws them. */
+  frame(nowMs: number): MomentFrame;
   isActive(nowMs: number): boolean;
   reset(): void;
 }
@@ -148,7 +162,9 @@ export function snappedWebs(
   return snapped;
 }
 
-export function createMoments(): Moments {
+/** `direct`: "Direct!" over head-on bumps (`?direct`, ADR 0100). */
+export function createMoments(options: { readonly direct: boolean } = { direct: false }): Moments {
+  const marks = createHitMarks(options);
   let splits: (Omit<SplitMoment, 'progress'> & { readonly startMs: number })[] = [];
   let snaps: (Omit<SnapMoment, 'progress'> & { readonly startMs: number })[] = [];
   let pops: (Omit<PopMoment, 'progress'> & { readonly startMs: number })[] = [];
@@ -157,7 +173,15 @@ export function createMoments(): Moments {
   const progressOf = (startMs: number, nowMs: number, durationMs: number): number =>
     Math.max(0, (nowMs - startMs) / durationMs);
   const lanceMs = (headOn: boolean) => (headOn ? theme.lanceHitMs : theme.glanceSparkMs);
-  return {
+  const moments: Moments = {
+    frame: (nowMs) => ({
+      splits: moments.splits(nowMs),
+      snaps: moments.snaps(nowMs),
+      pops: moments.pops(nowMs),
+      copyPops: moments.copyPops(nowMs),
+      lances: moments.lances(nowMs),
+      hitMarks: moments.hitMarks(nowMs),
+    }),
     apply(events, previous, next, nowMs) {
       for (const event of events) {
         if (event.type !== 'split') continue;
@@ -168,7 +192,9 @@ export function createMoments(): Moments {
       for (const pop of poppedShots(events)) pops.push({ ...pop, startMs: nowMs });
       for (const pop of poppedCopies(previous, next)) copyPops.push({ ...pop, startMs: nowMs });
       for (const hit of lanceHits(events)) lances.push({ ...hit, startMs: nowMs });
+      marks.apply(events, previous, nowMs);
     },
+    hitMarks: (nowMs) => marks.frame(nowMs),
     splits(nowMs) {
       splits = splits.filter(({ startMs }) => progressOf(startMs, nowMs, theme.splitMs) < 1);
       return splits.map(({ startMs, ...split }) => ({
@@ -212,7 +238,8 @@ export function createMoments(): Moments {
         snaps.some(({ startMs }) => progressOf(startMs, nowMs, theme.webSnapMs) < 1) ||
         pops.some(({ startMs }) => progressOf(startMs, nowMs, theme.popMs) < 1) ||
         copyPops.some(({ startMs }) => progressOf(startMs, nowMs, theme.copyPopMs) < 1) ||
-        lances.some(({ startMs, headOn }) => progressOf(startMs, nowMs, lanceMs(headOn)) < 1)
+        lances.some(({ startMs, headOn }) => progressOf(startMs, nowMs, lanceMs(headOn)) < 1) ||
+        marks.isActive(nowMs)
       );
     },
     reset() {
@@ -221,6 +248,8 @@ export function createMoments(): Moments {
       pops = [];
       copyPops = [];
       lances = [];
+      marks.reset();
     },
   };
+  return moments;
 }

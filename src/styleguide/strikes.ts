@@ -30,6 +30,7 @@ export function strikesFigure(): HTMLElement {
     ownerId,
     position: { x, y },
     radius: 180,
+    hit: true,
     strength,
   });
   drawStrikes(
@@ -78,6 +79,7 @@ export function snapsFigure(reducedMotion: boolean): HTMLElement {
     ownerId: hunter.id,
     position: { x, y },
     radius: 150,
+    hit: true,
     strength,
   });
   drawStrikes(

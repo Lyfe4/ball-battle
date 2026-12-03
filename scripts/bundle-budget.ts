@@ -28,13 +28,18 @@
 // chosen ball's line under the lineup and the draft, and the manual's step bar are all on screens
 // Play starts or the Balls tab, so not a chunk; they took the online build's scripts from 198.2 to
 // 201.3 kB (the first script 132.3 kB). The scripts' budget up to 204 kB, the first script's kept.
+// Reading hits and misses (ADR 0100, 2026-12-03): the bump bursts, wall puffs, the Sniper's trace,
+// the Storm's miss and landing, and the head-on tip are drawn in every fight, the home screen's
+// included, so they can't be a chunk. With feedback 1's screens beside them: the online build's
+// first script 135.3 kB and its scripts 203.9 kB. Budgets about 2 and 3 kB over that, room for the
+// Sniper's and the Inferno's looks after it: 137 and 207 kB.
 import { gzipSync } from 'node:zlib';
 
 /**
  * Gzipped bytes allowed for all of a build's scripts, for its first script alone, and for all of
  * its stylesheets.
  */
-export const BUDGET = { scripts: 204 * 1024, firstScript: 134 * 1024, styles: 28 * 1024 } as const;
+export const BUDGET = { scripts: 207 * 1024, firstScript: 137 * 1024, styles: 28 * 1024 } as const;
 
 export interface BundledFile {
   readonly name: string;

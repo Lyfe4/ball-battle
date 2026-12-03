@@ -33,6 +33,7 @@ import { drawPops, drawSnaps, drawSplits } from './draw-moments.ts';
 import type { CopyPopMoment, LanceMoment, PopMoment, SnapMoment, SplitMoment } from './moments.ts';
 import { drawCopies, drawCopyPops } from './mirage-copy.ts';
 import { drawLanceHits } from './lance-hits.ts';
+import { drawHitMarks, type HitMarkFrame } from './draw-hit-marks.ts';
 import { drawTrails } from './trails.ts';
 import { STILL } from './drift.ts';
 import { drawShadows } from './shadows.ts';
@@ -84,6 +85,8 @@ export interface FrameEffects {
   /** Mirages' copies popping and Jousters' lances landing (ADR 0077). */
   readonly copyPops: readonly CopyPopMoment[];
   readonly lances: readonly LanceMoment[];
+  /** Bumps' bursts, shots ending on a wall and the Sniper's trace (ADR 0100); none if absent. */
+  readonly hitMarks?: HitMarkFrame;
   /** How each floating ball drifts (drift.ts): its shadow trails it, its knot swings. */
   readonly drift: (ballId: string) => Vec2;
   /** Slow frames only: each ball's path since the last frame (motion-smear.ts). */
@@ -145,7 +148,7 @@ export function drawWorld(
 
   drawArena(ctx, size);
   // Pending zones go under the balls, so a warning never hides a ball.
-  drawZones(ctx, world, definitions);
+  drawZones(ctx, world, definitions, effects.reducedMotion);
   drawWebs(ctx, world);
   drawSnaps(ctx, world, effects.snaps, effects.reducedMotion);
   drawRipples(ctx, world, effects.reducedMotion);
@@ -159,7 +162,7 @@ export function drawWorld(
     (ballId) => ownerColor(world.balls, definitions, ballId),
     effects.reducedMotion,
   );
-  drawAimLines(ctx, world);
+  drawAimLines(ctx, world, effects.hitMarks?.traces);
   drawPullLines(ctx, world);
   drawRewinds(
     ctx,
@@ -243,6 +246,8 @@ export function drawWorld(
       drawHealthBar(ctx, ball, ball.health / maxHealth, ghost / maxHealth, size, side);
     }
   }
+  // Over the bars, so "Direct!" is never crossed by one (ADR 0100).
+  drawHitMarks(ctx, world, definitions, effects);
   // Unseen damage: who dealt it, beside the bar it came off (ADR 0036).
   for (const { targetId, sourceId, strength } of effects.chips) {
     const ball = world.balls.find((candidate) => candidate.id === targetId);
