@@ -143,7 +143,14 @@ describe('a challenge between two friends, both screens agreeing', () => {
       // Jo's page reads at the time it was told and the challenge goes, no refresh.
       const context = one.context();
       await one.close();
+      const gone = Date.now();
       await row.waitFor({ state: 'hidden', timeout: LOBBY_SEEN_MS + 15_000 });
+      // The row goes when the invitation runs out (INVITE_ANSWER_MS from the send), a few seconds
+      // before the lobby is stale (LOBBY_SEEN_MS from Sam's last read). Sam's own read in between
+      // is the lobby's heartbeat and says "Jo didn't answer", so wait out the stale time first.
+      await new Promise((resolve) =>
+        setTimeout(resolve, gone + LOBBY_SEEN_MS + 2_000 - Date.now()),
+      );
       // Sam back: home has no way back to it, and its link says it stopped.
       const again = await context.newPage();
       watchPage(again);
