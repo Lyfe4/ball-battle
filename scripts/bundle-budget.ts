@@ -24,13 +24,17 @@
 // 129.2 kB, its scripts 193.4 to 195.8 kB (the reasons gzip less well apart, 12.7 kB, and the
 // chunk's wrapping). With the draft's hints and the knockout's finish beside it: the first script
 // 131.4 kB and the scripts 198.2 kB. Both budgets about 3 kB over that: 134 and 201 kB.
+// Feedback 1 (2026-12-03, ADR 0101, 0046 and 0090 addenda): the TERMS table, resuming a draft, the
+// chosen ball's line under the lineup and the draft, and the manual's step bar are all on screens
+// Play starts or the Balls tab, so not a chunk; they took the online build's scripts from 198.2 to
+// 201.3 kB (the first script 132.3 kB). The scripts' budget up to 204 kB, the first script's kept.
 import { gzipSync } from 'node:zlib';
 
 /**
  * Gzipped bytes allowed for all of a build's scripts, for its first script alone, and for all of
  * its stylesheets.
  */
-export const BUDGET = { scripts: 201 * 1024, firstScript: 134 * 1024, styles: 28 * 1024 } as const;
+export const BUDGET = { scripts: 204 * 1024, firstScript: 134 * 1024, styles: 28 * 1024 } as const;
 
 export interface BundledFile {
   readonly name: string;
