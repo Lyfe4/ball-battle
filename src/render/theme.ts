@@ -7,6 +7,7 @@ import { MIRAGE_JOUSTER } from './theme-mirage-jouster.ts';
 import { HUNTER_TORTOISE } from './theme-hunter-tortoise.ts';
 import { HIT_MARKS } from './theme-hit-marks.ts';
 import { RA_POSEIDON_HYDRA } from './theme-ra-poseidon-hydra.ts';
+import { QUAKE } from './theme-quake.ts';
 
 export const theme = {
   /**
@@ -182,6 +183,7 @@ export const theme = {
   ...MIRAGE_JOUSTER,
   ...HUNTER_TORTOISE,
   ...HIT_MARKS,
+  ...QUAKE,
   /** The Battery's stored charge, and how strongly its empty inside is tinted with the casing. */
   batteryCharge: '#fde047',
   batteryWellAlpha: 0.12,
@@ -216,13 +218,6 @@ export const theme = {
   sniperFlashTicks: 8,
   laserMinAlpha: 0.25,
   laserMaxAlpha: 0.85,
-  /**
-   * A shockwave (the Quake's zones): a clean ring that sweeps from part-way out to the zone's
-   * edge as it fades, instead of a flash and a bolt.
-   */
-  shockwaveRing: '#e7e5e4',
-  shockwaveWidth: 6,
-  shockwaveStart: 0.35,
   /**
    * The Magnet (ADR 0026): a horseshoe as thick as this share of r (heavier at phone size), with
    * pale tips that glow while it pulls. The pull itself is a dashed line to its enemy.

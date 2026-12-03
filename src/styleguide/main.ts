@@ -26,6 +26,7 @@ import { uiPartsSection } from './ui-parts.ts';
 import { snapsFigure, strikesFigure } from './strikes.ts';
 import { hitMarksSection } from './hit-marks.ts';
 import { firePatchesSection } from './fire-patches.ts';
+import { quakeSection } from './quake.ts';
 import { canvasFor } from './canvas.ts';
 
 const LARGE_RADIUS_PX = 56;
@@ -238,9 +239,9 @@ function renderSections(root: HTMLElement, sections: typeof SECTIONS): void {
 function render(root: HTMLElement): void {
   renderSections(root, SECTIONS);
   const strikes = document.createElement('h2');
-  strikes.textContent = 'Strikes: lightning, then a shockwave sweeping out as it fades';
+  strikes.textContent = 'Strikes: lightning, then the Quake’s heave sweeping out as it fades';
   root.append(strikes, strikesFigure(), snapsFigure(false), snapsFigure(true));
-  root.append(hitMarksSection(), firePatchesSection());
+  root.append(hitMarksSection(), firePatchesSection(), quakeSection());
   root.append(phoneArenaSection());
 }
 

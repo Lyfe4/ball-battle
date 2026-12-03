@@ -30,7 +30,6 @@ export const HUNTER_TORTOISE = {
   /** A held ball's trap sits this far outside its edge (world units), closing in from trapSnapGap. */
   trapClampGap: 4,
   trapSnapGap: 22,
-  trapWidth: 6,
   /*
    * A sprung snare (snares.ts, drawTrapSnap), over a strike's STRIKE_MS: the trap at this share of
    * the strike's radius (its floor size) snaps shut over trapSnapShut of it, shakes trapShake of its
