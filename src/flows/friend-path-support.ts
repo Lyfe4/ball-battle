@@ -9,7 +9,6 @@ import { onScreen } from './shell-routes-support.ts';
 export const KEYS = [
   ACCOUNT_STORAGE_KEY,
   'ballbattle.online.guest',
-  'ballbattle.online.adult',
   'ballbattle.playOpponent',
   'ballbattle.friendPick',
   'ballbattle.friendTurns',

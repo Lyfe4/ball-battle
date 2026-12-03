@@ -7,7 +7,7 @@ import { userEvent } from 'vitest/browser';
 import { back, until, visible } from './page-support.ts';
 import { onScreen, openAs } from './shell-routes-support.ts';
 
-const KEYS = ['ballbattle.online.guest', 'ballbattle.online.adult', 'ballbattle.playOpponent'];
+const KEYS = ['ballbattle.online.guest', 'ballbattle.playOpponent'];
 const TOKEN = 'AbCdEfGhIjKlMnOpQrStUv';
 const GUEST = { name: 'Player 4821', account: false, username: null };
 
