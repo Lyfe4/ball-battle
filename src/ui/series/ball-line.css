@@ -5,7 +5,8 @@
  * (`ball-line.touch.browser.test.ts` checks every ball).
  */
 .ball-line {
-  min-height: calc(3 * 1.35em + 2 * var(--space-small));
+  /* A whole pixel, so what sits under it stays on whole pixels when the page scrolls (Firefox). */
+  min-height: round(up, calc(3 * 1.35em + 2 * var(--space-small)), 1px);
   margin: 0;
   padding: var(--space-small) var(--space-gap);
   border-radius: var(--radius);
