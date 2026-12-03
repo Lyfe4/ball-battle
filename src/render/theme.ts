@@ -251,30 +251,26 @@ export const theme = {
   rewindMs: 900,
   rewindGhostAlpha: 0.5,
   /**
-   * The Inferno (ADR 0034): its flame's pale heart and how far the tip flickers (a share of r). Its
-   * burning patches: a warm disc under the balls, brighter just after a burn, fading as it burns
-   * out.
+   * The Inferno (ADR 0034; its look, ADR 0100 addendum "the Inferno, layered"): fire in three
+   * layers, ember red, orange and amber, round a white-hot core, with pale yellow embers, and a
+   * warm glow inside the ball's edge at infernoGlowAlpha.
    */
+  fireEmber: '#b91c1c',
+  fireOrange: '#f97316',
+  fireAmber: '#fbbf24',
+  fireCore: '#fff7d6',
   infernoHeart: '#fef08a',
-  infernoFlicker: 0.04,
-  /** The heart's size just after a drop, as a share of its size as the next drops. */
-  infernoHeartMin: 0.5,
+  infernoGlowAlpha: 0.5,
   /**
-   * Its patches as fire (ADR 0100 addendum): a scorched blot whose edge dips in by up to
-   * fireScorchDip of r between bumps, flame tongues fireTongueHeight of r tall on bases
-   * fireTongueBase of r, and a rim at the exact reach.
+   * Its patches: a scorched blot whose edge dips in by up to fireScorchDip of r between bumps, a
+   * bed of coals (fireDeep round a fireAmber heart), and a ring of flames fireTongueHeight of r
+   * tall on bases fireTongueBase of r, all inside the zone's circle.
    */
-  fireScorch: '#2a0f0a',
-  fireScorchDip: 0.12,
-  fireTongue: '#ff7a1a',
-  fireTongueHeight: 0.62,
-  fireTongueBase: 0.17,
-  fireRimAlpha: 0.45,
-  burnFill: '#ff7a1a',
-  burnAlpha: 0.34,
-  burnPulseAlpha: 0.6,
-  burnEdge: '#ffd166',
-  burnEdgeWidth: 4,
+  fireScorch: '#1a0904',
+  fireScorchDip: 0.06,
+  fireDeep: '#c2410c',
+  fireTongueHeight: 0.42,
+  fireTongueBase: 0.13,
   burnPulseTicks: 6,
   /**
    * Batch 5 (ADR 0043). The Boomerang's mark and its boomerang in flight: a bent bar as thick as

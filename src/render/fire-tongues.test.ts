@@ -17,7 +17,7 @@ const zone = (id: string) => ({
 const burning = Array.from({ length: PATCH_TICKS }, (_, index) => 100 + CATCH_TICKS + index);
 
 describe("the Inferno's fire patches (ADR 0100 addendum)", () => {
-  it('keeps every tongue, base and tip, inside the zone it shows, at every tick of its life', () => {
+  it('keeps every flame of the ring, base and tip, inside the zone it shows, at every tick of its life', () => {
     for (const id of ['zone-1', 'zone-7', 'zone-42']) {
       const patch = zone(id);
       for (const tick of burning) {
@@ -25,9 +25,11 @@ describe("the Inferno's fire patches (ADR 0100 addendum)", () => {
           for (const flame of tonguesOf(patch, tick, still)) {
             const dx = flame.x - patch.position.x;
             const tip = flame.y - flame.height - patch.position.y;
-            expect(Math.hypot(dx, tip)).toBeLessThanOrEqual(patch.radius);
-            const below = flame.y + flame.base - patch.position.y;
-            expect(Math.hypot(Math.abs(dx) + flame.base, below)).toBeLessThanOrEqual(patch.radius);
+            expect(Math.hypot(dx + flame.lean, tip)).toBeLessThanOrEqual(patch.radius);
+            // The flame's widest (1.1 of its half-width either side) and lowest (0.95 below).
+            const below = flame.y + flame.base * 0.95 - patch.position.y;
+            const side = Math.abs(dx) + flame.base * 1.1;
+            expect(Math.hypot(side, below)).toBeLessThanOrEqual(patch.radius);
           }
         }
       }

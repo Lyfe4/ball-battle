@@ -68,7 +68,7 @@ export const BATCH_THREE_AND_FOUR: readonly (readonly [string, readonly Tile[]])
     ],
   ],
   [
-    'Inferno: a flame of three tongues with a pale heart that swells toward each patch it drops (every 26 ticks); its patches burn under the balls (below, and the phone arena) (ADR 0100 addendum)',
+    'Inferno: layered fire (ember red, orange, amber) round a white-hot core that swells toward each patch it drops (every 26 ticks), embers rising; its patches burn under the balls (below, and the phone arena) (ADR 0100 addendum)',
     [
       { label: 'just dropped', id: 'inferno', ticksOn: 24 },
       { label: 'half way', id: 'inferno', ticksOn: 11 },
