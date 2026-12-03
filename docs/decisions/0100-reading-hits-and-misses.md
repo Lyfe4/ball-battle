@@ -170,7 +170,8 @@ four fixes. It replaces this ADR's per-angle bursts. Looks only: no sim change, 
 - **Head-on bumps** (directness 0.9 or more, fix b) get the ring and a slightly stronger, longer
   flash on the ball hit, whatever their tier; when both balls hit each other head-on, both get
   them, and one short bright flash marks where they met (130 ms).
-- **Shots and bites read like bumps** (fix c): their sparks leave from the exact point the shot
+- **Shots and bites read like bumps** (fix c; their sparks now leave the far side, addendum of
+  2026-12-04): their sparks leave from the exact point the shot
   struck (`projectileHit`'s `point`), flying back the way the shot came (its velocity a tick
   before), in the shooter's colour, by the same three levels; a bite's fly straight out of the
   ball. The amber rays for shots are gone (a minion shot or struck down keeps its crunch). A test
@@ -255,3 +256,29 @@ The owner chose option A (`proposals-design2`). Looks only.
 - **Reduced motion**: the sparks hold their places (their number still grows with the charge); the
   darkening and the call's flash only fade.
 - Its circle on the court, the strike, the miss scorch and the landing ticks are unchanged.
+
+## Addendum: a shot's sparks leave the far side, like a bump's (2026-12-04)
+
+Hit effects v3 threw a bump's sparks out of the far side of the ball it hit, away from the hitter,
+but a shot's back out of the near side, where it went in (fix c above). The owner asked for one
+rule: whatever hit the ball, its sparks burst out of the side away from it. Looks only: no sim
+change, no ruleset bump.
+
+- **A shot's sparks** (arrows, Sniper shots, boomerangs, spears, and every shot at a Balloon)
+  start where the shot's line of travel leaves the ball and fly on along it, in the shooter's
+  colour (`throughBall`, `spark-start.ts`). The line runs from where the shot was a tick before to
+  the point it struck (its velocity if it had not moved); the ball's centre at that moment is
+  where it was a tick before, moved on by its velocity as far into the tick as the shot had come,
+  as the sim sweeps them. Every origin is on the line however that estimate errs; a shot that
+  only grazes the ball with its own edge starts where its line passes closest to the centre.
+- **A bite** (a Necromancer's skull, any minion) does the same along the minion's line of travel.
+- **A bump's** sparks were already on the line through both centres (the contact point and its
+  normal lie on it), 0.9 of a radius past the centre; unchanged, now checked.
+- **Checked** in `spark-start.test.ts`, through whole matches (Archer, Sniper, Spartan, Boomerang,
+  a Sniper at a Balloon, a Necromancer; a Brawler against a Berserker for bumps): every shot's and
+  bite's spark origin is within a pixel of the phone court (343 px across) of its line of travel
+  and past the ball's centre, no further out than its edge; every bump's is within a pixel of the
+  line through both centres, except where a wall mirrors it back on purpose (`keptOnCourt`). The
+  shot check fails on the near-side origins it replaces.
+- Near a wall a shot's sparks glance along it like a bump's (`keptOnCourt`).
+- **Reduced motion**: unchanged; the sparks sit a little out from where they now start and fade.
