@@ -1,6 +1,8 @@
 // Quick-match wiring: the setup screen where the two balls are chosen, the match screen (starting a
 // match, or carrying on with it), and its own actions (Change balls, Home). main.ts owns the arena
-// and the screens and hands this module what it needs through `QuickHost`.
+// and the screens and hands this module what it needs through `QuickHost`. On a desktop the match
+// screen opens with the frame's header and ends with Change balls as a row (2026-12-03, hud.css);
+// a phone and a phone turned sideways keep their one row of Home, Change balls and the gear.
 import { createSettingsToggle } from '../ui/settings-menu.ts';
 import type { Matchup } from '../app/matchup.ts';
 import type { Navigation } from '../app/navigation.ts';
@@ -8,10 +10,12 @@ import { writeMatchUrl, writePickParams, type Screen } from '../app/route.ts';
 import type { RouteOf } from '../app/router.ts';
 import { resumesMatch, type AppState } from '../app/screen-rules.ts';
 import { generateSeed } from '../app/fresh-seed.ts';
+import { DESKTOP_LAYOUT } from '../app/layout-query.ts';
 import { getDefinition } from '../sim/definitions.ts';
 import type { BallDefinition, DefinitionLookup, WorldState } from '../sim/types.ts';
 import { createWorld } from '../sim/world.ts';
 import { element } from '../ui/dom.ts';
+import { createScreenHeader } from '../ui/screen-header.ts';
 import type { BallInfoLink } from '../ui/balls/ball-link.ts';
 import { createQuickSetup } from '../ui/quick-setup.ts';
 
@@ -90,17 +94,42 @@ export function createQuickController(
   const changeBalls = element('button', 'hud-button', 'Change balls');
   changeBalls.type = 'button';
   // Back to the setup this match came from (a Back, not a second copy of it), ADR 0025.
-  changeBalls.addEventListener('click', () => {
+  const change = () => {
     host.go((url) => {
       writePickParams(url, state.matchup);
     });
-  });
+  };
+  changeBalls.addEventListener('click', change);
   const home = element('button', 'hud-button', 'Home');
   home.type = 'button';
   home.addEventListener('click', () => {
     host.goHome();
   });
-  actionsRoot.append(home, changeBalls, createSettingsToggle());
+  // A desktop's: the header (Back home, the title, ? and the gear) and Change balls as a row at
+  // the panel's foot. Only one set shows at a size, so a screen has one gear.
+  const header = createScreenHeader(
+    'Free play',
+    'Home',
+    () => {
+      host.goHome();
+    },
+    { legend: true },
+  );
+  header.element.classList.add('match-head');
+  const changeRow = element('button', 'sheet-row match-change', 'Change balls');
+  changeRow.type = 'button';
+  changeRow.dataset['opens'] = '';
+  changeRow.addEventListener('click', change);
+  const gear = createSettingsToggle();
+  actionsRoot.append(header.element, home, changeBalls, gear, changeRow);
+  const desktop = typeof matchMedia === 'function' ? matchMedia(DESKTOP_LAYOUT) : undefined;
+  const layOut = () => {
+    const wide = desktop?.matches === true;
+    for (const part of [header.element, changeRow]) part.hidden = !wide;
+    for (const part of [home, changeBalls, gear]) part.hidden = wide;
+  };
+  layOut();
+  desktop?.addEventListener('change', layOut);
 
   return {
     setVisible(screen) {

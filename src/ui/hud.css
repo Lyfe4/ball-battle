@@ -178,3 +178,38 @@
     display: contents;
   }
 }
+
+/*
+ * Free play's match screen on a desktop (2026-12-03): the panel opens with the frame's header (Back
+ * home, "Free play", ? and the gear last) and ends with Change balls as a row, on one line; the
+ * phone's row of Home, Change balls and the gear is a phone's and a phone turned sideways' only.
+ * quick.ts hides the set a size doesn't show (`hidden`, so a screen has one gear).
+ */
+.match-actions > [hidden] {
+  display: none;
+}
+
+@media (min-width: 64rem) and (min-aspect-ratio: 5/4) {
+  /*
+   * The panel beside the match about the court's middle, as every panel beside a fight: its top
+   * fixed there rather than the box centred, so a tip card coming or going and the result's
+   * actions grow it downwards and never move its header.
+   */
+  .stage[data-screen='match']:not([data-setup]) .hud {
+    align-self: flex-start;
+    margin-top: max(0px, calc(50dvh - 9rem));
+  }
+
+  .match-actions:not([hidden]) {
+    display: contents;
+  }
+
+  /* At the panel's foot, after the health, the speed and the result's actions. */
+  .match-actions > .match-change {
+    order: 1;
+  }
+
+  .hud > :is(.arena-caption, .frame-tip) {
+    order: 2;
+  }
+}
