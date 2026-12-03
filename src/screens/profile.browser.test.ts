@@ -12,7 +12,7 @@ import { createVisitCache } from '../app/visit-cache.ts';
 import { whoAmI, type WhoAmI } from '../app/who-am-i.ts';
 import { createWhoSource } from '../app/who-source.ts';
 import type { PlayerResponse } from '../api/session.ts';
-import { PICK_TALLY_STORAGE_KEY } from '../app/pick-tally.ts';
+import { BOT_PICKS_STORAGE_KEY, createBotPicks } from '../app/bot-picks.ts';
 import { PICKS_EMPTY } from './picks-text.ts';
 
 const json = (status: number, body: unknown) =>
@@ -102,7 +102,12 @@ function showKnown(known: WhoAmI, answer: Promise<WhoAmI>): void {
 }
 
 /** Profile over a fake API whose `/me` says `me`. */
-function profile(me: [number, unknown], cookies = '__Host-bb_player=1', storage = memory()) {
+function profile(
+  me: [number, unknown],
+  cookies = '__Host-bb_player=1',
+  storage = memory(),
+  picks = { rounds: 0, favoured: 0 },
+) {
   const notice = document.createElement('section');
   const loading = document.createElement('div');
   document.body.replaceChildren(notice, loading);
@@ -113,7 +118,9 @@ function profile(me: [number, unknown], cookies = '__Host-bb_player=1', storage 
     asked.push(`${init.method ?? 'GET'} ${path}`);
     if (path === 'me') return Promise.resolve(json(...me));
     if (path === 'me/record') {
-      return Promise.resolve(json(200, recordFixture({ wins: 0, played: 0, favourite: null })));
+      return Promise.resolve(
+        json(200, recordFixture({ wins: 0, played: 0, favourite: null, picks })),
+      );
     }
     return Promise.resolve(json(404, { error: { code: 'not_found', message: 'no' } }));
   };
@@ -142,6 +149,7 @@ function profile(me: [number, unknown], cookies = '__Host-bb_player=1', storage 
       openSeries: () => Promise.resolve(),
       allMatches: () => done.push('all matches'),
       send,
+      bot: createBotPicks(storage),
     },
   );
   screen.setVisible(true);
@@ -161,7 +169,7 @@ describe('Profile', () => {
     ]);
     // The record's card (ADR 0088), no primary for the name: rows, then the danger zone.
     await until(() => texts('.profile-empty').length === 1, 'the empty record');
-    // Your picks (ADR 0024 addendum of 2026-11-29): this device has finished no round yet.
+    // Your picks (ADR 0102): the account has finished no round yet.
     expect(texts('.profile-picks .friends-card-title')).toStrictEqual(['Your picks']);
     expect(texts('.profile-picks .friends-card-text')).toStrictEqual([PICKS_EMPTY]);
     expect(texts('.notice .hud-button-primary')).toStrictEqual([]);
@@ -216,19 +224,52 @@ describe('Profile', () => {
     await titled('robin_c');
   });
 
+  it("shows an account's picks from its record, with this device's unacknowledged bot rounds", async () => {
+    const tally = {
+      device: crypto.randomUUID(),
+      series: 2,
+      rounds: 4,
+      favoured: 2,
+      acked: { series: 1, rounds: 2, favoured: 1 },
+      lifetime: { rounds: 4, favoured: 2 },
+      counted: [1, 2],
+    };
+    profile(
+      [200, { name: 'robin_b', account: true, username: 'robin_b' }],
+      '__Host-bb_player=1',
+      memory({ [BOT_PICKS_STORAGE_KEY]: JSON.stringify(tally) }),
+      { rounds: 10, favoured: 6 },
+    );
+    await titled('robin_b');
+    // 10 rounds on the account, 2 of this device's still on their way: 12, 7 favoured.
+    await until(() => texts('.profile-picks .profile-fact').length === 2, 'the picks');
+    expect(texts('.profile-picks .profile-fact')).toStrictEqual(['Favoured58%', 'Rounds12']);
+    expect(texts('.profile-picks .friends-card-note')).toStrictEqual([
+      'Favoured in 58% of rounds. Every round you finished, online and against the bot, on every device.',
+    ]);
+  });
+
   it('tells a guest what signing in unlocks, with Sign in and Forget me', async () => {
-    const tally = { rounds: 8, favoured: 5, seen: [] };
+    const tally = {
+      device: crypto.randomUUID(),
+      series: 3,
+      rounds: 8,
+      favoured: 5,
+      acked: null,
+      lifetime: { rounds: 8, favoured: 5 },
+      counted: [1, 2, 3],
+    };
     const { done } = profile(
       [200, { name: 'Player 4821', account: false }],
       '__Host-bb_player=1',
-      memory({ [PICK_TALLY_STORAGE_KEY]: JSON.stringify(tally) }),
+      memory({ [BOT_PICKS_STORAGE_KEY]: JSON.stringify(tally) }),
     );
     await titled('Guest');
     expect(texts('.notice-text')).toContain('Playing on this device.');
-    // Your picks from this device's tally: a guest's is as true as an account's.
+    // A guest's picks: this device's rounds against the bot (ADR 0102).
     expect(texts('.profile-picks .profile-fact')).toStrictEqual(['Favoured63%', 'Rounds8']);
     expect(texts('.profile-picks .friends-card-note')).toStrictEqual([
-      'Favoured in 63% of rounds. Rounds you finished on this device, bot games included.',
+      'Favoured in 63% of rounds. Rounds against the bot on this device; signed in, your online rounds count too.',
     ]);
     expect(texts('.notice-danger .danger-row')).toStrictEqual(['Forget me on this device']);
     press('Sign in');

@@ -12,7 +12,7 @@ import { generateSeed } from './app/fresh-seed.ts';
 import { readMode } from './app/series-url.ts';
 import { loadSpeed, playbackSpeedFor, saveSpeed, type PlaybackSpeed } from './app/speed.ts';
 import { browserStorage as storage } from './app/storage.ts';
-import { createTips } from './app/tips.ts';
+import { tips } from './app/tips-device.ts';
 import { createArena } from './arena.ts';
 import { createHomeController } from './screens/home.ts';
 import { createBallLink, createLazyManual } from './screens/manual-lazy.ts';
@@ -61,7 +61,6 @@ const navigation = createNavigation(window, (url) =>
 const currentRoute = (): Route => parseRoute(new URL(location.href).searchParams, BALL_LOOKUP);
 const initialRoute = currentRoute();
 const state = initialAppState(initialRoute, loadSpeed(storage), generateSeed);
-const tips = createTips(storage);
 /** The match on the arena has ended and its result is showing. */
 let matchOver = false;
 

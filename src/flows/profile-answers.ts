@@ -29,6 +29,7 @@ export const RECORD_ANSWERS = {
   '/api/v1/me/record': recordFixture({
     wins: 17,
     played: 25,
+    picks: { rounds: 71, favoured: 41 },
     recent: matches(0, 20),
     next: '2026-11-01T10:00:00.000000Z_00000000-0000-4000-8000-000000000019',
   }),

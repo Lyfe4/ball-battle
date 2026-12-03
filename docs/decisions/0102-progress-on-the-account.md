@@ -60,11 +60,13 @@ is deleted (`copyProgress`).
 ### Log out, and a session that ends without it
 
 Log out still clears every `ballbattle.*` key; the account keeps everything and the next sign-in
-brings it back. **A session that ends any other way** (deleted from another device, swept) is
-treated the same: when `/me` first answers "nobody" on a device that had a player, the device
-forgets the player's facts and becomes a fresh device. So progress made while nobody is signed in
-merges only into the next identity on that device, and never carries a previous player's facts
-with it.
+brings it back. **A session that ends any other way** (deleted from another device, swept, its
+cookie gone) is treated the same: when `/me` first answers "nobody" (401) on a device that had a
+player (`who-am-i.ts`'s `ended`), the page clears every `ballbattle.*` key and loads again where it
+was (`progress-mount.ts`); a 401 met mid-action (making a guest, signing in) does the same
+(`sessionEnded`, `online-device.ts`). After that load the device has no player of its own, so a
+second 401 changes nothing: no loop. So progress made while nobody is signed in merges only into
+the next identity on that device, and never carries a previous player's facts with it.
 
 ### "Your picks" follows the player, exactly
 
@@ -85,16 +87,25 @@ device:
 favoured}`); they ride in the progress write it makes at that series' result, so no extra call.
   `game.pick_tallies (user_id, device)` keeps each device's row at its highest `series`: the key of
   a series is (device, its number on that device), so a double send, a retry and an answer out of
-  order change nothing, and two devices are two rows.
+  order change nothing, and two devices are two rows. A series counts when it is decided on the
+  page that played it (never a replayed link, never one already over when opened), against a bot,
+  by today's marks, once per seed (`bot-picks.ts`). The main chunk only says a bot series was
+  decided (`progress-moments.ts`); the counting is online code.
 - **Bounded**: one row per device that sent in the last 180 days, at most 32 per player; the sweep
   folds a row idle for 180 days into the profile's `picks_rounds` / `picks_favoured`, and a 33rd
   device folds the longest idle in the same statement. A device folded away is the one way a
   device's totals could be counted twice, so a device that had been acknowledged and is then
   unknown is refused (`tally: 'unknown'`) and starts a new id carrying only the rounds it never
-  sent. The worst case is a few rounds of a write whose answer was lost being left out; never a
-  round counted twice. Deleted with the profile.
+  sent. Deleted with the profile. One case is left: a write that reached the server, whose answer
+  was lost, from a device that then wrote nothing for 180 days, is counted again under its new id
+  (its last write's rounds). Closing it would need the server to remember every folded id, which
+  is the unbounded storage the fold exists to avoid; the device would also have had to make no
+  write at any later series' result in those 180 days.
 - The old device tally (`ballbattle.picks`, which mixed online and bot rounds and couldn't be
   split) is dropped: online rounds are all on the server already, and bot rounds count from here.
+- Profile shows an account's total from its record read, plus this device's bot rounds the server
+  hasn't acknowledged yet. A guest has no record (ADR 0088), so a guest's card is this device's
+  bot rounds and says so; signing in links the guest, whose online rounds then count too.
 
 ### Writes, and the cost (ADR 0084)
 
@@ -111,7 +122,10 @@ credits a month on Pro in Sydney. `/me` and the write are one round trip each
 A device with the player hint but no first-series key (Safari's wipe, a second browser) would draw
 the guided home, then the full one once `/me` answered. There the first series is pending: home's
 Play waits for the who answer as it waits for `/me/match`, with its skeleton after 150 ms, and
-decides locally if `/me` can't be asked.
+decides locally if `/me` can't be asked (offline, failing, the online code didn't load, a build
+without online play). Pending counts as done for everything else on home: a player with the hint
+has most likely played. `/me` is asked on every online page load for this, also in a build without
+the avatar (the same one question the avatar shares).
 
 ## Libraries and the platform
 
@@ -126,6 +140,15 @@ live.…)`; under read committed a concurrent `update` re-checks its `where` and
   `set` from the newest row, so two unions both land.
 - postgres.js binds a `string[]` as `text[]`; one statement per request (the pooler never answers
   pipelined queries).
+
+## Bundle (ADR 0094)
+
+The sync, the bot tally and Profile's picks are online code (about 1 kB gzipped). The main chunk
+keeps the holders' `absorb`/`forget`, the pending state and the two moments. To stay inside both
+budgets without raising them, three pieces of online code that sat in the main chunk for one
+helper each moved out: the Friends text (the tab bar's label now lives in `tabs.ts`, the badge's
+count in `inbox-views.ts`) and the Friends loading states (home's Play row imports `unseen.ts`).
+The main chunk is 1.6 kB smaller than before; all scripts stay under 207 kB.
 
 ## Consequences
 

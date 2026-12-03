@@ -3,16 +3,19 @@
 // Delete account; for a guest, what signing in unlocks, Sign in and Forget me. It reads `/me` once
 // when it opens (who-source.ts, shared with the avatar), and for an account its record
 // (`/me/record`, ADR 0088, 0089: the record card, Last matches and All matches ›, profile-record.ts);
-// for both, Your picks from this device's tally (picks-card.ts).
+// Your picks (picks-card.ts): an account's with its record, a guest's from this device's bot rounds.
 import { callApi, failureKindOf, type ApiFailure, type Fetch } from '../app/api.ts';
+import { botPicks } from '../app/bot-picks-device.ts';
+import type { BotPicks } from '../app/bot-picks.ts';
 import { hasGuest, type DeviceStorage } from '../app/online-device.ts';
 import type { WhoSource } from '../app/who-source.ts';
 import { element } from '../ui/dom.ts';
-import type { RecordResponse } from '../api/record.ts';
+import type { PickCounts, RecordResponse } from '../api/record.ts';
 import type { DefinitionLookup } from '../sim/types.ts';
 import { createNotice, type NoticeContent } from '../ui/notice.ts';
 import { createPicksCard } from '../ui/online/picks-card.ts';
-import { createProfileRecord } from '../ui/online/profile-record.ts';
+import { createProfileRecord, RECORD_SEEN } from '../ui/online/profile-record.ts';
+import { visitCache } from '../app/visit-cache.ts';
 import { createSkeleton } from '../ui/skeleton.ts';
 import { askToDelete } from './account-delete.ts';
 import { createAccountStep } from './account-step.ts';
@@ -40,7 +43,14 @@ export interface ProfileHost {
   readonly allMatches: () => void;
   /** The page's fetch; tests give their own. */
   readonly send?: Fetch;
+  /** This device's bot picks (bot-picks.ts); tests give their own. */
+  readonly bot?: Pick<BotPicks, 'unacknowledged' | 'lifetime'>;
 }
+
+const plus = (a: PickCounts, b: PickCounts): PickCounts => ({
+  rounds: a.rounds + b.rounds,
+  favoured: a.favoured + b.favoured,
+});
 
 export interface ProfileScreen {
   show(): void;
@@ -83,14 +93,21 @@ export function createProfile(
   const api = <T>(method: 'GET' | 'PUT', path: string, body?: unknown) =>
     callApi<T>(method, path, body, {}, host.send);
   // The record (ADR 0088): its own part of the card, kept across redraws, read when shown.
+  const bot = host.bot ?? botPicks;
+  // Your picks (ADR 0102): the account's total comes with its record, with this device's bot
+  // rounds the server hasn't acknowledged yet; a guest's is this device's against the bot.
+  const picks = createPicksCard();
   const record = createProfileRecord({
     lookup: host.lookup,
-    load: () => api<RecordResponse>('GET', 'me/record'),
+    load: async () => {
+      const answer = await api<RecordResponse>('GET', 'me/record');
+      const counts = answer.ok ? answer.body?.picks : undefined;
+      if (counts !== undefined) picks.show(plus(counts, bot.unacknowledged()), 'account');
+      return answer;
+    },
     open: host.openSeries,
     allMatches: host.allMatches,
   });
-  // Your picks (ADR 0024 addendum of 2026-11-29): this device's tally, for an account and a guest.
-  const picks = createPicksCard(host.storage);
 
   let visible = false;
   function show(content: NoticeContent): void {
@@ -143,7 +160,9 @@ export function createProfile(
   }
 
   async function open(): Promise<void> {
-    picks.refresh();
+    // What this visit last read shows at once; else an account's picks wait for the record.
+    const seen = visitCache.read(RECORD_SEEN)?.picks;
+    picks.show(seen === undefined ? undefined : plus(seen, bot.unacknowledged()), 'account');
     // An account this visit already knows shows at once, then refreshes in place (ADR 0087).
     const known = host.who.known();
     if (known?.kind === 'account') {
@@ -174,6 +193,7 @@ export function createProfile(
           askToDelete(show, false, host.forget, showGuest);
         }
       : undefined;
+    picks.show(bot.lifetime(), 'device');
     show({
       ...guestProfile({ signIn: host.signIn, ...(forgetMe === undefined ? {} : { forgetMe }) }),
       part: picks.element,

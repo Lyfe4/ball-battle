@@ -1,5 +1,5 @@
 import { BESIDE_LAYOUT } from '../app/layout-query.ts';
-import { roundCounter } from '../app/pick-tally.ts';
+import { seriesOver } from '../app/progress-moments.ts';
 import {
   awaitingPick,
   bestOfOf,
@@ -217,8 +217,6 @@ export function createSeriesPanel(
     return told.world;
   }
 
-  // Profile's "Your picks" (pick-tally.ts): a round seen to its end counts once on this device.
-  const countNew = roundCounter(() => localStorage);
   let phase: SeriesPhase = 'playing';
   /** The phase last drawn, none before the first: a series already over when opened is quiet. */
   let drawnPhase: SeriesPhase | undefined;
@@ -273,8 +271,9 @@ export function createSeriesPanel(
         );
       };
       drawBar();
-      // Rounds seen to their end count once on this device, whichever screen shows them.
-      if (!playing) countNew(state, seats.you);
+      // A result reached on this page (not a series already over when opened): the player's
+      // progress is written now (ADR 0102, progress-sync.ts).
+      if (finished && phaseBefore !== undefined && phaseBefore !== 'finished') seriesOver();
       // The match just played, a drawn play included (ADR 0038).
       const last = playing ? undefined : lastPlayOf(state);
       const lastRound = last === undefined ? undefined : state.rounds[last.round];

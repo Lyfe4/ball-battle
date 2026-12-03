@@ -39,7 +39,13 @@ async function phone(): Promise<Page> {
   return context.newPage();
 }
 
-const me = (page: Page) => page.evaluate(async () => (await fetch('/api/v1/me')).json());
+/** Who `/me` says the page plays as: its progress (ADR 0102) is the progress flow's to check. */
+const me = (page: Page) =>
+  page.evaluate(async () => {
+    const who = (await (await fetch('/api/v1/me')).json()) as Record<string, unknown>;
+    delete who['progress'];
+    return who;
+  });
 
 /**
  * From home, opens Profile by the avatar (ADR 0081), which `/me` says is `username`'s, and presses

@@ -44,8 +44,7 @@ export interface ProgressResponse extends Progress {
 
 /**
  * The shape of a fact: never a ball id checked against a roster, which the server doesn't import
- * (ADR 0052). Kept in step with `partsOf` (progress-facts.ts), whose test reads every fact through
- * both.
+ * (ADR 0052). Kept in step with the kinds the device's holders read (progress-facts.ts).
  */
 export const FACT =
   /^(first:(graduated|done)|hint:[A-Za-z0-9-]{1,32}|ready:[a-z0-9-]{1,32}\|[a-z0-9-]{1,32}|(chose|coach):(reveal|showdown|blind|draft)|line:favoured)$/;
