@@ -10,6 +10,13 @@ export function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+/** A `type="button"` button (never a form's submit) with a class and optional text, as `element`. */
+export function newButton(className: string, text?: string): HTMLButtonElement {
+  const node = element('button', className, text);
+  node.type = 'button';
+  return node;
+}
+
 /** Sets text only when it changed, so screen readers and layout aren't disturbed every frame. */
 export function setText(node: HTMLElement, text: string): void {
   if (node.textContent !== text) node.textContent = text;

@@ -4,7 +4,7 @@
 // in place, like Leave series. Only in builds without accounts (ADR 0078): with them, the account
 // screen holds Forget me, Log out and Delete account (ADR 0079 addendum of 2026-11-22).
 import { busyOnClick } from '../busy-button.ts';
-import { element, setText } from '../dom.ts';
+import { element, setText, newButton } from '../dom.ts';
 
 export interface ForgetMe {
   readonly element: HTMLElement;
@@ -28,18 +28,15 @@ export function createForgetMe(host: ForgetMeHost): ForgetMe {
   const heading = element('p', 'settings-heading', 'Online');
   heading.id = 'settings-online-title';
   const line = element('p', 'settings-online-line', 'This device plays online as a guest.');
-  const start = element('button', 'hud-button danger-button settings-forget', 'Forget me');
-  start.type = 'button';
+  const start = newButton('hud-button danger-button settings-forget', 'Forget me');
   const confirm = element('div', 'settings-forget-confirm');
   const question = element(
     'p',
     'settings-online-line',
     'Delete your guest? A match in play is lost; finished ones stay, as “Deleted player”.',
   );
-  const yes = element('button', 'hud-button', 'Delete');
-  yes.type = 'button';
-  const no = element('button', 'hud-button hud-button-primary', 'Keep');
-  no.type = 'button';
+  const yes = newButton('hud-button', 'Delete');
+  const no = newButton('hud-button hud-button-primary', 'Keep');
   confirm.append(question, no, yes);
   confirm.hidden = true;
   group.append(heading, line, start, confirm);

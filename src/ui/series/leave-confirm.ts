@@ -1,5 +1,5 @@
 import { busyOnClick } from '../busy-button.ts';
-import { element, setHidden, setText } from '../dom.ts';
+import { element, setHidden, setText, newButton } from '../dom.ts';
 
 export interface LeaveConfirm {
   /** The way out: the Leave series link, or the confirm row in its place. */
@@ -48,10 +48,8 @@ export function createLeaveConfirm(
   question.id = `leave-confirm-question-${String(made)}`;
   row.setAttribute('aria-labelledby', question.id);
   // Leaving loses the series: the danger look, never the primary (ADR 0086); Stay is the default.
-  const leave = element('button', 'hud-button danger-button leave-confirm-leave', 'Leave');
-  leave.type = 'button';
-  const stay = element('button', 'hud-button hud-button-primary leave-confirm-stay', 'Stay');
-  stay.type = 'button';
+  const leave = newButton('hud-button danger-button leave-confirm-leave', 'Leave');
+  const stay = newButton('hud-button hud-button-primary leave-confirm-stay', 'Stay');
   const buttons = element('div', 'leave-confirm-buttons');
   buttons.append(stay, leave);
   row.append(question, buttons);

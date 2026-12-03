@@ -8,6 +8,7 @@ import type { BallState } from '../../sim/types.ts';
 import { theme } from '../theme.ts';
 import { chargeFraction } from './state.ts';
 import type { BallDesign, Painter } from './types.ts';
+import { fillCircle, strokeCircle } from '../circle.ts';
 
 /**
  * How far its tentacles have risen on `tick`, 0 to 1, or undefined while they are out (rippling or
@@ -53,16 +54,12 @@ function arm(p: Painter, r: number, side: number, share: number, accent: string)
   p.quadraticCurveTo(cx * r, cy * r, ex * r, ey * r);
   p.stroke();
   p.lineWidth = ARM.width * 0.7 * r;
-  p.beginPath();
-  p.arc((ex - side * CURL) * r, ey * r, CURL * r, 0, Math.PI * 2);
-  p.stroke();
+  strokeCircle(p, (ex - side * CURL) * r, ey * r, CURL * r);
   p.fillStyle = theme.krakenSucker;
   for (const t of [0.3, 0.62]) {
     if (t > share) continue;
     const [sx, sy] = along(t, side);
-    p.beginPath();
-    p.arc(sx * r, sy * r, 0.045 * r, 0, Math.PI * 2);
-    p.fill();
+    fillCircle(p, sx * r, sy * r, 0.045 * r);
   }
 }
 
@@ -109,9 +106,7 @@ function eye(p: Painter, r: number, side: number, accent: string): void {
   p.save();
   p.translate(side * PUPIL.x * r, PUPIL.y * r);
   p.scale(PUPIL.rx / PUPIL.ry, 1);
-  p.beginPath();
-  p.arc(0, 0, PUPIL.ry * r, 0, Math.PI * 2);
-  p.fill();
+  fillCircle(p, 0, 0, PUPIL.ry * r);
   p.restore();
   p.beginPath();
   BROW.forEach(([x, y], index) => {

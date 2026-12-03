@@ -12,7 +12,7 @@
 import { tokenMs } from '../motion-token.ts';
 import { busyOnClick, whileBusy } from '../busy-button.ts';
 import { createCloseButton } from '../close-button.ts';
-import { element, setAttr, setHidden, setText } from '../dom.ts';
+import { element, setAttr, setHidden, setText, newButton } from '../dom.ts';
 import type { Incoming } from '../../screens/incoming-text.ts';
 import { personDisc } from './person-disc.ts';
 import { reducedMotion } from '../../app/motion.ts';
@@ -84,14 +84,11 @@ export function createIncomingBanner(
   head.append(disc, words, later);
   const failed = element('p', 'incoming-failure');
   const buttons = element('div', 'incoming-actions');
-  const decline = element('button', 'hud-button incoming-decline', 'No thanks');
-  decline.type = 'button';
-  const accept = element('button', 'hud-button hud-button-primary incoming-accept', 'Accept');
-  accept.type = 'button';
+  const decline = newButton('hud-button incoming-decline', 'No thanks');
+  const accept = newButton('hud-button hud-button-primary incoming-accept', 'Accept');
   // A key moment, like Rematch on the end screen: it taps (sound.ts).
   accept.dataset['sound'] = 'tap';
-  const ok = element('button', 'hud-button hud-button-primary incoming-ok', 'OK');
-  ok.type = 'button';
+  const ok = newButton('hud-button hud-button-primary incoming-ok', 'OK');
   // No thanks waits while Accept works, and Accept while No thanks does: one answer at a time.
   busyOnClick(accept, () => whileBusy(decline, actions.accept()));
   busyOnClick(decline, () => whileBusy(accept, actions.decline()));

@@ -3,6 +3,7 @@ import type { BallState } from '../../sim/types.ts';
 import { theme } from '../theme.ts';
 import { chargeFraction } from './state.ts';
 import type { BallDesign, Painter } from './types.ts';
+import { TAU } from '../circle.ts';
 
 /** How high the tide in the ball stands on `tick`: low after a wave, full as the next comes. */
 export function tideOf(ball: BallState, tick: number): number {
@@ -142,14 +143,14 @@ export const poseidonDesign: BallDesign = {
     };
     p.save();
     p.beginPath();
-    p.arc(0, 0, r, 0, Math.PI * 2);
+    p.arc(0, 0, r, 0, TAU);
     p.clip();
     sea(1);
     p.restore();
     drawTrident(p, r, simple);
     p.save();
     p.beginPath();
-    p.arc(0, 0, r, 0, Math.PI * 2);
+    p.arc(0, 0, r, 0, TAU);
     p.clip();
     // The water over the shaft below the line, so it goes under, then the foam line.
     sea(0.55);

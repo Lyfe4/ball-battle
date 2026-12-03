@@ -11,7 +11,7 @@ import { createBallGrid } from '../balls/ball-grid.ts';
 import { MARKS, STRONG_MARKS } from '../balls/marks.ts';
 import { createPairing } from '../balls/pairing.ts';
 import { verdictOf } from '../balls/verdict.ts';
-import { element, setText } from '../dom.ts';
+import { element, setText, newButton } from '../dom.ts';
 import { showReason } from '../balls/reason-slot.ts';
 import { onReasons, reasonsReady } from '../balls/reasons.ts';
 import { markSymbol } from '../symbol-tooltip.ts';
@@ -83,8 +83,7 @@ export function createMatchupSpectrum(
   const heroLine = element('p', 'spectrum-hero-line');
   // Said from the chosen ball's side: "Thorns / against every ball".
   heroWords.append(heroName, element('p', 'spectrum-hero-eyebrow', 'against every ball'), heroLine);
-  const change = element('button', 'hud-button spectrum-change');
-  change.type = 'button';
+  const change = newButton('hud-button spectrum-change');
   hero.append(heroArt, heroWords, change);
 
   // Change ball: Free play's ball grid, in the bands' place.
@@ -106,8 +105,7 @@ export function createMatchupSpectrum(
   const pairing = createPairing();
   const headline = element('h3', 'spectrum-detail-headline');
   const reason = element('p', 'spectrum-detail-reason');
-  const open = element('button', 'hud-button spectrum-open');
-  open.type = 'button';
+  const open = newButton('hud-button spectrum-open');
   open.addEventListener('click', () => {
     if (chosen !== undefined) onOpen(chosen);
   });
@@ -122,8 +120,7 @@ export function createMatchupSpectrum(
   root.append(hero, chooser, body, said);
 
   function chip(id: string): HTMLButtonElement {
-    const button = element('button', 'spectrum-chip choice');
-    button.type = 'button';
+    const button = newButton('spectrum-chip choice');
     button.dataset['ball'] = id;
     button.setAttribute('aria-pressed', String(id === chosen));
     button.setAttribute('aria-label', chipLabel(id, against, nameOf));

@@ -2,8 +2,7 @@
 // in, numbers out, so each can be unit tested without a canvas.
 import type { Vec2 } from '../sim/types.ts';
 import { theme } from './theme.ts';
-
-const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
+import { clamp01 } from './curves.ts';
 
 /** 0 when an effect starts, 1 when it is over. */
 export function progress(startMs: number, nowMs: number, durationMs: number): number {

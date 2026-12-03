@@ -1,6 +1,8 @@
 import { lifestealFor, thirstyUntilOf, vampire } from '../../sim/balls/vampire.ts';
 import { theme } from '../theme.ts';
 import type { BallDesign, Painter } from './types.ts';
+import { TAU } from '../circle.ts';
+import { clamp01 } from '../curves.ts';
 
 /**
  * The collar's outer edge, as a fraction of r: inset so a rim of the ball's colour keeps its round
@@ -42,7 +44,7 @@ const DROP = 0.11;
 /** How strongly its Thirst shows on `tick` (ADR 0077): 1 while thirsty, easing out at the end. */
 export function thirstShown(until: number, tick: number): number {
   if (until <= 0) return 0;
-  return Math.min(1, Math.max(0, (until - tick) / theme.thirstSettleTicks));
+  return clamp01((until - tick) / theme.thirstSettleTicks);
 }
 
 /** What one full, head-on bump heals it: its lifesteal share of its own contact damage. */
@@ -54,7 +56,7 @@ const FULL_BUMP_HEAL = lifestealFor(vampire.contactDamage);
  * and once it is missing at least a full bump's heal, every bit of the next bump goes back in.
  */
 export function thirstOf(health: number, maxHealth = vampire.maxHealth): number {
-  return Math.min(1, Math.max(0, (maxHealth - health) / FULL_BUMP_HEAL));
+  return clamp01((maxHealth - health) / FULL_BUMP_HEAL);
 }
 
 function drawFangs(p: Painter, r: number, thirst: number): void {
@@ -78,7 +80,7 @@ function drawFangs(p: Painter, r: number, thirst: number): void {
   for (const side of [-1, 1]) {
     const x = side * FANG.x * r;
     p.moveTo(x + drop, tip * r + drop * 0.5);
-    p.arc(x, tip * r + drop * 0.5, drop, 0, Math.PI * 2);
+    p.arc(x, tip * r + drop * 0.5, drop, 0, TAU);
   }
   p.fill();
 }

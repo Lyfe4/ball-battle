@@ -6,7 +6,7 @@
 // plain face that claims nothing, so a signed-in player is never told to sign in.
 import type { WhoAmI } from '../../app/who-am-i.ts';
 import { accountLook } from './account-look.ts';
-import { element, setAttr, setText } from '../dom.ts';
+import { element, setAttr, setText, newButton } from '../dom.ts';
 
 export interface AccountButton {
   readonly element: HTMLButtonElement;
@@ -29,8 +29,7 @@ function faceIcon(): SVGSVGElement {
 
 /** The avatar button: top right in whichever tab screen's header shows (shell.ts). */
 export function createAccountButton(open: () => void): AccountButton {
-  const button = element('button', 'account-toggle');
-  button.type = 'button';
+  const button = newButton('account-toggle');
   button.dataset['place'] = 'head';
   const face = element('span', 'account-toggle-face');
   face.setAttribute('aria-hidden', 'true');

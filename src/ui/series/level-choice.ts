@@ -1,5 +1,5 @@
 import { BOT_LEVELS } from '../../sim/bot.ts';
-import { element, setText } from '../dom.ts';
+import { element, setText, newButton } from '../dom.ts';
 import { levelLine } from '../modes-text.ts';
 import { createSegmented } from '../segmented.ts';
 import { LEVEL_NAMES } from '../series-text.ts';
@@ -22,8 +22,7 @@ export function createLevelChoice(onLevel: (level: string) => void): LevelChoice
   count += 1;
   const id = `lineup-level-${String(count)}`;
   const root = element('div', 'lineup-level');
-  const toggle = element('button', 'lineup-level-toggle');
-  toggle.type = 'button';
+  const toggle = newButton('lineup-level-toggle');
   toggle.setAttribute('aria-controls', id);
   const text = element('span', 'lineup-level-text');
   const chevron = element('span', 'lineup-level-chevron', '▾');

@@ -13,7 +13,7 @@
 // for as the page starts: the gear is drawn at once, in its place; the panel only on a press.
 import type { PlaybackSpeed } from '../app/speed.ts';
 import type { Tips } from '../app/tips.ts';
-import { element } from './dom.ts';
+import { newButton } from './dom.ts';
 import type { Box } from './tooltip-place.ts';
 import {
   applyMotion,
@@ -117,8 +117,7 @@ export function settingsLoaded(): Promise<void> {
 
 /** A gear that opens the page's one settings menu (and closes it when it is open for this gear). */
 export function createSettingsToggle(): HTMLButtonElement {
-  const gear = element('button', 'settings-toggle');
-  gear.type = 'button';
+  const gear = newButton('settings-toggle');
   gear.setAttribute('aria-label', 'Settings');
   gear.setAttribute('aria-expanded', 'false');
   gear.setAttribute('aria-controls', PANEL_ID);

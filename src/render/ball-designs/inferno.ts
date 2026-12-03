@@ -1,5 +1,6 @@
 import { DROP_EVERY_TICKS } from '../../sim/balls/inferno.ts';
 import { flame, flicker } from '../fire-shapes.ts';
+import { fillCircle, strokeCircle } from '../circle.ts';
 import { theme } from '../theme.ts';
 import type { Painter } from './types.ts';
 import type { BallDesign } from './types.ts';
@@ -48,9 +49,7 @@ export const infernoDesign: BallDesign = {
     p.globalAlpha *= theme.infernoGlowAlpha;
     p.strokeStyle = theme.fireOrange;
     p.lineWidth = 0.22 * r;
-    p.beginPath();
-    p.arc(0, 0, 0.88 * r, 0, Math.PI * 2);
-    p.stroke();
+    strokeCircle(p, 0, 0, 0.88 * r);
     p.restore();
     const swell = 0.75 + 0.25 * (moving ? dropBuild(tick) : 0.5);
     p.fillStyle = theme.fireEmber;
@@ -60,9 +59,7 @@ export const infernoDesign: BallDesign = {
     p.fillStyle = theme.fireAmber;
     tongues(p, r, 0.5 * swell, tick, 8, !moving);
     p.fillStyle = theme.fireCore;
-    p.beginPath();
-    p.arc(0, 0.42 * r, 0.16 * r * swell, 0, Math.PI * 2);
-    p.fill();
+    fillCircle(p, 0, 0.42 * r, 0.16 * r * swell);
     if (simple || !moving) return;
     // Embers rising from the tips toward the top, fading as they go.
     p.fillStyle = theme.infernoHeart;
@@ -70,10 +67,8 @@ export const infernoDesign: BallDesign = {
       const t = ((tick + k * 11) % 33) / 33;
       p.save();
       p.globalAlpha *= 1 - t;
-      p.beginPath();
       const x = (k - 1) * 0.28 * r + Math.sin(t * 6 + k) * 0.06 * r;
-      p.arc(x, -0.35 * r - t * 0.45 * r, 0.05 * r, 0, Math.PI * 2);
-      p.fill();
+      fillCircle(p, x, -0.35 * r - t * 0.45 * r, 0.05 * r);
       p.restore();
     }
   },

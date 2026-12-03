@@ -1,6 +1,7 @@
 // Counter-map entries for the reworked Ghost (ADR 0049): every pair of it with another ball. The map is in
 // counter-map.ts; its checks in scripts/counter-map.ts.
 import type { CounterEntry } from './counter-map.ts';
+import { pair } from './counter-pair.ts';
 
 /**
  * The reworked Ghost phases for just over a second in every four, and then nothing touches it: balls,
@@ -10,110 +11,24 @@ import type { CounterEntry } from './counter-map.ts';
  * regrows between its spread-out hits.
  */
 export const GHOST_ENTRIES: readonly CounterEntry[] = [
-  {
-    x: 'ghost',
-    y: 'brawler',
-    intended: 'even',
-  },
-  {
-    x: 'ghost',
-    y: 'speedster',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'ghost',
-    y: 'vampire',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'archer',
-    y: 'ghost',
-    intended: 'even',
-  },
-  {
-    x: 'storm',
-    y: 'ghost',
-    intended: 'even',
-  },
-  {
-    x: 'ghost',
-    y: 'frost',
-    intended: 'even',
-  },
-  {
-    x: 'ghost',
-    y: 'thorns',
-    intended: 'even',
-  },
-  {
-    x: 'ghost',
-    y: 'venom',
-    intended: 'x',
-    level: 'strong',
-  },
-  {
-    x: 'ghost',
-    y: 'berserker',
-    intended: 'even',
-  },
-  {
-    x: 'sniper',
-    y: 'ghost',
-    intended: 'even',
-  },
-  {
-    x: 'quake',
-    y: 'ghost',
-    intended: 'even',
-  },
-  {
-    x: 'ghost',
-    y: 'magnet',
-    intended: 'even',
-  },
-  {
-    x: 'ghost',
-    y: 'necromancer',
-    intended: 'even',
-  },
-  {
-    x: 'chrono',
-    y: 'ghost',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'ghost',
-    y: 'titan',
-    intended: 'even',
-  },
-  {
-    x: 'ghost',
-    y: 'inferno',
-    intended: 'even',
-  },
-  {
-    x: 'boomerang',
-    y: 'ghost',
-    intended: 'even',
-  },
-  {
-    x: 'ghost',
-    y: 'bomber',
-    intended: 'y',
-    level: 'edge',
-  },
-  {
-    x: 'spartan',
-    y: 'ghost',
-    intended: 'even',
-  },
-  {
-    x: 'ghost',
-    y: 'bloom',
-    intended: 'y',
-    level: 'strong',
-  },
+  pair('ghost', 'brawler', 'even'),
+  pair('ghost', 'speedster', 'x', 'edge'),
+  pair('ghost', 'vampire', 'x', 'edge'),
+  pair('archer', 'ghost', 'even'),
+  pair('storm', 'ghost', 'even'),
+  pair('ghost', 'frost', 'even'),
+  pair('ghost', 'thorns', 'even'),
+  pair('ghost', 'venom', 'x', 'strong'),
+  pair('ghost', 'berserker', 'even'),
+  pair('sniper', 'ghost', 'even'),
+  pair('quake', 'ghost', 'even'),
+  pair('ghost', 'magnet', 'even'),
+  pair('ghost', 'necromancer', 'even'),
+  pair('chrono', 'ghost', 'y', 'edge'),
+  pair('ghost', 'titan', 'even'),
+  pair('ghost', 'inferno', 'even'),
+  pair('boomerang', 'ghost', 'even'),
+  pair('ghost', 'bomber', 'y', 'edge'),
+  pair('spartan', 'ghost', 'even'),
+  pair('ghost', 'bloom', 'y', 'strong'),
 ];

@@ -1,5 +1,6 @@
 import { theme } from '../theme.ts';
 import type { BallDesign } from './types.ts';
+import { fillCircle } from '../circle.ts';
 
 /** Each leg on one side, as [hip x, hip y, knee x, knee y, foot x, foot y] fractions of r. */
 const LEGS = [
@@ -32,11 +33,7 @@ export const spiderDesign: BallDesign = {
       }
     }
     p.fillStyle = accent;
-    p.beginPath();
-    p.arc(-0.14 * r, 0, 0.26 * r, 0, Math.PI * 2);
-    p.fill();
-    p.beginPath();
-    p.arc(0.2 * r, 0, 0.15 * r, 0, Math.PI * 2);
-    p.fill();
+    fillCircle(p, -0.14 * r, 0, 0.26 * r);
+    fillCircle(p, 0.2 * r, 0, 0.15 * r);
   },
 };

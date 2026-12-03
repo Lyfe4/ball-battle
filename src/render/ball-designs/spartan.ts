@@ -1,6 +1,7 @@
 import { spartanRaisedOf } from '../../sim/balls/spartan.ts';
 import { theme } from '../theme.ts';
 import type { BallDesign, DesignView, Painter } from './types.ts';
+import { TAU } from '../circle.ts';
 
 type Point = readonly [number, number];
 
@@ -90,7 +91,7 @@ function drawShield(p: Painter, r: number, accent: string, simple: boolean): voi
   const rim = (simple ? RIM.simple : RIM.full) * r;
   p.save();
   p.beginPath();
-  p.arc(0, 0, r, 0, Math.PI * 2);
+  p.arc(0, 0, r, 0, TAU);
   p.clip();
   p.lineCap = 'round';
   for (const [color, width] of [

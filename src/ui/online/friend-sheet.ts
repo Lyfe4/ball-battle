@@ -9,7 +9,7 @@
 // action did is said on the tab once the sheet closes.
 import type { FriendEntry, ReportReason } from '../../api/friends.ts';
 import { busyOnClick } from '../busy-button.ts';
-import { element } from '../dom.ts';
+import { element, newButton } from '../dom.ts';
 import { createSheet } from '../sheet.ts';
 import { personDisc } from './person-disc.ts';
 import {
@@ -60,8 +60,7 @@ export interface FriendSheet {
 }
 
 function row(text: string, label: string, danger = false): HTMLButtonElement {
-  const button = element('button', `sheet-row${danger ? ' danger-row' : ''}`, text);
-  button.type = 'button';
+  const button = newButton(`sheet-row${danger ? ' danger-row' : ''}`, text);
   button.setAttribute('aria-label', label);
   return button;
 }
@@ -109,8 +108,7 @@ export function createFriendSheet(host: FriendSheetHost): FriendSheet {
     send.type = 'button';
     send.setAttribute('aria-disabled', 'true');
     const choices = REPORT_CHOICES.map((choice) => {
-      const option = element('button', 'segmented-button choice', choice.text);
-      option.type = 'button';
+      const option = newButton('segmented-button choice', choice.text);
       option.setAttribute('role', 'radio');
       option.setAttribute('aria-checked', 'false');
       option.addEventListener('click', () => {
@@ -125,8 +123,7 @@ export function createFriendSheet(host: FriendSheetHost): FriendSheet {
     const box = element('input', 'friend-sheet-also-box');
     box.type = 'checkbox';
     also.append(box, element('span', '', SHEET_LINES.alsoBlock(person.name)));
-    const cancel = element('button', 'hud-button hud-button-main', 'Cancel');
-    cancel.type = 'button';
+    const cancel = newButton('hud-button hud-button-main', 'Cancel');
     cancel.dataset['sound'] = 'back';
     cancel.addEventListener('click', () => {
       open(person, 'friend');
@@ -148,8 +145,7 @@ export function createFriendSheet(host: FriendSheetHost): FriendSheet {
   /** A main action: full width, the primary or a secondary, named for the person it acts on. */
   function action(text: string, label: string, primary: boolean): HTMLButtonElement {
     const look = primary ? ' hud-button-primary' : '';
-    const button = element('button', `hud-button hud-button-main${look}`, text);
-    button.type = 'button';
+    const button = newButton(`hud-button hud-button-main${look}`, text);
     button.setAttribute('aria-label', label);
     return button;
   }

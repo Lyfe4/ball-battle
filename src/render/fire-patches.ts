@@ -11,6 +11,7 @@ import { flame } from './fire-shapes.ts';
 import { tonguesOf } from './fire-tongues.ts';
 import { burnLook, idNumber } from './zone-geometry.ts';
 import { theme } from './theme.ts';
+import { fillCircle, TAU } from './circle.ts';
 
 type Zone = WorldState['zones'][number];
 
@@ -22,7 +23,7 @@ function blot(ctx: CanvasRenderingContext2D, zone: Zone, seed: number): void {
   const r = zone.radius;
   ctx.beginPath();
   for (let index = 0; index <= BUMPS * 2; index++) {
-    const angle = (index / (BUMPS * 2)) * Math.PI * 2 + seed * 0.37;
+    const angle = (index / (BUMPS * 2)) * TAU + seed * 0.37;
     // Every other point dips in, by a seeded amount: a ragged edge that never passes the circle.
     const dip =
       index % 2 === 0 ? 0 : theme.fireScorchDip * (0.4 + 0.6 * (((seed + index * 5) % 7) / 6));
@@ -33,12 +34,6 @@ function blot(ctx: CanvasRenderingContext2D, zone: Zone, seed: number): void {
     else ctx.lineTo(px, py);
   }
   ctx.closePath();
-  ctx.fill();
-}
-
-function disc(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number): void {
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.fill();
 }
 
@@ -64,7 +59,7 @@ export function drawFirePatch(
     // Catching: an ember at the centre, growing.
     ctx.globalAlpha = 0.8 * caught;
     ctx.fillStyle = theme.fireOrange;
-    disc(ctx, x, y, r * 0.3 * caught);
+    fillCircle(ctx, x, y, r * 0.3 * caught);
     ctx.restore();
     return;
   }
@@ -75,10 +70,10 @@ export function drawFirePatch(
   // The bed of coals, brighter just after a burn: an orange glow round a hot heart.
   ctx.globalAlpha = (0.35 + 0.35 * glow) * fade;
   ctx.fillStyle = theme.fireDeep;
-  disc(ctx, x, y, r * 0.62);
+  fillCircle(ctx, x, y, r * 0.62);
   ctx.globalAlpha = (0.3 + 0.4 * glow) * fade;
   ctx.fillStyle = theme.fireAmber;
-  disc(ctx, x, y, r * 0.3);
+  fillCircle(ctx, x, y, r * 0.3);
   ctx.globalAlpha = fade;
   const painter: Painter = ctx;
   for (const tongue of tonguesOf(zone, tick, still)) {
