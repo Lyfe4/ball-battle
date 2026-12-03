@@ -262,6 +262,19 @@ export const theme = {
    */
   infernoHeart: '#fef08a',
   infernoFlicker: 0.04,
+  /** The heart's size just after a drop, as a share of its size as the next drops. */
+  infernoHeartMin: 0.5,
+  /**
+   * Its patches as fire (ADR 0100 addendum): a scorched blot whose edge dips in by up to
+   * fireScorchDip of r between bumps, flame tongues fireTongueHeight of r tall on bases
+   * fireTongueBase of r, and a rim at the exact reach.
+   */
+  fireScorch: '#2a0f0a',
+  fireScorchDip: 0.12,
+  fireTongue: '#ff7a1a',
+  fireTongueHeight: 0.62,
+  fireTongueBase: 0.17,
+  fireRimAlpha: 0.45,
   burnFill: '#ff7a1a',
   burnAlpha: 0.34,
   burnPulseAlpha: 0.6,
