@@ -194,8 +194,14 @@ export function createPlaySheet(
       }
     },
   );
+  // Who (the bot's level, or how against a friend) and how long, then the format and the picking:
+  // in the box's own order, one under the other on a phone, two columns beside.
+  const who = element('div', 'play-sheet-column');
+  who.append(againstRoot, levelRoot, howRoot, lengthRoot);
+  const rulesColumn = element('div', 'play-sheet-column');
+  rulesColumn.append(formatRoot, pickingRoot);
   const groups = element('div', 'play-sheet-groups');
-  groups.append(againstRoot, howRoot, lengthRoot, formatRoot, pickingRoot, levelRoot);
+  groups.append(who, rulesColumn);
   sheet.content.append(groups);
 
   function render(): void {
