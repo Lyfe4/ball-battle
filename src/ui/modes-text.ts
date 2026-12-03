@@ -20,6 +20,8 @@ import {
 import { bestOfName, FORMAT_SHORT, LEVEL_NAMES, seriesRule } from './series-text.ts';
 import { TURNS_BUILD } from '../app/turns-build.ts';
 import { PICKING_CHOICES } from './draft-text.ts';
+import type { DraftSession } from '../app/draft-session.ts';
+import type { HeldPlay } from '../app/held-play.ts';
 
 /** "vs Normal bot": the level a series is played against. */
 export function levelLine(level: string): string {
@@ -155,4 +157,35 @@ export function resumeSpoken(state: SeriesState): string {
   const format = FORMAT_SHORT[formatOf(state.setup)];
   const length = bestOfName(bestOfOf(state.setup));
   return `${RESUME_PLAY.label}: ${length}, ${format}, you ${String(a)}, bot ${String(b)}`;
+}
+
+/** Home's main button while a draft against the bot is under way (feedback 1, 3A). */
+export const RESUME_DRAFT = { label: 'Resume draft' } as const;
+
+/** "Best of 5 · Reveal · Draft · vs Normal bot": the held draft's rules. */
+function resumeDraftLine(session: DraftSession): string {
+  return `${botRulesLine({ ...session, picking: 'draft' })} · ${levelLine(session.level)}`;
+}
+
+/** What home's main button says for what it carries on with: its label, its line, its name. */
+export function heldWords(held: HeldPlay): {
+  readonly label: string;
+  readonly line: string;
+  readonly spoken: string;
+} {
+  if (held.kind === 'series') {
+    return {
+      label: RESUME_PLAY.label,
+      line: resumeLine(held.state),
+      spoken: resumeSpoken(held.state),
+    };
+  }
+  const { session } = held;
+  const draft = PICKING_CHOICES.draft.text;
+  const level = LEVEL_NAMES[session.level] ?? session.level;
+  return {
+    label: RESUME_DRAFT.label,
+    line: resumeDraftLine(session),
+    spoken: `${RESUME_DRAFT.label}: ${bestOfName(session.bestOf)}, ${FORMAT_SHORT[session.format]}, ${draft}, against the ${level} bot`,
+  };
 }

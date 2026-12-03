@@ -217,3 +217,27 @@ one: Play, then Resume on the lineup.
 | Phone                                 | Desktop                                 |
 | ------------------------------------- | --------------------------------------- |
 | ![](0046/after-home-resume-phone.png) | ![](0046/after-home-resume-desktop.png) |
+
+## Addendum (2026-12-03): a draft is held too, and the way out between rounds
+
+Feedback 1 (`proposals-feedback1/PROPOSAL.md`, 3A and 3B).
+
+- **A draft under way is held.** A draft against the bot (ADR 0095) left after a pick, by Back or a
+  reload, is held as an undecided series is: home's Play says "Resume draft" with the draft's
+  rules ("Best of 5 · Reveal · Draft · vs Normal bot") and carries on with it, picks as they were;
+  New series forgets it, as it forgets a series. A draft opened but with no pick made yet, or with
+  its last pick in, is not held (`isHeldDraft`). A held series comes first: it is further on, and
+  New series forgets both (`heldPlayOf`, `src/app/held-play.ts`). The setup's teaching moved to
+  `setup-guide.ts` so `series-setup.ts` keeps under its line limit.
+- **Leave series in reach between rounds.** On a phone held upright, a Best of 5's pick rows ran
+  Leave series under the fold at 390 x 664 (its top at 732 px). Between rounds the series' foot is
+  now sticky at the foot of the screen, as a setup's footer is (`hud.css`): the page's colour covers
+  what scrolls under it, and at the end of the page it rests under the round's story, covering
+  nothing. The actions are `seriesScreenOf`'s as before, and the header row is untouched. Mid-fight,
+  beside and on a desktop nothing changes. Not chosen: a Back in the header's lead slot (Back holds
+  a series, Leave forgets it, so it would be a second, different way out), or Leave above the pick
+  rows (out of the reading order).
+- **Tests:** `home-resume-draft.touch` (a pick, home says Resume draft and its rules, Resume keeps
+  the pick, New series starts a fresh draft and home says Play) and `series-leave.safari` (round 1
+  of a Best of 5, Leave in view without a scroll, nothing covered at the page's end, Stay keeps the
+  series), each seen failing with its change undone. Unit tests cover the words and `isHeldDraft`.

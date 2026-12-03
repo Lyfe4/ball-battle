@@ -8,6 +8,7 @@ import {
   boxSpoken,
   boxWho,
   FORMAT_HINTS,
+  heldWords,
   friendPlaySpoken,
   howChoices,
   SHEET_WORDS,
@@ -23,6 +24,7 @@ import {
   setupLine,
 } from './modes-text.ts';
 import { FORMAT_LINES } from './series-text.ts';
+import { beginDraft } from '../app/draft-session.ts';
 
 describe('the words for the ways to play (ADR 0046, 0055)', () => {
   it('says what home’s Play starts, in words, not only “Play”', () => {
@@ -148,5 +150,16 @@ describe('home’s Resume series (ADR 0046)', () => {
 
   it('says it all in words to a screen reader', () => {
     expect(resumeSpoken(after(['a']))).toBe('Resume series: Best of 3, Blind, you 1, bot 0');
+  });
+});
+
+describe('home’s Resume draft (feedback 1, 3A)', () => {
+  it('says a draft under way is waiting, with its rules', () => {
+    const session = beginDraft(1, 'hard', 'showdown', 5);
+    expect(heldWords({ kind: 'draft', session })).toStrictEqual({
+      label: 'Resume draft',
+      line: 'Best of 5 · Showdown · Draft · vs Hard bot',
+      spoken: 'Resume draft: Best of 5, Showdown, Draft, against the Hard bot',
+    });
   });
 });
