@@ -165,8 +165,10 @@ cap the route already has (no smaller `keepalive` cap; the route's 64 KiB is Fet
 writes on `visibilitychange` alone (no `pagehide`), the moments share one queue, and the loading
 picks card is `inert`. The settings panel's own chunk (#309) then cost the scripts about 0.7 kB
 more; the bytes were found in older code rather than the budget (#314: the counter map's entries
-as one call each, whole circles and `TAU` in render, `newButton`), about 0.8 kB, leaving 256 B of
-the scripts' 207 kB with this ADR built (2026-12-04).
+as one call each, whole circles and `TAU` in render, `newButton`, one `clamp01` and `easeOut`),
+about 0.9 kB. The hit effects (#312) then took most of it back: with this ADR built the scripts
+have 17 B of their 207 kB left (2026-12-04). The next addition to any chunk needs bytes found
+first.
 
 ## Consequences
 
