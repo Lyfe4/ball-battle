@@ -8,6 +8,7 @@ import page from '../../index.html?raw';
 import { SPEED_STORAGE_KEY } from '../app/speed.ts';
 import { RULESET_VERSION } from '../sim/ruleset.ts';
 import { changes, pressFight, settle, visible } from './page-support.ts';
+import { settingsLoaded } from '../ui/settings-menu.ts';
 
 const canvas = () => document.getElementById('arena') as HTMLCanvasElement;
 const frame = () => canvas().toDataURL();
@@ -24,6 +25,8 @@ describe('settings over the court', () => {
     start.search = `?a=venom&b=titan&seed=4&v=${String(RULESET_VERSION)}`;
     history.replaceState(null, '', start);
     await import('../main.ts');
+    // The menu's panel is a chunk the page asks for as it starts (settings-panel.ts).
+    await settingsLoaded();
     await settle();
     pressFight();
     await settle();

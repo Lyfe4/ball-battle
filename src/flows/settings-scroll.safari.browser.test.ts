@@ -7,12 +7,15 @@
 import { describe, expect, it } from 'vitest';
 import page from '../../index.html?raw';
 import { frames, settle, visible } from './page-support.ts';
+import { settingsLoaded } from '../ui/settings-menu.ts';
 
 describe('the settings menu', () => {
   it('stays where it is scrolled to', async () => {
     const body = new DOMParser().parseFromString(page, 'text/html').body;
     document.body.replaceChildren(...body.children);
     await import('../main.ts');
+    // The menu's panel is a chunk the page asks for as it starts (settings-panel.ts).
+    await settingsLoaded();
     await settle();
 
     // Taller than the room below the gear.
