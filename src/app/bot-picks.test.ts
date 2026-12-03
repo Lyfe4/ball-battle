@@ -101,10 +101,39 @@ describe('Your picks against the bot, on this device (ADR 0102)', () => {
 
   it('starts afresh from storage it can’t read', () => {
     const { storage, store } = memory();
-    store.set(BOT_PICKS_STORAGE_KEY, '{"series":-1}');
-    const picks = createBotPicks(storage, ids());
-    expect(picks.unsent()).toBeUndefined();
-    picks.count(1, rounds('a'), 'a', favouredOf);
-    expect(picks.unsent()?.series).toBe(1);
+    const good = {
+      device: 'd',
+      series: 2,
+      rounds: 3,
+      favoured: 1,
+      acked: { series: 1, rounds: 1, favoured: 1 },
+      lifetime: { rounds: 3, favoured: 1 },
+      counted: [7, 8],
+    };
+    store.set(BOT_PICKS_STORAGE_KEY, JSON.stringify(good));
+    expect(createBotPicks(storage, ids()).unacknowledged()).toStrictEqual({
+      rounds: 2,
+      favoured: 0,
+    });
+    for (const broken of [
+      '{"series":-1}',
+      'null',
+      '7',
+      '"text"',
+      '{not json',
+      JSON.stringify({ ...good, device: 1 }),
+      JSON.stringify({ ...good, favoured: 4 }),
+      JSON.stringify({ ...good, rounds: 2.5 }),
+      JSON.stringify({ ...good, acked: { series: 3, rounds: 3, favoured: 1 } }),
+      JSON.stringify({ ...good, acked: undefined }),
+      JSON.stringify({ ...good, lifetime: { rounds: 1, favoured: 2 } }),
+      JSON.stringify({ ...good, counted: ['7'] }),
+    ]) {
+      store.set(BOT_PICKS_STORAGE_KEY, broken);
+      const picks = createBotPicks(storage, ids());
+      expect(picks.unsent(), broken).toBeUndefined();
+      picks.count(1, rounds('a'), 'a', favouredOf);
+      expect(picks.unsent(), broken).toMatchObject({ device: 'id-1', series: 1, first: true });
+    }
   });
 });

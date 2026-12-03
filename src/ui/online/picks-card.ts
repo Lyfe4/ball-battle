@@ -2,8 +2,9 @@
 // player sent the favoured ball, in the record card's look (profile-record.ts). An account's comes
 // with its record (`/me/record`'s `picks`, one total on every device) plus this device's bot rounds
 // the server hasn't acknowledged yet; a guest's is this device's rounds against the bot. It asks the
-// server nothing of its own. Until an account's record is read the card keeps its place, as the
-// record's facts do: placeholder facts and its note's words, seen only after SKELETON_AFTER_MS.
+// server nothing of its own. Until an account's record is read the card keeps its place, drawn as a
+// real one with placeholder numbers and its note unseen, the whole card seen only after
+// SKELETON_AFTER_MS (unseenAtFirst), so nothing below it moves when the numbers come.
 import type { PickCounts } from '../../api/record.ts';
 import {
   PICKS_EMPTY,
@@ -13,16 +14,13 @@ import {
   type PicksScope,
 } from '../../screens/picks-text.ts';
 import { element } from '../dom.ts';
-import { SKELETON_AFTER_MS } from '../unseen.ts';
+import { unseenAtFirst } from '../unseen.ts';
 
 export interface PicksCard {
   readonly element: HTMLElement;
   /** Shows `counts`; undefined holds the card's place until they are known (the record's read). */
   show(counts: PickCounts | undefined, scope: PicksScope): void;
 }
-
-/** A note as long as a real one, held unseen in its place while the counts are read. */
-const NOTE_WHILE_LOADING: PickCounts = { rounds: 2, favoured: 1 };
 
 export function createPicksCard(): PicksCard {
   const root = element('section', 'friends-card profile-picks');
@@ -33,43 +31,34 @@ export function createPicksCard(): PicksCard {
   const note = element('p', 'friends-card-note');
   root.append(title, facts, note);
 
-  function fact(label: string, value: HTMLElement | string): HTMLElement {
-    const item = element('span', 'profile-fact');
-    const shown = typeof value === 'string' ? element('span', 'profile-fact-value', value) : value;
-    item.append(element('span', 'profile-fact-label', label), shown);
-    return item;
-  }
-
-  function loading(scope: PicksScope): void {
-    root.dataset['loading'] = '';
-    root.setAttribute('aria-busy', 'true');
-    facts.hidden = false;
-    facts.dataset['loading'] = '';
-    facts.replaceChildren(
-      ...picksFacts(NOTE_WHILE_LOADING).map((one) =>
-        fact(one.label, element('span', 'skeleton-block skeleton-line-short')),
-      ),
-    );
-    note.textContent = picksNote(NOTE_WHILE_LOADING, scope);
-    note.className = 'friends-card-note';
-    window.setTimeout(() => {
-      if (facts.dataset['loading'] !== undefined) facts.dataset['shown'] = '';
-    }, SKELETON_AFTER_MS);
-  }
-
-  function show(counts: PickCounts | undefined, scope: PicksScope): void {
-    if (counts === undefined) {
-      loading(scope);
-      return;
+  function show(known: PickCounts | undefined, scope: PicksScope): void {
+    const loading = known === undefined;
+    // A card as long as a real one while loading: two facts and a note of the same words.
+    const counts = known ?? { rounds: 2, favoured: 1 };
+    root.toggleAttribute('data-loading', loading);
+    // Its placeholder words are no one's numbers: read to no one until the real ones come.
+    if (loading) {
+      unseenAtFirst(root);
+      root.setAttribute('aria-hidden', 'true');
+    } else {
+      delete root.dataset['unseen'];
+      root.removeAttribute('aria-hidden');
     }
-    delete root.dataset['loading'];
-    root.removeAttribute('aria-busy');
-    delete facts.dataset['loading'];
-    delete facts.dataset['shown'];
     const none = counts.rounds === 0;
     facts.hidden = none;
     facts.replaceChildren(
-      ...(none ? [] : picksFacts(counts)).map((one) => fact(one.label, one.value)),
+      ...(none ? [] : picksFacts(counts)).map((fact) => {
+        const item = element('span', 'profile-fact');
+        item.append(
+          element('span', 'profile-fact-label', fact.label),
+          element(
+            'span',
+            loading ? 'skeleton-block skeleton-line-short' : 'profile-fact-value',
+            loading ? '' : fact.value,
+          ),
+        );
+        return item;
+      }),
     );
     note.textContent = none ? PICKS_EMPTY : picksNote(counts, scope);
     note.className = none ? 'friends-card-text' : 'friends-card-note';

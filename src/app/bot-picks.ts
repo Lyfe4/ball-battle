@@ -57,32 +57,28 @@ export interface BotPicks {
 
 const ZERO: Totals = { series: 0, rounds: 0, favoured: 0 };
 
-const whole = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
+const whole = (n: unknown): boolean => Number.isInteger(n) && (n as number) >= 0;
 
-function totalsOf(raw: unknown): Totals | undefined {
-  if (typeof raw !== 'object' || raw === null) return undefined;
-  const { series, rounds, favoured } = raw as Record<string, unknown>;
-  if (!whole(series) || !whole(rounds) || !whole(favoured) || favoured > rounds) return undefined;
-  return { series, rounds, favoured };
+/** Whole counts under `keys`, never more favoured than rounds. */
+function fine(raw: unknown, keys = ['series', 'rounds', 'favoured']): boolean {
+  const value = Object(raw) as Record<string, unknown>;
+  return (
+    keys.every((key) => whole(value[key])) && Number(value['favoured']) <= Number(value['rounds'])
+  );
 }
 
+/** What storage holds, if it is a whole tally this page wrote (anything else starts afresh). */
 function decode(raw: unknown): Stored | undefined {
-  if (typeof raw !== 'object' || raw === null) return undefined;
-  const value = raw as Record<string, unknown>;
-  const totals = totalsOf(value);
-  const lifetime = totalsOf({ series: 0, ...(value['lifetime'] as object) });
-  const acked = value['acked'] === null ? null : totalsOf(value['acked']);
-  const { device, counted } = value;
-  if (totals === undefined || lifetime === undefined || acked === undefined) return undefined;
-  if (typeof device !== 'string' || !Array.isArray(counted)) return undefined;
-  if (acked !== null && acked.series > totals.series) return undefined;
-  return {
-    ...totals,
-    device,
-    acked,
-    lifetime: { rounds: lifetime.rounds, favoured: lifetime.favoured },
-    counted: counted.filter((seed): seed is number => typeof seed === 'number'),
-  };
+  const value = Object(raw) as Partial<Stored>;
+  const { acked, counted } = value;
+  const ok =
+    typeof value.device === 'string' &&
+    Array.isArray(counted) &&
+    counted.every((seed) => typeof seed === 'number') &&
+    fine(value) &&
+    fine(value.lifetime, ['rounds', 'favoured']) &&
+    (acked === null || (fine(acked) && Number(acked?.series) <= Number(value.series)));
+  return ok ? (value as Stored) : undefined;
 }
 
 const less = (a: Totals, b: Totals | null): Totals =>
