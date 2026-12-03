@@ -287,3 +287,42 @@ to follow, and a newcomer read a favoured ball's loss as "X always beats Y" bein
    resets it, the hints switch leaves it alone: it is a line on the result, not a tip in the
    arena). What is stored is the round it was said under (the series' seed, the round and its
    two balls), so a reload shows it again under that round and under no other. A sudden death is no upset (`roundUpset`), so it never says it there.
+
+## Addendum (2026-12-04): every coach against what it explains
+
+An audit of every coach at 375 × 812, 390 × 664, 812 × 375, 667 × 320, 1280 × 800, 1440 × 900 and
+1920 × 1080 (photos before and after in `proposals-design2/built/coaches/`) found three faults.
+Settling shrank the coach to its title line, which moved the tray, the grid, the pool and the
+main action by 30 to 106 px. A phone turned sideways pointed the lineup's notch up at the sticky
+main button. And the draft's coach sat at the bottom of a desktop's left column and of the
+sideways column, its notch pointing down at nothing.
+
+- **Settled, it keeps its room.** Acted on, a coach loses its notch and its words go muted, in the
+  same box (`coach.css`, `settle`), so nothing around it moves. This replaces "keeps its title
+  line" above.
+- **Where each one points.**
+  - On a phone held upright, every coach sits over what it explains, its notch down.
+  - On a phone turned sideways, the lineup's and the draft's coaches sit in the left column with
+    their notch across at the balls to pick.
+  - On a desktop, the draft's coach sits under your picks with its notch up at them, and the
+    chosen ball's line goes under it.
+  - The pick's coaches ("Your first pick", "How Showdown goes", round 2's line) were already
+    right at every size.
+- **Nothing else moves at the first pick.**
+  - The bot's level row keeps its button's room once it becomes words.
+  - A ball landing in a narrow sideways slot no longer grows the trays: the icon is at most its
+    slot.
+  - On a phone held upright, the chosen ball's line waits for the whole first draft, since the
+    settled coach keeps the line's room. Beside and on a desktop it shows from the first choice.
+- **Checked in the browser** (`src/flows/coach-support.ts`): the notch's tip, read from the
+  coach's `::after` as drawn, points into its target's box within 40 px, the coach covers no main
+  action, ball or pick row, and the lineup's and the draft's surroundings stay put as they settle.
+  - The first-visit flow covers 1920 × 1080 and 390 × 664: all five coaches of the first series
+    and the first formats.
+  - The draft flow covers 1920 × 1080, 390 × 664 and both sideways sizes.
+  - `coach-placement-flow.ts` covers 375 × 812, 1280 × 800 and both sideways sizes: Blind,
+    Showdown and the draft, whose placements the first series' coaches share.
+  - 1440 × 900 has no browser project; the audit covers it.
+- **Still a scroll away** on a phone turned sideways (375 px tall or less): the lineup's and the
+  draft's coaches sit under the main action, which comes first. A live draft has no coach
+  (ADR 0095).

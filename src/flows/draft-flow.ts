@@ -18,6 +18,7 @@ import { READY_CARD_STORAGE_KEY, TIPS_STORAGE_KEY } from '../app/tips.ts';
 import { BOT_PICK_MS } from '../screens/series-draft.ts';
 import { FIRST_DRAFT_STEPS, TAKEN_NOTES, TOSS_TURN_LINE } from '../ui/draft-text.ts';
 import { check, linesOf, serious } from './a11y-flow.ts';
+import { checkDraftCoach, placesOf } from './coach-support.ts';
 import { controlProblems } from './controls-look-flow.ts';
 import { headerAnchors } from './frame-anchors-flow.ts';
 import { button, settle, until, visible } from './page-support.ts';
@@ -30,10 +31,13 @@ const textOf = (selector: string) => visible(selector)[0]?.textContent.trim();
 const phase = () => document.querySelector<HTMLElement>('#series')?.dataset['phase'];
 const upright = () => !matchMedia('(min-aspect-ratio: 5/4)').matches;
 const desktop = () => matchMedia('(min-width: 64rem) and (min-aspect-ratio: 5/4)').matches;
-/** Where the pool starts on the page (not the window: a click may scroll it into view). */
+/**
+ * Where the pool starts on the page (not the window: a click may scroll it into view), to a tenth
+ * of a pixel: Firefox scrolls by fractions, which leave the sum 0.00001 px off.
+ */
 const poolTop = () => {
   const box = visible('.draft-pool')[0]?.getBoundingClientRect();
-  return box === undefined ? undefined : box.top + window.scrollY;
+  return box === undefined ? undefined : Math.round((box.top + window.scrollY) * 10) / 10;
 };
 
 /** Problems found along the way, reported together at the end. */
@@ -84,17 +88,20 @@ function checkSides(where: string): void {
 }
 
 /**
- * The chosen ball's line, "About the <ball> ›" included: on a desktop from the first choice, beside
- * the first draft's coach too; on a phone, in the first draft, only once the first pick is made.
+ * The chosen ball's line, "About the <ball> ›" included: beside and on a desktop from the first
+ * choice, under the first draft's coach too; on a phone held upright, not in the first draft (the
+ * coach keeps its room, so there is none for the line).
  */
 function checkBallLine(where: string, teaches: boolean): void {
   // Shown or not by the layout's CSS (data-waits), so read as drawn.
   const line = visible('.draft-step .ball-line').find((node) => node.getClientRects().length > 0);
-  if (teaches && !desktop()) {
+  if (teaches && upright()) {
     expect(line, `${where}: the line waits behind the coach`).toBeUndefined();
     return;
   }
   expect(line?.textContent, `${where}: the chosen ball's line`).toMatch(/^[^:]+: .+About /);
+  // Beside, a first draft's line is under its coach, a scroll away on a phone turned sideways.
+  if (teaches && !desktop()) return;
   const box = line?.getBoundingClientRect();
   expect(box !== undefined && box.bottom <= window.innerHeight, `${where}: the line in view`).toBe(
     true,
@@ -102,6 +109,9 @@ function checkBallLine(where: string, teaches: boolean): void {
 }
 
 const turn = () => visible('.draft-turn')[0]?.dataset['turn'];
+/** What must not move as the first draft's coach settles, at the first pick. */
+const AROUND_COACH = ['.draft-pool', ".draft-tray[data-side='a']", '.draft-turn', '.ball-line'];
+
 const taken = () => visible('.draft-step .ball-tile[aria-disabled="true"]');
 
 /** The draft from its first pick to round 1's pick, choosing balls the hints favour. */
@@ -138,6 +148,7 @@ async function draft(level: string, teaches: boolean): Promise<void> {
   expect(textOf('.draft-turn-text')).toMatch(/^(Your pick|Bot picking…)$/);
   expect(visible('.draft-pool')[0]?.dataset['turn']).toBe(turn());
   checkFits(`the ${level} draft's start`);
+  if (teaches) checkDraftCoach(`the ${level} draft's coach`);
   await checkState(`the ${level} draft's start`);
   let picks = 0;
   /** What the banner said on each of the player's picks. */
@@ -194,8 +205,12 @@ async function draft(level: string, teaches: boolean): Promise<void> {
     expect(take?.textContent).toMatch(/^Take /);
     if (picks === 2) await checkState(`the ${level} draft, a ball chosen`);
     const before = taken().length;
+    const around = placesOf(AROUND_COACH);
     await click(take ?? document.body);
     picks += 1;
+    if (picks === 1 && teaches) {
+      expect(placesOf(AROUND_COACH), 'the coach settles; nothing moves').toStrictEqual(around);
+    }
     expect(taken().length, 'the ball taken out of the pool').toBe(before + 1);
     if (turn() === 'b' && picks >= 3) {
       // Mid-draft: the bot is picking, its waiting ball shows, the taken balls say whose.

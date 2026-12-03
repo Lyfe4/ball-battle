@@ -205,10 +205,10 @@ export function createDraftStep(
     trays.update({ a: draft.a, b: draft.b }, draft.size, side, trayNamesOf(them), hints.trays);
     // After a reload nothing was just chosen: the line tells the player's last pick.
     ballLine?.show(byId.get(told ?? draft.a.at(-1) ?? ''));
-    // The first draft's coach fills a phone until the first pick settles it: there the line waits
-    // for that moment, which already moves the screen, so a tap on a ball still moves nothing. A
-    // desktop has the room for both: it shows the line from the start (draft-desktop.css).
-    ballLine?.element.toggleAttribute('data-waits', view.tip !== undefined && draft.a.length === 0);
+    // The first draft's coach fills a phone held upright and keeps its room once settled: there
+    // the line waits while the coach is up, so nothing moves (draft-step.css). Beside and on a
+    // desktop there is room for both: the line shows from the start.
+    ballLine?.element.toggleAttribute('data-waits', view.tip !== undefined);
     // The clock took the player's pick: said once, briefly, in the turn line (a status, so read out).
     const line = tossing
       ? TOSS_TURN_LINE
