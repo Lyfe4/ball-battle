@@ -74,8 +74,35 @@ describe('who this device plays as', () => {
     const ended = await whoAmI(storage, '', () =>
       Promise.resolve({ ok: false, kind: 'error', status: 401, code: undefined, message: '' }),
     );
-    expect(ended).toStrictEqual({ kind: 'none' });
+    // The device had a player: the session ended without Log out (ADR 0102).
+    expect(ended).toStrictEqual({ kind: 'none', ended: true });
     expect(hasGuest(storage)).toBe(false);
+  });
+
+  it('says a session ended only where the device had a player, not for the hint alone', async () => {
+    const refused = () =>
+      Promise.resolve({
+        ok: false,
+        kind: 'error',
+        status: 401,
+        code: undefined,
+        message: '',
+      } as const);
+    expect(await whoAmI(memory(), HINT, refused)).toStrictEqual({ kind: 'none' });
+    const account = memory({ 'ballbattle.online.account': '1' });
+    expect(await whoAmI(account, '', refused)).toStrictEqual({ kind: 'none', ended: true });
+  });
+
+  it("brings the player's progress from the same read (ADR 0102)", async () => {
+    const progress = { generation: 2, facts: ['hint:archer'] };
+    expect(
+      await whoAmI(memory(), HINT, () => Promise.resolve(answer({ name: 'P 1', progress }))),
+    ).toStrictEqual({ kind: 'guest', progress });
+    expect(
+      await whoAmI(memory(), HINT, () =>
+        Promise.resolve(answer({ name: 'S', account: true, username: 'S', progress })),
+      ),
+    ).toStrictEqual({ kind: 'account', username: 'S', progress });
   });
 
   it('says it does not know when offline or failing, and keeps the device keys', async () => {

@@ -3,6 +3,7 @@
 - Status: Accepted (2026-11-27), the owner's choice of D1-D6 as the FTUE proposal recommended (Track
   C2, 2026-11-26, kept locally); built in one stack, 2026-11-27
 - Date: 2026-11-27
+- Amended by: ADR 0102 (the first series' state can come from the account; home waits for `/me` where it would jump)
 - Amends: ADR 0055 and 0081 (a first visit's Play tab has no box and no Free play), ADR 0081's
   Ranks tab (one card, not three)
 - Builds on: ADR 0025 (show less), ADR 0027 (no dead ends), ADR 0036 (teach once, per device), ADR

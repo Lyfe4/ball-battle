@@ -10,7 +10,7 @@ import {
   hasAccount,
   hasGuest,
   rememberAccount,
-  rememberGuest,
+  sessionEnded,
   type DeviceStorage,
 } from '../app/online-device.ts';
 import { writeSignInParams } from '../app/online-url.ts';
@@ -141,8 +141,15 @@ export function createSignIn(
           return;
         case 'age_unconfirmed':
         case 'unauthenticated':
-          // The device's guest is gone: it starts again with the 16+ question.
-          rememberGuest(host.storage, false);
+          // The device's guest is gone: a device that had one starts afresh, as after Log out
+          // (ADR 0102); one that never did starts again with the 16+ question.
+          if (
+            sessionEnded(host.storage, () => {
+              window.location.reload();
+            })
+          ) {
+            return;
+          }
           adult = false;
           start();
           return;

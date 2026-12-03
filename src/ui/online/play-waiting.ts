@@ -3,7 +3,7 @@
 // reader, unseen for SKELETON_AFTER_MS and then a skeleton over it (home.css), so a quick answer
 // shows nothing at all; or covered by the way back to a match, which sits in the same cell. Either
 // way `inert`: no tap, no focus.
-import { unseenAtFirst } from './friends-loading.ts';
+import { unseenAtFirst } from '../unseen.ts';
 
 /** How Play's row shows: pressable, waiting for the server, or covered by a way back. */
 export type PlayRowState = 'play' | 'waiting' | 'covered';

@@ -68,6 +68,8 @@ export const ERROR_CODES = [
   'friend_blocked',
   /** A report of a player with no username ("Player 1234" is the game's own name). */
   'nothing_to_report',
+  /** A profile already holds as many progress facts as it may (ADR 0102). */
+  'progress_full',
   /** The series names a ruleset whose frozen bundle this server doesn't have. */
   'ruleset_missing',
   'internal',

@@ -35,6 +35,7 @@ const TABLES = [
   'season_rewards',
   'series_seen',
   'friend_status_sweep',
+  'pick_tallies',
 ];
 
 describe('the game schema', () => {

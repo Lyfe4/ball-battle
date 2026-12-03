@@ -2,7 +2,7 @@
 // inbox-accept.browser.test.ts): the watch, its host's record, and the page's parts.
 import { vi } from 'vitest';
 import type { InboxResponse } from '../api/friends.ts';
-import { waitingCount } from './friends-text.ts';
+import { waitingCount } from './inbox-views.ts';
 import { createInboxWatch, INVITE_FOLD_MS } from './inbox-watch.ts';
 
 export const TOKEN = 'AbCdEfGhIjKlMnOpQrStUv';

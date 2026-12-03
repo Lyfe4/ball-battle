@@ -5,6 +5,7 @@
 // - POST switch: take the existing account a code or Google found, deleting the guest (as Forget
 //   me does; nothing is merged). DELETE switch: stay as the guest.
 // None of them runs during a live match or lobby (`in_a_match`, sign-in.ts).
+import { copyProgress } from '../db/progress.ts';
 import type { AuthOptions, SignInResponse } from '../../api/accounts.ts';
 import { signOut } from '../auth.ts';
 import { deleteUser } from '../auth-admin.ts';
@@ -75,6 +76,8 @@ export const authSwitch: RouteHandler = async (request, context) => {
   // Neither the guest nor the account may be in a live match or lobby; the pending cookie stays
   // if one is, so the player can finish and switch within its 10 minutes.
   await whileNotLive(context.deps, [guest.userId, pending.account.userId], async (db) => {
+    // The guest's progress goes with the player (ADR 0102): copied before the guest is deleted.
+    await copyProgress(db, guest.userId, pending.account.userId);
     await deleteUser(context.deps.config, guest.userId);
     await signInAs(db, context, pending.account);
   });

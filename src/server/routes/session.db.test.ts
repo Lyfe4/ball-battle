@@ -68,7 +68,11 @@ describe('making a guest', () => {
       expect(cookie).toContain(attribute);
     }
     expect(cookie).not.toMatch(/Domain=/i);
-    expect((await browser.call(me, 'GET', '/api/v1/me')).body).toStrictEqual(answer.body);
+    // /me also carries what the player has seen (ADR 0102): nothing yet for a new guest.
+    expect((await browser.call(me, 'GET', '/api/v1/me')).body).toStrictEqual({
+      ...(answer.body as object),
+      progress: { generation: 0, facts: [] },
+    });
   });
 
   it('stores when the player confirmed they are 16 or older, by database time', async () => {
@@ -85,7 +89,10 @@ describe('making a guest', () => {
     const first = await browser.call(me, 'GET', '/api/v1/me');
     const again = await browser.call(session, 'POST', '/api/v1/session', { adult: true });
     expect(again.status).toBe(200);
-    expect(again.body).toStrictEqual(first.body);
+    // The same player, as /me says it, less its progress (read by /me alone, ADR 0102).
+    const { progress, ...player } = first.body as { progress?: unknown };
+    expect(progress).toBeDefined();
+    expect(again.body).toStrictEqual(player);
   });
 
   it('tells Auth the IP Netlify saw, never a forwarding header the client sent', async () => {

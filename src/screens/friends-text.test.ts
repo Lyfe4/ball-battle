@@ -1,12 +1,13 @@
 // The Friends section's words (ADR 0079, PR (c)).
 import { describe, expect, it } from 'vitest';
+import { friendsTabLabel } from '../app/tabs.ts';
+import { waitingCount } from './inbox-views.ts';
 import type { InboxResponse } from '../api/friends.ts';
 import {
   BLOCK_STEP,
   personStatus,
   REMOVE_STEP,
   addedLine,
-  friendsTabLabel,
   challengeUnavailable,
   inGameLine,
   inGameWith,
@@ -14,7 +15,6 @@ import {
   endingLine,
   friendsTitle,
   gameName,
-  waitingCount,
 } from './friends-text.ts';
 
 const EMPTY = { code: '7KQ2M9XD', friends: [], incoming: [], outgoing: [], blocked: [] };

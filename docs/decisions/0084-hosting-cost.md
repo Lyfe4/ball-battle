@@ -79,3 +79,14 @@ record reads) or one query (the rest).
 - Tests set `Deps.readWeight` to 1 (exact counts); `read-count.db.test.ts` checks 0 and 10 on all
   three ways a read is counted, and fails if a look skips the window's count.
 - Not changed: the seen mark and the live heartbeat's presence write (they are the game's state).
+
+## Addendum (2026-12-03): progress writes (ADR 0102)
+
+`POST /api/v1/me/progress` is a new call, served by the `/me` function (warm on every visit, so no
+cold start of its own). A page writes only when it has something new, at a series' result, when it
+is hidden or closed, after a sign-in and after "Show all tips again": planned at 2 writes per synced
+player a day, 6 at most, about 1.4% of a player's calls (Mix F, 140 a player-day). At 200, 1,000 and
+10,000 daily players that is about 12k, 60k and 600k calls a month (about 5, 24 and 240 credits on
+Pro in Sydney). No new read: `/me` carries the facts in its one statement, and Profile's record
+carries "Your picks" in its own. Each write is one statement and one round trip, and a write with
+nothing new writes no row.

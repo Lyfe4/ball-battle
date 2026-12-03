@@ -4,7 +4,7 @@
 // page's reload.
 import { failureKindOf, FORGET_ME_URL, requestApi, type Fetch } from '../app/api.ts';
 import { forgetDevice, hasGuest, type DeviceStorage } from '../app/online-device.ts';
-import { failureLine } from './online-failure-text.ts';
+import { failureLine } from './failure-line.ts';
 
 /** Forget me's host (`ForgetMeHost` in `ui/online/forget-me.ts`); `send` is the page's own fetch. */
 export function forgetMeHost(
