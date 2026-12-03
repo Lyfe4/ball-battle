@@ -39,7 +39,7 @@ export function createArenaTicks(parts: TickParts): ArenaTicks {
 
   /** A tick's effects, at effect time `atMs`. */
   function apply(previous: WorldState, result: StepResult, atMs: number): void {
-    parts.effects.apply(result.events, atMs);
+    parts.effects.apply(result.events, atMs, previous);
     parts.rewinds.apply(result.events, atMs);
     parts.moments.apply(result.events, previous, result.world, atMs);
     parts.sourceChips.apply(result.events, atMs);

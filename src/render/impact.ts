@@ -2,16 +2,13 @@
 // the presentation clock should do, and which balls bounced off a wall. No canvas, no state.
 import { DT } from '../sim/constants.ts';
 import type { SimEvent, Vec2, WorldState } from '../sim/types.ts';
+import { hitStopOf } from './hits.ts';
 import { theme } from './theme.ts';
 
-/** All the damage one ball took in one tick, and where it was hit if the events say so. */
+/** All the damage one ball took in one tick. */
 export interface Impact {
   readonly targetId: string;
   readonly damage: number;
-  /** Contact point or arrow hit point; undefined for a zone strike. */
-  readonly point: Vec2 | undefined;
-  /** Unit vector the hit pushed along, for contact hits; undefined otherwise. */
-  readonly normal: Vec2 | undefined;
 }
 
 export interface WallBounce {
@@ -35,45 +32,20 @@ export function impactStrength(damage: number): number {
 
 /** Damage per ball for one tick, summed, in the order each ball was first hit. */
 export function impactsOf(events: readonly SimEvent[]): readonly Impact[] {
-  const impacts = new Map<
-    string,
-    { damage: number; point?: Vec2 | undefined; normal?: Vec2 | undefined }
-  >();
-  const contacts = new Map<string, { point: Vec2; normal: Vec2 }>();
-  const arrows = new Map<string, Vec2>();
+  const impacts = new Map<string, number>();
   for (const event of events) {
-    if (event.type === 'collision') {
-      const [a, b] = event.ballIds;
-      const { x, y } = event.normal;
-      // The first ball is pushed back against the normal, the second along it.
-      contacts.set(a, { point: event.point, normal: { x: 0 - x, y: 0 - y } });
-      contacts.set(b, { point: event.point, normal: event.normal });
-    }
-    if (event.type === 'projectileHit' || event.type === 'minionHit') {
-      arrows.set(event.targetId, event.point);
-    }
     if (event.type !== 'damage' || event.amount <= 0) continue;
-    const entry = impacts.get(event.targetId) ?? { damage: 0 };
-    entry.damage += event.amount;
-    const contact = event.cause === 'contact' ? contacts.get(event.targetId) : undefined;
-    entry.point ??= contact?.point ?? arrows.get(event.targetId);
-    entry.normal ??= contact?.normal;
-    impacts.set(event.targetId, entry);
+    impacts.set(event.targetId, (impacts.get(event.targetId) ?? 0) + event.amount);
   }
-  return [...impacts].map(([targetId, { damage, point, normal }]) => ({
-    targetId,
-    damage,
-    point,
-    normal,
-  }));
+  return [...impacts].map(([targetId, damage]) => ({ targetId, damage }));
 }
 
 const knockout = (events: readonly SimEvent[]): boolean =>
   events.some((event) => event.type === 'ballDefeated');
 
 /**
- * Hit-stop for a heavy hit (longer for a harder one) or a head-on lance, a longer one for a
- * knockout, and slow-mo
+ * Hit-stop for a heavy hit (longer for a harder one, hits.ts) or a head-on lance, a longer one
+ * for a knockout, and slow-mo
  * when the match ends by knockout. Reduced motion keeps the brief hit-stops (a pause is not
  * movement) but drops the slow-mo.
  */
@@ -83,17 +55,10 @@ export function feelOf(events: readonly SimEvent[], reducedMotion: boolean): Fee
     !reducedMotion && ended?.reason === 'knockout'
       ? { ms: theme.knockoutSlowMoRealMs, scale: theme.knockoutSlowMoScale }
       : undefined;
-  let hitStopMs = 0;
-  if (knockout(events)) {
-    hitStopMs = theme.knockoutHitStopMs;
-  } else {
-    const heaviest = Math.max(0, ...impactsOf(events).map((impact) => impact.damage));
-    if (heaviest >= theme.heavyHitDamage) {
-      const over =
-        (heaviest - theme.heavyHitDamage) / (theme.fullImpactDamage - theme.heavyHitDamage);
-      hitStopMs = theme.hitStopMinMs + (theme.hitStopMaxMs - theme.hitStopMinMs) * clamp01(over);
-    }
-  }
+  // A heavy hit's pause is longer for a harder one (hits.ts).
+  let hitStopMs = knockout(events)
+    ? theme.knockoutHitStopMs
+    : hitStopOf(Math.max(0, ...impactsOf(events).map((impact) => impact.damage)));
   // A Jouster's head-on lance (ADR 0077) always gets its beat, however little it dealt.
   if (events.some((event) => event.type === 'damage' && (event.times ?? 1) > 1)) {
     hitStopMs = Math.max(hitStopMs, theme.lanceHitStopMs);
