@@ -140,7 +140,12 @@
   display: none;
 }
 
+/* The room of the widest code ("WWWW-WWWW", 9.1em with its spacing), so the line wraps the same
+   before the code is read as after: a real code wider than the placeholder moved Copy down a line,
+   and the card under it, once the read landed after a paint (tab-switch-flow.ts, 0.094). */
 .friends-code-value {
+  display: inline-block;
+  min-width: 9.2em;
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
