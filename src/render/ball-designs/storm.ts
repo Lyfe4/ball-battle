@@ -1,5 +1,6 @@
 import { COOLDOWN_TICKS, nextStrikeTickOf } from '../../sim/balls/storm.ts';
 import type { BallState } from '../../sim/types.ts';
+import { mix } from '../ball-colors.ts';
 import { TAU } from '../circle.ts';
 import { theme } from '../theme.ts';
 import { chargeFraction } from './state.ts';
@@ -46,15 +47,6 @@ export function stormLook(ball: BallState, tick: number): { charge: number; flas
     charge: chargeFraction(next, tick, COOLDOWN_TICKS),
     flash: since >= 0 && since < CALL_TICKS ? 1 - since / CALL_TICKS : 0,
   };
-}
-
-/** `from` toward `to` by t, both '#rrggbb'. */
-export function mix(from: string, to: string, t: number): string {
-  const channel = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
-  const parts = [1, 3, 5].map((i) =>
-    Math.round(channel(from, i) + (channel(to, i) - channel(from, i)) * t),
-  );
-  return `rgb(${parts.join(',')})`;
 }
 
 /** A small integer hash to 0..1, the same on every engine. */

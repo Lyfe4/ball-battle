@@ -4,7 +4,8 @@ import { COOLDOWN_TICKS } from '../../sim/balls/storm.ts';
 import { getDefinition } from '../../sim/definitions.ts';
 import type { BallState } from '../../sim/types.ts';
 import { createWorld } from '../../sim/world.ts';
-import { mix, stormLook } from './storm.ts';
+import { mix } from '../ball-colors.ts';
+import { stormLook } from './storm.ts';
 
 const storm = (nextStrikeTick: number): BallState => {
   const world = createWorld(1, [
@@ -30,8 +31,8 @@ describe("the Storm's thunderhead (ADR 0100 addendum)", () => {
   });
 
   it('darkens as it charges', () => {
-    expect(mix('#cbd5e1', '#1e293b', 0)).toBe('rgb(203,213,225)');
-    expect(mix('#cbd5e1', '#1e293b', 1)).toBe('rgb(30,41,59)');
-    expect(mix('#000000', '#ffffff', 0.5)).toBe('rgb(128,128,128)');
+    expect(mix('#cbd5e1', '#1e293b', 0)).toBe('#cbd5e1');
+    expect(mix('#cbd5e1', '#1e293b', 1)).toBe('#1e293b');
+    expect(mix('#000000', '#ffffff', 0.5)).toBe('#808080');
   });
 });
