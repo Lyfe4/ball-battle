@@ -113,3 +113,40 @@ orange discs, not fire. Kept here as an addendum too: looks only, from state, no
   court, 343 px at 2×, Chromium, CPU slowed 6×, 300 frames each), about 0.4 ms;
   `frame-pacing.touch.browser.test.ts` passes. The style guide shows the flame's states and the
   patches through their life over their dashed circles, large and at phone size.
+
+## Addendum: the Quake's shockwave gathers and heaves (2026-12-03)
+
+The same feedback found the Quake's 0.2 s charge hard to see (the shared filling disc, grey on the
+dark floor) and its moment a thin pale ring. Of the two looks mocked up, the owner approved Quake
+B: rings gather toward the centre while it charges, then the ground heaves outward and the ball
+jolts. Looks only, from state, no sim change; the sound is unchanged.
+
+- **The charge** (`drawQuakeCharge`, `quake-shockwave.ts`): over the zone's faint area and pulsing
+  outline (kept, so the circle it will catch reads), three pale stone rings start at 1, 0.7 and 0.4
+  of its radius and shrink together to its centre, reaching it on the strike, brightening from 0.3
+  to 0.9 (`quakeRingsOf`, `zone-geometry.ts`, read from the zone's spawn and strike ticks). They
+  replace the filling disc for the Quake only (its design's `strike: 'shockwave'`).
+- **The strike** (`drawHeave`): a band of dust under a bright crest sweeps from 0.35 of the radius
+  out to its edge over the strike's 350 ms, fading. Nothing leaves the zone's circle; the style
+  guide draws the real circle dashed over every state. The mockup's clods of earth along the band
+  were left out (bytes, below).
+- **The ball jolts** (`quakeJoltOf`, `ball-designs/quake.ts`): its strata and fault shake down and
+  right and back, dying away over 10 ticks from each strike, inside its own circle. Read from the
+  state alone: the Quake is ready again on the tick its shockwave strikes (both 12 ticks after the
+  bounce), so `readyTick` is the strike's tick; a test plays a whole match and checks every strike
+  jolts its Quake that tick.
+- **Reduced motion**: the rings hold at 1, 0.66 and 0.33 and only brighten; the heave sits at the
+  zone's edge and fades; the ball never shakes.
+- **Measured**: a Quake has at most one charge and two heaves at once. That frame costs 5.9 ms
+  against 4.5 ms with today's look and 2.8 ms with no zone (the phone court, 343 px at 2×,
+  Chromium, CPU slowed 6×, 300 frames each, the canvas read back each frame), about 1.4 ms slowed
+  or 0.25 ms on a normal machine; the jolt costs nothing measurable. The band is one wide stroke,
+  not a filled ring, which was a fifth dearer. `frame-pacing.touch.browser.test.ts` passes.
+- **Bytes**: the first script was 0.3 kB from its budget, and the look took about 0.5 kB. Found
+  without raising a budget: Vite's modulepreload polyfill is off (`build.modulePreload`), about
+  0.4 kB: every browser the es2023 target reaches preloads modules itself except Safari 16, where
+  it only hurried a chunk's imports. Four unused theme tokens went too (`flareRing`, `flareTicks`,
+  `hydraBody`, `trapWidth`), and the Quake's sizes are constants beside its drawing, which the
+  minifier inlines. The online build's first script 136.8 of 137 kB, its scripts 205.4 of 207 kB.
+- The style guide shows the jolt (and none with reduced motion) as tiles, and a section of charges
+  at 25, 50 and 90% and heaves at 90, 50 and 20% strength, large and at phone size, moving and still.

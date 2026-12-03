@@ -122,6 +122,10 @@ export default defineConfig({
   plugins: [fontPreload()],
   build: {
     target: 'es2023',
+    // No modulepreload polyfill (about 0.4 kB gzipped of the first script, ADR 0100 addendum,
+    // Quake B): every browser es2023 reaches preloads modules itself but Safari 16, where the
+    // polyfill only hurried a chunk's imports; the chunks load the same without it.
+    modulePreload: { polyfill: false },
     // The game, and the privacy policy and terms as pages of their own (ADR 0069): plain HTML that
     // reads without the game's script. The dev-only pages (styleguide, brand, sounds) stay out.
     rolldownOptions: {

@@ -3,6 +3,7 @@ import { ownerColor } from './ball-colors.ts';
 import { BALL_DESIGNS } from './ball-designs/index.ts';
 import { boltPoints, strikeProgress } from './zone-geometry.ts';
 import { drawFirePatch } from './fire-patches.ts';
+import { drawHeave, drawQuakeCharge } from './quake-shockwave.ts';
 import type { Strike } from './effects.ts';
 import { drawBlast, drawBomb } from './bombs.ts';
 import { drawSnare, drawTrapSnap, isSnare } from './snares.ts';
@@ -44,7 +45,10 @@ export function drawZones(
     ctx.arc(x, y, zone.radius, 0, Math.PI * 2);
     ctx.fill();
 
-    if (progress > 0) {
+    const owner = world.balls.find((ball) => ball.id === zone.ownerId);
+    const strike = owner === undefined ? undefined : BALL_DESIGNS.get(owner.definitionId)?.strike;
+    if (strike === 'shockwave') drawQuakeCharge(ctx, zone, progress, reducedMotion);
+    else if (progress > 0) {
       ctx.globalAlpha = theme.zoneFillAlpha;
       ctx.beginPath();
       ctx.arc(x, y, zone.radius * progress, 0, Math.PI * 2);
@@ -58,8 +62,7 @@ export function drawZones(
     ctx.beginPath();
     ctx.arc(x, y, zone.radius - theme.zoneOutlineWidth / 2, 0, Math.PI * 2);
     ctx.stroke();
-    const owner = world.balls.find((ball) => ball.id === zone.ownerId);
-    if (owner !== undefined && BALL_DESIGNS.get(owner.definitionId)?.strike === undefined) {
+    if (owner !== undefined && strike === undefined) {
       drawLanding(ctx, zone, world.tick, reducedMotion);
     }
     ctx.restore();
@@ -98,29 +101,10 @@ function drawLanding(
   ctx.stroke();
 }
 
-/** A clean ring that sweeps out from part-way to the zone's edge as it fades. */
-function drawShockwave(
-  ctx: CanvasRenderingContext2D,
-  position: Strike['position'],
-  radius: number,
-  strength: number,
-): void {
-  const start = theme.shockwaveStart;
-  const ring = radius * (start + (1 - start) * (1 - strength)) - theme.shockwaveWidth / 2;
-  ctx.save();
-  ctx.globalAlpha = strength;
-  ctx.strokeStyle = theme.shockwaveRing;
-  ctx.lineWidth = theme.shockwaveWidth;
-  ctx.beginPath();
-  ctx.arc(position.x, position.y, Math.max(0, ring), 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-}
-
 /**
  * Zones that just struck, in the style of their owner's design: by default a fading flash over the
- * area and a lightning bolt down to its centre (a miss: a scorch and a thin bolt, ADR 0100); a shockwave is a clean ring sweeping out to the
- * zone's edge.
+ * area and a lightning bolt down to its centre (a miss: a scorch and a thin bolt, ADR 0100); a shockwave
+ * heaves the ground outward to the zone's edge (quake-shockwave.ts).
  */
 export function drawStrikes(
   ctx: CanvasRenderingContext2D,
@@ -142,7 +126,7 @@ export function drawStrikes(
       continue;
     }
     if (style === 'shockwave') {
-      drawShockwave(ctx, position, radius, strength);
+      drawHeave(ctx, strike, reducedMotion);
       continue;
     }
     // A burning patch shows its burns itself (fire-patches.ts): no flash or bolt.

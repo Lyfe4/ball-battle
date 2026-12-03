@@ -72,3 +72,28 @@ export function burnLook(
   const since = (tick - zone.strikeTick) % every;
   return { caught: 1, life, glow: Math.max(0, 1 - since / glowTicks) };
 }
+
+/** The Quake's charge rings: each one's share of the radius as it starts, all reaching the centre on the strike. */
+export const QUAKE_RINGS = [1, 0.7, 0.4] as const;
+/** The rings' alpha as the charge starts; it brightens to 0.9 on the strike. */
+export const QUAKE_RING_ALPHA = 0.3;
+/** The heave starts this share of the way out and sweeps to the zone's edge as it fades. */
+export const HEAVE_START = 0.35;
+
+/**
+ * The charge's three rings at `progress` (0 when the zone appears, 1 on its strike), as shares of
+ * the radius: each shrinks from its start to the centre, all three reaching it together. With
+ * reduced motion they hold their places (and only brighten, quakeRingAlpha).
+ */
+export function quakeRingsOf(progress: number, still: boolean): readonly number[] {
+  return QUAKE_RINGS.map((start) => (still ? start : start * (1 - progress)));
+}
+
+/** The rings' alpha at `progress`: they brighten as the strike nears. */
+export const quakeRingAlpha = (progress: number): number =>
+  QUAKE_RING_ALPHA + (0.9 - QUAKE_RING_ALPHA) * progress;
+
+/** How far out the heave's outer edge is, as a share of the radius: it sweeps out as it fades. */
+export function heaveReachOf(strength: number, still: boolean): number {
+  return still ? 1 : HEAVE_START + (1 - HEAVE_START) * (1 - strength);
+}

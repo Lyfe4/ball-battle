@@ -209,9 +209,21 @@ export const SECTIONS: readonly (readonly [string, readonly Tile[]])[] = [
     ],
   ],
   [
-    'Quake: rock strata broken by a fault line; its shockwaves are clean rings (below)',
+    'Quake: rock strata broken by a fault line; on each shockwave the strata jolt (its shockwaves below, ADR 0100 addendum)',
     [
       { label: 'idle', id: 'quake' },
+      {
+        label: 'shockwave strikes: the strata jolt',
+        id: 'quake',
+        abilityState: { readyTick: TICK },
+      },
+      { label: 'jolt swinging back', id: 'quake', abilityState: { readyTick: TICK - 2 } },
+      {
+        label: 'shockwave strikes, reduced motion: no jolt',
+        id: 'quake',
+        abilityState: { readyTick: TICK },
+        still: true,
+      },
       { label: 'hit flash', id: 'quake', flash: 0.6 },
       { label: 'mirror B', id: 'quake', repeat: true },
       { label: 'defeated', id: 'quake', defeated: true },

@@ -28,9 +28,7 @@ export const RA_POSEIDON_HYDRA = {
   raSpark: '#ffd166',
   raEmber: '#ff7a1a',
   raChar: '#2b1405',
-  /** Ra's flare: the ring that sweeps out to its reach, and how long it takes. */
-  flareRing: '#fff1b8',
-  flareTicks: 18,
+  /** Ra's flare: the ring's line, as it sweeps out to its reach. */
   flareLine: 14,
   /** How far past its edge Ra's charge glow reaches when full, as a fraction of r (≤ 0.12). */
   flareGlow: 0.12,
@@ -58,7 +56,6 @@ export const RA_POSEIDON_HYDRA = {
   hydraNeck: '#3fb886',
   hydraNeckBack: '#2c8f68',
   hydraFrill: '#4cc493',
-  hydraBody: '#1f9a78',
   hydraHorn: '#e9e2c4',
   hydraThroat: '#cfeccf',
   hydraMouth: '#5a1322',
