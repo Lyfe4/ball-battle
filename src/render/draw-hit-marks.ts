@@ -1,92 +1,15 @@
-// Draws the marks tracked in hit-marks.ts (ADR 0100), over the balls. Each holds its shape and
-// fades (the Sniper's trace under the balls, the rest over them); without reduced motion a burst's rays and ring grow outwards, a puff swells and its chips
-// fly, and "Direct!" pops up and rises. With reduced motion nothing grows, flies or rises: each is
-// drawn still where it starts and fades (ADR 0007 §4).
+// Draws the marks tracked in hit-marks.ts (ADR 0100). Each holds its shape and fades (the Sniper's
+// trace under the balls, a puff over them); without reduced motion a puff swells and its chips fly.
+// With reduced motion nothing grows or flies: each is drawn still where it starts and fades (ADR
+// 0007 §4).
 import type { DefinitionLookup, Vec2, WorldState } from '../sim/types.ts';
 import { ownerColor } from './ball-colors.ts';
-import type { BurstMark, DirectMark, HitMarkFrame, PuffMark, TraceMark } from './hit-marks.ts';
+import type { HitMarkFrame, PuffMark, TraceMark } from './hit-marks.ts';
 import { theme } from './theme.ts';
-import { TAU, strokeCircle } from './circle.ts';
+import { TAU } from './circle.ts';
 
 /** Eases out: fast at first, settling at the end. */
 const easeOut = (t: number): number => 1 - (1 - t) * (1 - t);
-
-/** The arena's one family (ADR 0032), for "Direct!". */
-const FONT_FAMILY = "'Bricolage Grotesque Variable', system-ui, sans-serif";
-
-/** Rays fanned along the contact plane, both sides: `each` a side, `spread` radians apart. */
-function rays(
-  ctx: CanvasRenderingContext2D,
-  { point, into }: BurstMark,
-  each: number,
-  inner: number,
-  length: number,
-  lean: number,
-): void {
-  const plane = Math.atan2(into.y, into.x) + Math.PI / 2;
-  ctx.beginPath();
-  for (const side of [0, Math.PI]) {
-    for (let index = 0; index < each; index++) {
-      // Leaning into the ball that was hit, so a glance's scuffs trail off along its surface.
-      const tilt = (side === 0 ? 1 : -1) * lean;
-      const angle = plane + side + (index - (each - 1) / 2) * theme.burstSpread + tilt;
-      const ux = Math.cos(angle);
-      const uy = Math.sin(angle);
-      ctx.moveTo(point.x + ux * inner, point.y + uy * inner);
-      ctx.lineTo(point.x + ux * (inner + length), point.y + uy * (inner + length));
-    }
-  }
-  ctx.stroke();
-}
-
-function drawBurst(ctx: CanvasRenderingContext2D, burst: BurstMark, still: boolean): void {
-  const t = burst.progress;
-  const grow = still ? 0 : theme.burstGrow * easeOut(t);
-  ctx.globalAlpha = 1 - t * t;
-  ctx.strokeStyle = theme.burstColor;
-  ctx.lineCap = 'round';
-  if (burst.kind === 'glance') {
-    ctx.lineWidth = theme.burstGlanceWidth;
-    rays(ctx, burst, 1, theme.burstInner + grow, theme.burstGlanceLength, 0.35);
-    return;
-  }
-  if (burst.kind === 'angled') {
-    ctx.lineWidth = theme.burstAngledWidth;
-    rays(ctx, burst, 2, theme.burstInner + grow, theme.burstAngledLength, 0);
-    return;
-  }
-  ctx.lineWidth = theme.burstHeadOnWidth;
-  rays(ctx, burst, 3, theme.burstInner + grow, theme.burstHeadOnLength, 0);
-  ctx.globalAlpha = (1 - t) * theme.burstRingAlpha;
-  ctx.lineWidth = theme.burstRingWidth;
-  strokeCircle(ctx, burst.point.x, burst.point.y, theme.burstRing + grow * 1.5);
-}
-
-function drawDirect(
-  ctx: CanvasRenderingContext2D,
-  { point, progress }: DirectMark,
-  courtSize: number,
-  still: boolean,
-): void {
-  const pop = still ? 1 : 1 + 0.3 * Math.max(0, 1 - progress / 0.2);
-  const rise = still ? 0 : theme.directRise * easeOut(progress);
-  const size = theme.directSize * pop;
-  const appear = still ? Math.min(1, progress / 0.15) : 1;
-  ctx.globalAlpha = Math.min(appear, progress < 0.65 ? 1 : (1 - progress) / 0.35);
-  ctx.font = `800 ${String(Math.round(size))}px ${FONT_FAMILY}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = size * 0.22;
-  ctx.strokeStyle = theme.directEdge;
-  ctx.fillStyle = theme.directFill;
-  // Kept on the court: never cut off by a wall it was bumped against.
-  const half = ctx.measureText(theme.directText).width / 2 + ctx.lineWidth;
-  const x = Math.min(courtSize - half, Math.max(half, point.x));
-  const y = Math.max(size / 2, point.y - theme.directLift - rise);
-  ctx.strokeText(theme.directText, x, y);
-  ctx.fillText(theme.directText, x, y);
-}
 
 function drawPuff(
   ctx: CanvasRenderingContext2D,
@@ -148,7 +71,7 @@ export function drawTrace(ctx: CanvasRenderingContext2D, { from, to, progress }:
   ctx.stroke();
 }
 
-/** Every hit mark over the balls: puffs first, then bursts, then "Direct!" on top. */
+/** Every shot's puff on the wall, over the balls. */
 export function drawHitMarks(
   ctx: CanvasRenderingContext2D,
   world: WorldState,
@@ -159,11 +82,9 @@ export function drawHitMarks(
   }: { readonly hitMarks?: HitMarkFrame | undefined; readonly reducedMotion: boolean },
 ): void {
   if (marks === undefined) return;
-  if (marks.bursts.length === 0 && marks.puffs.length === 0 && marks.directs.length === 0) return;
+  if (marks.puffs.length === 0) return;
   ctx.save();
   for (const puff of marks.puffs)
     drawPuff(ctx, puff, ownerColor(world.balls, definitions, puff.ownerId), reducedMotion);
-  for (const burst of marks.bursts) drawBurst(ctx, burst, reducedMotion);
-  for (const direct of marks.directs) drawDirect(ctx, direct, world.arena.size, reducedMotion);
   ctx.restore();
 }

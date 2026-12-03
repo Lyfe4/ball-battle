@@ -6,7 +6,8 @@ import { BALL_LOOKUP } from '../sim/balls/index.ts';
 import { formatOf, remainingOf } from '../sim/series.ts';
 import { courtDifference, sameCourt, type Court } from './court-compare.ts';
 import { frames } from './page-support.ts';
-import { paramOf, reload, shown, type Framed } from './reload-support.ts';
+import { lastPlayOf } from '../ui/series/series-view.ts';
+import { paramOf, reload, seriesPhase, shown, type Framed } from './reload-support.ts';
 
 export const storage = () => window.localStorage;
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -84,9 +85,25 @@ function compared(screen: Screen, expected: Screen) {
 }
 
 /**
- * Waits for the screen to stop changing (the ready moment's pop-in, a layout settling): the same
- * twice, 400 ms and at least two drawn frames apart. Frames, not only time: a loaded browser can
- * draw nothing for 400 ms, and the court mid-pop-in would then pass for settled.
+ * Whether the series screen still owes "How it was won" (ADR 0038): between rounds and at the
+ * result it tells the last play, worked out by replaying it in slices between frames
+ * (match-story-teller.ts), so a freshly opened screen shows it only once that replay is played. A
+ * throttled engine (WebKit) can take longer than `steady`'s 400 ms to play it, and the screen holds
+ * still meanwhile like a settled one.
+ */
+function storyOwed(framed: Framed): boolean {
+  const phase = seriesPhase(framed);
+  if (phase === 'none' || phase === 'playing') return false;
+  const session = loadSeries(storage, BALL_LOOKUP);
+  if (session === undefined || lastPlayOf(session.state) === undefined) return false;
+  return shown(framed, '#series .match-story').length === 0;
+}
+
+/**
+ * Waits for the screen to stop changing (the ready moment's pop-in, a layout settling, the story
+ * still being told): the same twice, 400 ms and at least two drawn frames apart, owing nothing.
+ * Frames, not only time: a loaded browser can draw nothing for 400 ms, and the court mid-pop-in
+ * would then pass for settled.
  */
 export async function steady(framed: Framed, court: boolean): Promise<Screen> {
   let last = screenOf(framed, court);
@@ -94,7 +111,7 @@ export async function steady(framed: Framed, court: boolean): Promise<Screen> {
     await wait(400);
     await frames(2, framed.win());
     const now = screenOf(framed, court);
-    if (sameScreen(now, last)) return now;
+    if (sameScreen(now, last) && !storyOwed(framed)) return now;
     last = now;
   }
   return last;

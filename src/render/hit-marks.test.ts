@@ -2,121 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { BALL_LOOKUP } from '../sim/balls/index.ts';
 import { getDefinition } from '../sim/definitions.ts';
 import { step } from '../sim/step.ts';
-import type { DamageEvent, SimEvent, WorldState } from '../sim/types.ts';
+import type { SimEvent, WorldState } from '../sim/types.ts';
 import { createWorld } from '../sim/world.ts';
-import {
-  bumpsOf,
-  burstKindOf,
-  burstMsOf,
-  createHitMarks,
-  firedLasersOf,
-  wallEndsOf,
-} from './hit-marks.ts';
+import { createHitMarks, firedLasersOf, wallEndsOf } from './hit-marks.ts';
 import { theme } from './theme.ts';
-
-const collision: SimEvent = {
-  type: 'collision',
-  tick: 10,
-  ballIds: ['ball-0', 'ball-1'],
-  point: { x: 500, y: 500 },
-  normal: { x: 1, y: 0 },
-  impulse: 800,
-};
-
-const bump = (
-  sourceId: string,
-  targetId: string,
-  multiplier: number,
-  more: Partial<DamageEvent> = {},
-): DamageEvent => ({
-  type: 'damage',
-  tick: 10,
-  targetId,
-  sourceId,
-  cause: 'contact',
-  amount: Math.round(26 * multiplier),
-  healthAfter: 50,
-  multiplier,
-  survivedLethal: false,
-  ...more,
-});
-
-describe('a bump says how head-on it was (ADR 0100)', () => {
-  it('reads a glance, an angled hit and a head-on hit from the multiplier', () => {
-    expect(burstKindOf(0.25)).toBe('glance');
-    expect(burstKindOf(0.49)).toBe('glance');
-    expect(burstKindOf(0.5)).toBe('angled');
-    expect(burstKindOf(0.89)).toBe('angled');
-    expect(burstKindOf(0.9)).toBe('headOn');
-    expect(burstKindOf(1)).toBe('headOn');
-    expect(burstMsOf('glance')).toBeLessThan(burstMsOf('headOn'));
-  });
-
-  it('bursts once for each ball hit, pointing into it, and labels a head-on bump once', () => {
-    const { bursts, directs } = bumpsOf([
-      collision,
-      bump('ball-0', 'ball-1', 1),
-      bump('ball-1', 'ball-0', 0.3),
-    ]);
-    expect(bursts.map(({ kind, into }) => [kind, into])).toStrictEqual([
-      ['headOn', { x: 1, y: 0 }],
-      ['glance', { x: -1, y: 0 }],
-    ]);
-    expect(directs).toStrictEqual([{ point: { x: 500, y: 500 } }]);
-    // Both ways head-on is still one hit: one label.
-    const both = bumpsOf([collision, bump('ball-0', 'ball-1', 1), bump('ball-1', 'ball-0', 0.95)]);
-    expect(both.bursts).toHaveLength(2);
-    expect(both.directs).toHaveLength(1);
-  });
-
-  it("leaves a Jouster's lance to its own look, and never labels over its ×3", () => {
-    const { bursts, directs } = bumpsOf([
-      collision,
-      bump('ball-0', 'ball-1', 1, { times: 3 }),
-      bump('ball-1', 'ball-0', 1),
-    ]);
-    expect(bursts).toHaveLength(1);
-    expect(directs).toStrictEqual([]);
-  });
-
-  it('ignores ability damage and a bump with no contact this tick', () => {
-    expect(bumpsOf([bump('ball-0', 'ball-1', 1)]).bursts).toStrictEqual([]);
-    const shot = bump('ball-0', 'ball-1', 1, { cause: 'ability', via: 'projectile' });
-    expect(bumpsOf([collision, shot]).bursts).toStrictEqual([]);
-  });
-
-  it('shows "Direct!" only when asked for (`?direct`)', () => {
-    const events = [collision, bump('ball-0', 'ball-1', 1)];
-    const world = createWorld(1, [
-      getDefinition(BALL_LOOKUP, 'brawler'),
-      getDefinition(BALL_LOOKUP, 'brawler'),
-    ]);
-    const off = createHitMarks({ direct: false });
-    off.apply(events, world, 0);
-    expect(off.frame(0).directs).toStrictEqual([]);
-    expect(off.frame(0).bursts).toHaveLength(1);
-    const on = createHitMarks({ direct: true });
-    on.apply(events, world, 0);
-    expect(on.frame(0).directs).toHaveLength(1);
-    expect(on.isActive(theme.directMs - 1)).toBe(true);
-    expect(on.isActive(theme.directMs)).toBe(false);
-    on.apply(events, world, 0);
-    on.reset();
-    expect(on.isActive(0)).toBe(false);
-  });
-
-  it('caps the bursts however many bumps land at once', () => {
-    const marks = createHitMarks({ direct: false });
-    const world = createWorld(1, [
-      getDefinition(BALL_LOOKUP, 'brawler'),
-      getDefinition(BALL_LOOKUP, 'brawler'),
-    ]);
-    for (let index = 0; index < 40; index++) {
-      marks.apply([collision, bump('ball-0', 'ball-1', 0.7)], world, index);
-    }
-    expect(marks.frame(40).bursts).toHaveLength(theme.burstCap);
-  });
-});
 
 describe('a miss shows (ADR 0100)', () => {
   const sniperWorld = (): WorldState =>
@@ -176,9 +65,9 @@ describe('a miss shows (ADR 0100)', () => {
     for (const [a, b] of [
       ['sniper', 'speedster'],
       ['archer', 'spartan'],
-      ['brawler', 'berserker'],
+      ['archer', 'archer'],
     ] as const) {
-      const marks = createHitMarks({ direct: true });
+      const marks = createHitMarks();
       let world = createWorld(8, [getDefinition(BALL_LOOKUP, a), getDefinition(BALL_LOOKUP, b)]);
       let most = 0;
       let seen = 0;
@@ -188,13 +77,12 @@ describe('a miss shows (ADR 0100)', () => {
         marks.apply(result.events, world, now);
         world = result.world;
         const frame = marks.frame(now);
-        const count =
-          frame.bursts.length + frame.directs.length + frame.puffs.length + frame.traces.length;
+        const count = frame.puffs.length + frame.traces.length;
         seen += count;
         most = Math.max(most, count);
       }
       expect(seen).toBeGreaterThan(0);
-      expect(most).toBeLessThanOrEqual(theme.burstCap + theme.puffCap);
+      expect(most).toBeLessThanOrEqual(theme.puffCap + 4);
     }
   });
 });
