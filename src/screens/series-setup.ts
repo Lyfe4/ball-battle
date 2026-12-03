@@ -58,8 +58,11 @@ export interface SeriesSetupHost {
   back(toParent: () => void): void;
   /** Leaves the setup for home (the setup's Back, arriving from a link). */
   exit(): void;
-  /** The setup is complete: play the series (Reveal and Showdown: with the player's round-1 pick). */
-  start(setup: SeriesSetup, firstPick?: string): void;
+  /**
+   * The setup is complete: play the series (Reveal and Showdown: with the player's round-1 pick).
+   * `coached`: set up under a first-time coach, so a tutorial (tutorial-pace.ts).
+   */
+  start(setup: SeriesSetup, firstPick?: string, coached?: boolean): void;
   /** An undecided series left with Back, which the rules and lineup offer to resume. */
   held(): SeriesState | undefined;
   /** Carries on with the held series. */
@@ -99,6 +102,8 @@ export function createSeriesSetup(
   let revealed: SeriesSetup | undefined = saved.revealed;
   /** A draft under way (ADR 0095), kept until its series starts. */
   let drafting: DraftSession | undefined = saved.drafting;
+  /** The revealed series was drafted under the first draft's coach (tutorial-pace.ts). */
+  let drafted = false;
 
   const guide = createSetupGuide(ballIds, lookup, () => ({ format, bestOf }));
   /** Counts the steps opened, so a search that outlives its lineup starts nothing. */
@@ -205,14 +210,14 @@ export function createSeriesSetup(
     };
     if (format !== 'blind') {
       revealed = setup;
+      drafted = false;
       remember();
       host.move(to('answer'));
       open('answer');
       return;
     }
     remember();
-    guide.taught('blind');
-    host.start(setup);
+    host.start(setup, undefined, guide.taught('blind'));
   }
 
   const answer = createAnswerStep(lookup, {
@@ -228,8 +233,10 @@ export function createSeriesSetup(
       // Started, the series is saved as a series: the answer step can't be reopened (ADR 0025).
       revealed = undefined;
       remember();
-      guide.taught(formatOf(series));
-      host.start(series, ball);
+      // Set up under a first-time coach (this format's, or the first draft's): a tutorial.
+      const coached = guide.taught(formatOf(series)) || drafted;
+      drafted = false;
+      host.start(series, ball, coached);
     },
   });
 
@@ -245,8 +252,9 @@ export function createSeriesSetup(
       });
     },
     // The drafted series' round 1 takes the draft's entry: Back from it leaves the setup.
-    done: (setup) => {
+    done: (setup, coached) => {
       revealed = setup;
+      drafted = coached;
       remember();
       host.replace(to('answer'));
       open('answer');

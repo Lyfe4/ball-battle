@@ -85,13 +85,13 @@ export function createSeriesScreens(
     resume: () => {
       resume();
     },
-    start: (series, firstPick) => {
+    start: (series, firstPick, coached) => {
       // From the round-1 answer this replaces it: the series is one entry, so Back can't reopen
       // the answer (ADR 0025).
       navigation.go((url) => {
         writeSeriesModeParams(url, series.format, 'play', series.bestOf);
       });
-      play.start(series, false, firstPick);
+      play.start(series, false, firstPick, coached);
       // After the start, so the arena is on screen to take focus.
       host.started();
     },

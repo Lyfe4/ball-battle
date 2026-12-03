@@ -37,8 +37,11 @@ export interface DraftHost {
   save(session: DraftSession | undefined): void;
   /** Back from the draft (the draft stays saved). */
   back(): void;
-  /** Both sides have their balls: the series to play, round 1's pick next. */
-  done(setup: SeriesSetup): void;
+  /**
+   * Both sides have their balls: the series to play, round 1's pick next. `coached`: drafted under
+   * the first draft's coach, so its series is a tutorial (tutorial-pace.ts).
+   */
+  done(setup: SeriesSetup, coached: boolean): void;
   /** The level chosen here becomes the bot's (ADR 0046). */
   level(level: string): void;
 }
@@ -143,10 +146,11 @@ export function createDraftFlow(balls: readonly BallDefinition[], host: DraftHos
     if (setup === undefined) return;
     timer = window.setTimeout(() => {
       timer = undefined;
+      const coached = teaching;
       teaching = false;
       session = undefined;
       host.save(undefined);
-      host.done(setup);
+      host.done(setup, coached);
     }, DRAFT_DONE_MS);
   }
 
