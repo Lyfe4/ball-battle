@@ -11,6 +11,7 @@
 // 'graduated' (it was played here and is over: the new ways to play wear "New" until tried) and
 // 'done' (skipped, or a device that played before: everything, nothing marked new).
 import type { Format } from '../sim/series.ts';
+import type { FactHolder, FirstFact } from './progress-facts.ts';
 
 export const FIRST_SERIES_STORAGE_KEY = 'ballbattle.firstSeries';
 /** The formats a graduated device has chosen in What to play: their "New" tag is gone. */
@@ -45,9 +46,12 @@ const LATER_WAYS: readonly Way[] = ['showdown', 'blind', 'draft'];
 
 type State = 'guided' | 'graduated' | 'done';
 
+/** The ladder (ADR 0102): a device takes the highest state it knows, and done beats graduated. */
+const RANK: Readonly<Record<State, number>> = { guided: 0, graduated: 1, done: 2 };
+
 export type FirstSeriesStorage = () => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-export interface FirstSeries {
+export interface FirstSeries extends FactHolder {
   /** False while the guided first series is ahead (or under way); true for everyone else. */
   done(): boolean;
   /** The guided first series starts (Play): remembered, so the keys it writes can't end it. */
@@ -153,6 +157,29 @@ export function createFirstSeries(storage: FirstSeriesStorage): FirstSeries {
       taught.add(format);
       write(storage, FORMATS_TAUGHT_STORAGE_KEY, [...taught].join(','));
       return true;
+    },
+    facts() {
+      const now = state();
+      const first: FirstFact | undefined = now === 'guided' ? undefined : now;
+      return [
+        ...(first === undefined ? [] : [`first:${first}`]),
+        ...[...chosen].map((way) => `chose:${way}`),
+        ...[...taught].map((way) => `coach:${way}`),
+      ];
+    },
+    absorb(parts) {
+      const chosenBefore = chosen.size;
+      for (const way of parts.chose) chosen.add(way);
+      if (chosen.size !== chosenBefore) {
+        write(storage, FORMATS_CHOSEN_STORAGE_KEY, [...chosen].join(','));
+      }
+      const taughtBefore = taught.size;
+      for (const way of parts.coach) taught.add(way);
+      if (taught.size !== taughtBefore) {
+        write(storage, FORMATS_TAUGHT_STORAGE_KEY, [...taught].join(','));
+      }
+      // Last, so a listener (home) redraws with the ways already learnt.
+      if (parts.first !== undefined && RANK[parts.first] > RANK[state()]) become(parts.first);
     },
     takeDraftBox() {
       if (state() === 'guided' || taught.has('draft')) return false;
