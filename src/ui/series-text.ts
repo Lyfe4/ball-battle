@@ -279,5 +279,11 @@ export function resultWords(
 /** Over a round or a series won by the side the marks favoured less (ADR 0024 addendum of 2026-11-29). */
 export const UPSET = 'Upset!';
 
+/**
+ * Under the story of the first round this device sees its favoured ball (▲ or ▲▲) lose, once ever
+ * (feedback 1, 8A): a mark says who is favoured, never who wins.
+ */
+export const FAVOURED_LOSS_LINE = 'Favoured is never certain: about 2 in 3.';
+
 /** Under a lost series in which the player's picks were favoured in more rounds (upsets.ts). */
 export const PICKS_RIGHT_LINE = 'Your picks were right. Unlucky this time.';

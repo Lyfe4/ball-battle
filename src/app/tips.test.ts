@@ -126,4 +126,17 @@ describe('tips', () => {
     expect(later.takeFrameTip()).toBe(true);
     expect(createTips(storage).takeFrameTip()).toBe(false);
   });
+
+  it('says favoured is never certain once ever, across page loads, hints on or off, until a reset', () => {
+    const { storage } = memory();
+    const tips = createTips(storage);
+    tips.setEnabled(false);
+    expect(tips.takeFavouredLoss()).toBe(true);
+    expect(tips.takeFavouredLoss()).toBe(false);
+    const later = createTips(storage);
+    expect(later.takeFavouredLoss()).toBe(false);
+    later.reset();
+    expect(later.takeFavouredLoss()).toBe(true);
+    expect(createTips(storage).takeFavouredLoss()).toBe(false);
+  });
 });

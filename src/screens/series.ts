@@ -9,6 +9,7 @@ import { writeHomeParams } from '../app/route.ts';
 import { seriesRound } from '../app/screen-rules.ts';
 import { writeSeriesModeParams } from '../app/series-url.ts';
 import type { Navigation } from '../app/navigation.ts';
+import type { Tips } from '../app/tips.ts';
 import { createSeriesController, type SeriesController } from './series-play.ts';
 import { createSeriesSetup, type SeriesSetupFlow } from './series-setup.ts';
 import type { SeriesPanelRoots } from '../ui/series-panel.ts';
@@ -29,6 +30,8 @@ export interface SeriesScreensHost {
   showFinished(world: WorldState, seed: number): void;
   /** Where the series is kept across a reload (ADR 0042). */
   readonly storage: SaveStorage;
+  /** What this device has been shown: the favoured-loss line is once ever (tips.ts). */
+  readonly tips: Pick<Tips, 'takeFavouredLoss'>;
   /** Counts every world put on the arena (the series checks its match is still there). */
   worldsShown(): number;
   /** A series started (the screen is now the series being played). */
@@ -130,6 +133,7 @@ export function createSeriesScreens(
     firstSeriesOver: () => {
       firstSeries.finish();
     },
+    takeFavouredLoss: () => host.tips.takeFavouredLoss(),
     leave: (left) => {
       navigation.back(() => {
         host.replaceWith((url) => {

@@ -49,7 +49,6 @@ const stage = getElement('stage', HTMLElement);
 installSymbolTooltips();
 // A diagnostic for a real phone: `?frames` shows the frame rate (ADR 0063 addendum).
 installFrameMeter(new URL(window.location.href).searchParams);
-const canvas = getElement('arena', HTMLCanvasElement);
 const hudRoot = getElement('hud-status', HTMLDivElement);
 // A tab left open across a deploy says so at a calm moment (ADR 0066).
 const newVersion = installNewVersion(getElement('update-notice', HTMLDivElement));
@@ -149,6 +148,7 @@ const seriesScreens = createSeriesScreens(
       showWorld(world, seed, true);
     },
     storage,
+    tips,
     worldsShown: () => worldsShown,
     started: () => {
       arena.focus();
@@ -230,7 +230,7 @@ const router = createRouter(
 );
 
 const arena = createArena(
-  canvas,
+  getElement('arena', HTMLCanvasElement),
   getElement('arena-container', HTMLDivElement),
   BALL_LOOKUP,
   createWorld(state.seed, [
@@ -245,10 +245,10 @@ const arena = createArena(
       (router.current() === 'home' && home.isWaiting() && arena.introOver()),
     frameTip: createFrameTip(getElement('frame-tip', HTMLParagraphElement), tips),
     // A live fight plays at 1x, gently catching up with the server's moment (ADR 0053, 0063).
-    speed: () =>
+    speed: (tick) =>
       online.isLive()
         ? online.liveRate(arena.playedMs())
-        : playbackSpeedFor(router.current(), state.speed),
+        : playbackSpeedFor(router.current(), state.speed, series.paceAt(tick)),
     afterTicks: (world) => {
       series.settle(world);
       online.settle(world);

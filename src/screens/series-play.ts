@@ -25,6 +25,8 @@ import { matchWorld, playToEnd } from '../sim/series-verify.ts';
 import type { DefinitionLookup, WorldState } from '../sim/types.ts';
 import { createSeriesPanel, type SeriesPanelRoots, type SeriesPhase } from '../ui/series-panel.ts';
 import { lastPlayOf } from '../ui/series/series-view.ts';
+import { favouredLost } from '../ui/series/upsets.ts';
+import { seriesPace } from '../app/tutorial-pace.ts';
 
 /** What the series needs from the page around it. */
 export interface SeriesHost {
@@ -55,6 +57,8 @@ export interface SeriesHost {
   isFirstSeries(setup: SeriesSetup): boolean;
   /** The first series is over, finished or left: home shows everything from now on. */
   firstSeriesOver(): void;
+  /** True the first time this device sees its favoured ball lose a round (tips.ts), once ever. */
+  takeFavouredLoss(): boolean;
 }
 
 export interface SeriesController {
@@ -95,8 +99,14 @@ export interface SeriesController {
   /**
    * Starts a series, replacing any held one. `fromLink` shows the full link at once and replays its
    * picks; `firstPick` is the player's round-1 pick in Reveal or Showdown, made on the setup screen.
+   * `coached`: set up under a format's first-time coach, so a tutorial (tutorial-pace.ts).
    */
-  start(setup: SeriesSetup, fromLink?: boolean, firstPick?: string): void;
+  start(setup: SeriesSetup, fromLink?: boolean, firstPick?: string, coached?: boolean): void;
+  /**
+   * How fast the round on the arena plays at `tick`, times the chosen speed: a tutorial series'
+   * rounds (the guided first series, or one `coached`) start slower; every other plays at 1.
+   */
+  paceAt(tick: number): number;
   /** Records the match on screen once it has finished; safe to call every frame. */
   settle(world: WorldState): void;
   /**
@@ -122,6 +132,10 @@ export function createSeriesController(
   let phase: SeriesPhase = 'playing';
   /** The series in hand is the guided first series: kept to its end, though the device moves on. */
   let guided = false;
+  /** Started under a format's first-time coach (its first draft, Showdown or Blind): a tutorial. */
+  let coached = false;
+  /** The round whose story says favoured is never certain, once ever on this device (8A). */
+  let favouredLoss: number | undefined;
 
   /** Sets the series in hand and saves it, so a reload finds it as it is now. */
   function keep(next: SeriesSession | undefined): void {
@@ -208,13 +222,20 @@ export function createSeriesController(
     });
   }
 
-  function start(setup: SeriesSetup, fromLink = false, firstPick?: string): void {
+  function start(
+    setup: SeriesSetup,
+    fromLink = false,
+    firstPick?: string,
+    isCoached = false,
+  ): void {
     const bot = botOf(setup);
     let started = resolvePicks(beginSession(setup, fromLink), bot);
     if (firstPick !== undefined && awaitingPick(started.state) === 'a') {
       started = resolvePicks(pickInSession(started, firstPick), bot);
     }
     guided = host.isFirstSeries(setup);
+    coached = isCoached;
+    favouredLoss = undefined;
     keep(started);
     onScreen = true;
     phase = 'playing';
@@ -229,6 +250,8 @@ export function createSeriesController(
 
   return {
     isPlaying: () => onScreen && session !== undefined,
+    paceAt: (tick) =>
+      seriesPace(onScreen && phase === 'playing' && ours() && (guided || coached), tick),
     roundOnArena: () => session !== undefined && ours(),
     phase: () => (onScreen && session !== undefined ? phase : undefined),
     hasSeries: () => session !== undefined,
@@ -250,6 +273,8 @@ export function createSeriesController(
     adopt(saved) {
       session = saved;
       guided = host.isFirstSeries(saved.state.setup);
+      // A reload forgets the coach: only the guided series keeps its slower starts.
+      coached = false;
       onScreen = false;
       shownAt = -1;
     },
@@ -293,9 +318,15 @@ export function createSeriesController(
         settled,
         linkState: withLinkPicks(session),
         guided,
+        favouredLoss,
       });
       if (shown === phase) return;
       phase = shown;
+      // A round's result is up: the first the player's favoured ball lost says so, once ever.
+      const last = session.state.rounds.at(-1);
+      if (shown !== 'playing' && last !== undefined && favouredLost(session.state.setup, last)) {
+        if (host.takeFavouredLoss()) favouredLoss = session.state.rounds.length - 1;
+      }
       host.layoutChanged();
       // The round is over: focus moves to what the player does next.
       if (phase !== 'playing') panel.focusAction();

@@ -235,6 +235,11 @@ export interface SeriesMoment {
    */
   readonly guided?: boolean;
   /**
+   * The round (an index) whose story says, once ever on this device, that favoured is never certain:
+   * the first the player's favoured ball lost (feedback 1, 8A; `Tips.takeFavouredLoss`).
+   */
+  readonly favouredLoss?: number | undefined;
+  /**
    * Who must pick now, when a server says so (an online series, ADR 0052): Showdown's opener is
    * due from both sides at once, which the sim records A first. Offline it is the sim's own.
    */

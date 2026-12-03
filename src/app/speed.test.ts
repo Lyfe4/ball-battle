@@ -73,4 +73,12 @@ describe('playbackSpeedFor', () => {
       expect(playbackSpeedFor(screen, 1)).toBe(1);
     }
   });
+
+  it('slows only a series round, by its pace, and a pace of 1 is today’s speed', () => {
+    expect(playbackSpeedFor('series', 2, 0.75)).toBe(1.5);
+    expect(playbackSpeedFor('series', 1, 1)).toBe(1);
+    expect(playbackSpeedFor('series', 2)).toBe(2);
+    expect(playbackSpeedFor('match', 1, 0.75)).toBe(1);
+    expect(playbackSpeedFor('home', 2, 0.75)).toBe(1);
+  });
 });
