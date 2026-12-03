@@ -4,7 +4,9 @@
  * (the bot's level, or how against a friend) and the length, then the format and the picking with
  * their rules, so it fits a phone turned sideways. Each group keeps its label on its buttons,
  * never stretched apart to a taller neighbour's height (a third column broke all of this when
- * Picking came, 2026-11-29: names clipped, checks over them, rows out of line).
+ * Picking came, 2026-11-29: names clipped, checks over them, rows out of line). On a phone the
+ * bot's level comes last, under the picking, as before; beside it is second in who's column
+ * (play-sheet.ts moves it, so the reading order is the order shown).
  */
 .play-sheet-groups,
 .play-sheet-column {
@@ -23,16 +25,20 @@
 
 /*
  * A button is never narrower than its name and padding: a long name ("Showdown") takes room from
- * its row's shorter ones rather than being cut. A name with a hint under it sits a little lower, so
- * the chosen check (choice.css, on the top right corner) clears it in a row of three on a phone.
+ * its row's shorter ones rather than being cut. Its label stays centred.
  */
 .play-sheet-group .segmented-button {
   min-width: max-content;
   padding: 6px 4px;
 }
 
-.play-sheet-group .segmented-button:has(.segmented-hint) {
-  padding-block: 13px 4px;
+/*
+ * On a phone the formats are as wide as their names plus an even share of the row, so "Showdown"
+ * has room beside it for the chosen check (choice.css, on the top right corner), never a label
+ * moved off its centre. The other rows keep even widths.
+ */
+.play-sheet-format .segmented-button {
+  flex: 1 1 auto;
 }
 
 @media (min-aspect-ratio: 5/4) {
@@ -45,9 +51,19 @@
     column-gap: var(--space-gutter);
   }
 
-  /* Room either side for the chosen check, however narrow the row. */
-  .play-sheet-group .segmented-button {
+  /* Even widths, with room either side for the chosen check however narrow the row. */
+  .play-sheet-group .segmented-button,
+  .play-sheet-format .segmented-button {
+    flex: 1;
     padding-inline: calc(var(--choice-badge) / 2 + 2px);
+  }
+
+  /*
+   * A name with a hint under it: the same room above as below, so the pair stays centred and the
+   * check clears the name where the row has no width to spare (a phone turned sideways, 667 x 320).
+   */
+  .play-sheet-group .segmented-button:has(.segmented-hint) {
+    padding-block: 12px;
   }
 }
 

@@ -194,13 +194,12 @@ describe('the Play tab’s mode box (ADR 0081, Option B)', () => {
     expect(dialog.contains(document.activeElement)).toBe(true);
     expect(document.activeElement?.id).toBe('play-sheet-title');
     expect(groups()).toStrictEqual([
-      // Who (the bot's level), the length, then the rules: the box's own order.
       { name: 'Against', choices: ['vs Bot', 'vs Friend'], chosen: ['vs Bot'] },
-      { name: 'Bot', choices: ['Easy', 'Normal', 'Hard'], chosen: ['Normal'] },
       { name: 'Length', choices: ['Best of 3', 'Best of 5'], chosen: ['Best of 5'] },
       { name: 'Format', choices: ['Reveal', 'Showdown', 'Blind'], chosen: ['Reveal'] },
       // How the lineups are picked (ADR 0095); the flows' device picks blind (browser-setup.ts).
       { name: 'Picking', choices: ['Draft', 'Blind'], chosen: ['Blind'] },
+      { name: 'Bot', choices: ['Easy', 'Normal', 'Hard'], chosen: ['Normal'] },
     ]);
     // A format is heard with how it plays.
     expect(choice('Reveal').getAttribute('aria-label')).toBe('Reveal, take turns');
