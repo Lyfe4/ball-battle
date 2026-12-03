@@ -81,7 +81,8 @@ were hard to find on a phone (at the foot of every page, 2 to 4.8 screens down).
    most, the link has its own) is kept from the first frame, so a tap changes words, never the
    layout. After a reload it tells the tray's last ball. In a device's first draft it waits behind
    the coach until the first pick, which already moves the screen (at 390 x 664 the coach and the
-   line together pushed the pool under the main action). Beside and on a desktop it ends the left
-   column. Against the
+   line together pushed the pool under the main action); on a desktop it never waits (2026-12-04:
+   it was missing beside the first draft's coach, though the room was there; `data-waits`, hidden
+   only below the desktop query). Beside and on a desktop it ends the left column. Against the
    bot only: a live lineup or draft runs on a clock, and leaving it for a page there would cost a
    pick, so those screens are unchanged.

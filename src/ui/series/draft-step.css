@@ -152,6 +152,14 @@
   white-space: nowrap;
 }
 
+/*
+ * The chosen ball's line waits behind a device's first draft's coach until the first pick: a phone
+ * has no room for both (draft-step.ts). A desktop shows it from the start (draft-desktop.css).
+ */
+.draft-step > .ball-line[data-waits] {
+  display: none;
+}
+
 /* The pool, and the coin toss over it while it plays: it covers the balls, never pushes them. */
 .draft-pool {
   position: relative;

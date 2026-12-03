@@ -83,6 +83,24 @@ function checkSides(where: string): void {
   }
 }
 
+/**
+ * The chosen ball's line, "About the <ball> ›" included: on a desktop from the first choice, beside
+ * the first draft's coach too; on a phone, in the first draft, only once the first pick is made.
+ */
+function checkBallLine(where: string, teaches: boolean): void {
+  // Shown or not by the layout's CSS (data-waits), so read as drawn.
+  const line = visible('.draft-step .ball-line').find((node) => node.getClientRects().length > 0);
+  if (teaches && !desktop()) {
+    expect(line, `${where}: the line waits behind the coach`).toBeUndefined();
+    return;
+  }
+  expect(line?.textContent, `${where}: the chosen ball's line`).toMatch(/^[^:]+: .+About /);
+  const box = line?.getBoundingClientRect();
+  expect(box !== undefined && box.bottom <= window.innerHeight, `${where}: the line in view`).toBe(
+    true,
+  );
+}
+
 const turn = () => visible('.draft-turn')[0]?.dataset['turn'];
 const taken = () => visible('.draft-step .ball-tile[aria-disabled="true"]');
 
@@ -153,6 +171,7 @@ async function draft(level: string, teaches: boolean): Promise<void> {
       const before = poolTop();
       await click(favoured ?? tiles[0] ?? document.body);
       expect(poolTop(), 'a choice moves nothing').toBe(before);
+      if (picks === 0) checkBallLine(`the ${level} draft's first choice`, teaches);
     }
     if (theirs.length > 0) {
       // The chosen ball against each of the bot's: a mark under each, and the line in words.
