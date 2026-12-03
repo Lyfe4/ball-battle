@@ -1,5 +1,6 @@
 import { COOLDOWN_TICKS, nextStrikeTickOf } from '../../sim/balls/storm.ts';
 import type { BallState } from '../../sim/types.ts';
+import { TAU } from '../circle.ts';
 import { theme } from '../theme.ts';
 import { chargeFraction } from './state.ts';
 import type { BallDesign, Painter } from './types.ts';
@@ -64,7 +65,7 @@ function cloud(p: Painter, r: number, puffs: readonly (readonly number[])[], col
   p.beginPath();
   for (const [x = 0, y = 0, size = 0] of puffs) {
     p.moveTo((x + size) * r, y * r);
-    p.arc(x * r, y * r, size * r, 0, Math.PI * 2);
+    p.arc(x * r, y * r, size * r, 0, TAU);
   }
   p.fill();
 }

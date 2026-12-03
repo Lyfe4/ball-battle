@@ -11,7 +11,7 @@ import { generateSeed } from '../app/fresh-seed.ts';
 import { getDefinition } from '../sim/definitions.ts';
 import type { BallDefinition, DefinitionLookup, WorldState } from '../sim/types.ts';
 import { createWorld } from '../sim/world.ts';
-import { element } from '../ui/dom.ts';
+import { newButton } from '../ui/dom.ts';
 import type { BallInfoLink } from '../ui/balls/ball-link.ts';
 import { createQuickSetup } from '../ui/quick-setup.ts';
 
@@ -87,16 +87,14 @@ export function createQuickController(
     },
   });
 
-  const changeBalls = element('button', 'hud-button', 'Change balls');
-  changeBalls.type = 'button';
+  const changeBalls = newButton('hud-button', 'Change balls');
   // Back to the setup this match came from (a Back, not a second copy of it), ADR 0025.
   changeBalls.addEventListener('click', () => {
     host.go((url) => {
       writePickParams(url, state.matchup);
     });
   });
-  const home = element('button', 'hud-button', 'Home');
-  home.type = 'button';
+  const home = newButton('hud-button', 'Home');
   home.addEventListener('click', () => {
     host.goHome();
   });

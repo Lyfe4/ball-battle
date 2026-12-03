@@ -2,7 +2,7 @@
 // card (coming-soon.ts, ADR 0090 D5) that reads nothing, saying ranked is coming, and a way on:
 // play a friend now. It ships to production once it holds one real thing.
 import { createComingSoon } from '../ui/coming-soon.ts';
-import { element } from '../ui/dom.ts';
+import { element, newButton } from '../ui/dom.ts';
 import { createScreenHeader } from '../ui/screen-header.ts';
 import { RANKS } from './ranks-text.ts';
 
@@ -25,8 +25,7 @@ export function createRanks(root: HTMLElement, host: RanksHost): RanksScreen {
   const header = createScreenHeader(RANKS.title, 'Back', host.back, { tab: 'ranks' });
   const body = element('div', 'ranks');
   const card = createComingSoon(RANKS.card.title, [], RANKS.card.line);
-  const play = element('button', 'hud-button hud-button-primary', RANKS.button);
-  play.type = 'button';
+  const play = newButton('hud-button hud-button-primary', RANKS.button);
   play.addEventListener('click', host.playFriend);
   // One card and its way on under it, one column at every size (ADR 0090 addendum): the card says
   // it once, where an intro over it said it twice.

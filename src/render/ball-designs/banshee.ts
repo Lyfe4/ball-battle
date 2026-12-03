@@ -7,6 +7,7 @@ import { FIRST_WAIL_TICK, nextWailTickOf, WAIL_EVERY_TICKS } from '../../sim/bal
 import type { BallState } from '../../sim/types.ts';
 import { theme } from '../theme.ts';
 import type { BallDesign, Painter } from './types.ts';
+import { TAU, fillCircle } from '../circle.ts';
 
 /** Where it is in its wail, read from its state on `tick`: each 0 to 1. */
 export interface WailMoment {
@@ -90,7 +91,7 @@ export const bansheeDesign: BallDesign = {
     const reach = LOCK_REACH + LOCK_LIFT * wail;
     const [first] = LOCK_GAPS;
     // Over the top, the plain edge; then down through the locks, back round to the start.
-    p.arc(0, 0, r, LOCK_GAPS[LOCK_GAPS.length - 1] ?? 0, first + Math.PI * 2);
+    p.arc(0, 0, r, LOCK_GAPS[LOCK_GAPS.length - 1] ?? 0, first + TAU);
     for (let index = 1; index < LOCK_GAPS.length; index++) {
       const from = LOCK_GAPS[index - 1] ?? 0;
       const to = LOCK_GAPS[index] ?? 0;
@@ -128,14 +129,10 @@ export const bansheeDesign: BallDesign = {
       p.rotate(-side * EYE.tilt);
       p.scale(EYE.rx / EYE.ry, 1);
       p.fillStyle = accent;
-      p.beginPath();
-      p.arc(0, 0, EYE.ry * r, 0, Math.PI * 2);
-      p.fill();
+      fillCircle(p, 0, 0, EYE.ry * r);
       p.restore();
       p.fillStyle = theme.bansheeWail;
-      p.beginPath();
-      p.arc(side * EYE.x * r, (EYE.y + 0.03) * r, EYE.glint * r, 0, Math.PI * 2);
-      p.fill();
+      fillCircle(p, side * EYE.x * r, (EYE.y + 0.03) * r, EYE.glint * r);
     }
     const open = Math.max(
       MOUTH.rest + (MOUTH.breath - MOUTH.rest) * breath,
@@ -146,9 +143,7 @@ export const bansheeDesign: BallDesign = {
     p.save();
     p.translate(0, MOUTH.y * r);
     p.scale(1, open / width);
-    p.beginPath();
-    p.arc(0, 0, width * r, 0, Math.PI * 2);
-    p.fill();
+    fillCircle(p, 0, 0, width * r);
     p.restore();
   },
 };

@@ -6,6 +6,7 @@ import { clampGap, drawJawTrap } from './ball-designs/jaw-trap.ts';
 import type { Strike } from './effects.ts';
 import { ownerColor } from './ball-colors.ts';
 import { theme } from './theme.ts';
+import { TAU, fillCircle } from './circle.ts';
 
 /** True for a snare: a zone that can be set off and holds what it catches. */
 export function isSnare(zone: ZoneState): boolean {
@@ -96,9 +97,7 @@ export function drawTrapSnap(
   const travel = reducedMotion ? 0.5 : t;
   ctx.globalAlpha = strength * theme.trapPuffAlpha;
   ctx.fillStyle = theme.hunterPelt;
-  ctx.beginPath();
-  ctx.arc(0, 0, reach * (1.1 + 0.6 * travel), 0, Math.PI * 2);
-  ctx.fill();
+  fillCircle(ctx, 0, 0, reach * (1.1 + 0.6 * travel));
   const count = Math.min(theme.trapDustCount, DUST.length);
   for (let k = 0; k < count; k++) {
     const [dx, dy, spread] = DUST[k] ?? [0, 0, 1];
@@ -114,7 +113,7 @@ export function drawTrapSnap(
       ctx.fillRect(-reach * 0.18, -reach * 0.04, reach * 0.36, reach * 0.08);
       ctx.restore();
     } else {
-      ctx.arc(dx * out, dy * out, reach * theme.trapDustSize * (1 - 0.4 * t), 0, Math.PI * 2);
+      ctx.arc(dx * out, dy * out, reach * theme.trapDustSize * (1 - 0.4 * t), 0, TAU);
       ctx.fill();
     }
   }

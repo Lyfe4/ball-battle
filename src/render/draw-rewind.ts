@@ -1,6 +1,7 @@
 // Draws the Chrono's rewind (ADR 0034). The rewinds themselves are tracked in rewind.ts.
 import type { RewindTrail } from './rewind.ts';
 import { theme } from './theme.ts';
+import { fillCircle } from './circle.ts';
 
 /**
  * Draws each rewind under the balls: the dotted trail back to where the ball landed, and a ghost
@@ -26,9 +27,7 @@ export function drawRewinds(
     ctx.setLineDash([]);
     ctx.globalAlpha = strength * theme.rewindGhostAlpha;
     ctx.fillStyle = colorOf(ballId);
-    ctx.beginPath();
-    ctx.arc(from.x, from.y, radiusOf(ballId), 0, Math.PI * 2);
-    ctx.fill();
+    fillCircle(ctx, from.x, from.y, radiusOf(ballId));
     ctx.restore();
   }
 }

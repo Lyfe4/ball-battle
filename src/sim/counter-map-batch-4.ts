@@ -1,6 +1,7 @@
 // Counter-map entries for batch 4: the Chrono, Titan and Inferno (ADR 0034), one per pair with every
 // earlier ball and each other. The map is in counter-map.ts; its checks in scripts/counter-map.ts.
 import type { CounterEntry } from './counter-map.ts';
+import { pair } from './counter-pair.ts';
 
 /**
  * Each counter was measured before it was kept (ADR 0034). The Chrono's rewind undoes the last
@@ -17,76 +18,19 @@ import type { CounterEntry } from './counter-map.ts';
 export const BATCH_FOUR_ENTRIES: readonly CounterEntry[] = [
   // The Chrono.
   // The Titan.
-  {
-    x: 'brawler',
-    y: 'titan',
-    intended: 'even',
-  },
-  {
-    x: 'titan',
-    y: 'speedster',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'titan',
-    y: 'frost',
-    intended: 'even',
-  },
-  {
-    x: 'thorns',
-    y: 'titan',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'titan',
-    y: 'magnet',
-    intended: 'even',
-  },
-  {
-    x: 'titan',
-    y: 'necromancer',
-    intended: 'even',
-  },
+  pair('brawler', 'titan', 'even'),
+  pair('titan', 'speedster', 'x', 'edge'),
+  pair('titan', 'frost', 'even'),
+  pair('thorns', 'titan', 'x', 'edge'),
+  pair('titan', 'magnet', 'even'),
+  pair('titan', 'necromancer', 'even'),
   // The Inferno.
-  {
-    x: 'brawler',
-    y: 'inferno',
-    intended: 'even',
-  },
-  {
-    x: 'speedster',
-    y: 'inferno',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'inferno',
-    y: 'frost',
-    intended: 'even',
-  },
-  {
-    x: 'inferno',
-    y: 'thorns',
-    intended: 'x',
-    level: 'edge',
-  },
-  {
-    x: 'magnet',
-    y: 'inferno',
-    intended: 'even',
-  },
-  {
-    x: 'inferno',
-    y: 'necromancer',
-    intended: 'x',
-    level: 'edge',
-  },
+  pair('brawler', 'inferno', 'even'),
+  pair('speedster', 'inferno', 'x', 'edge'),
+  pair('inferno', 'frost', 'even'),
+  pair('inferno', 'thorns', 'x', 'edge'),
+  pair('magnet', 'inferno', 'even'),
+  pair('inferno', 'necromancer', 'x', 'edge'),
   // The three with each other.
-  {
-    x: 'inferno',
-    y: 'titan',
-    intended: 'even',
-  },
+  pair('inferno', 'titan', 'even'),
 ];

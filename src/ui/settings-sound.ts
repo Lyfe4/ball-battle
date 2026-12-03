@@ -3,7 +3,7 @@
 // new level as it is let go, so the player hears what they chose. Saved per device by sound.ts.
 import { DEFAULT_SOUND } from '../app/sound-settings.ts';
 import { cue, setSoundSettings, soundSettings } from '../sound/sound.ts';
-import { element } from './dom.ts';
+import { element, newButton } from './dom.ts';
 
 export function createSoundSettings(): { element: HTMLElement; refresh(): void } {
   const row = element('div', 'settings-sound');
@@ -26,8 +26,7 @@ export function createSoundSettings(): { element: HTMLElement; refresh(): void }
   });
 
   // The menu's switch, without its words: the row's word says what it is.
-  const toggle = element('button', 'settings-switch settings-sound-switch');
-  toggle.type = 'button';
+  const toggle = newButton('settings-switch settings-sound-switch');
   toggle.setAttribute('role', 'switch');
   toggle.setAttribute('aria-label', 'Sound effects');
   // It taps once it has switched (below), so turning sound on is heard too.

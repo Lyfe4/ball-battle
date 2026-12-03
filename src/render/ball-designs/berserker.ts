@@ -2,6 +2,7 @@ import { MAX_RAGE, rageOf } from '../../sim/balls/berserker.ts';
 import { theme } from '../theme.ts';
 import { rageCrackCount } from './state.ts';
 import type { BallDesign, Painter } from './types.ts';
+import { fillCircle } from '../circle.ts';
 
 type Point = readonly [number, number];
 
@@ -88,13 +89,9 @@ export const berserkerDesign: BallDesign = {
     p.stroke();
     if (full) {
       p.fillStyle = accent;
-      p.beginPath();
-      p.arc(0, 0, width * 0.95, 0, Math.PI * 2);
-      p.fill();
+      fillCircle(p, 0, 0, width * 0.95);
       p.fillStyle = theme.highlight;
-      p.beginPath();
-      p.arc(0, 0, width * 0.5, 0, Math.PI * 2);
-      p.fill();
+      fillCircle(p, 0, 0, width * 0.5);
     }
     p.restore();
   },

@@ -9,11 +9,12 @@
 import { jousterStateOf, type JousterState } from '../../sim/balls/jouster.ts';
 import { theme } from '../theme.ts';
 import type { BallDesign, DesignView, Painter } from './types.ts';
+import { clamp01 } from '../curves.ts';
 
 /** How far down the lance is on `tick`: 0 raised, 1 lowered (the second before and through a charge). */
 export function lanceDown(state: JousterState, tick: number): number {
   if (state.charging) return 1;
-  return Math.min(1, Math.max(0, 1 - (state.nextCharge - tick) / theme.lanceLowerTicks));
+  return clamp01(1 - (state.nextCharge - tick) / theme.lanceLowerTicks);
 }
 
 type Point = readonly [number, number];

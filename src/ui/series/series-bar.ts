@@ -3,7 +3,7 @@
 // is fought on a phone it is the score line instead (ADR 0039): "Round 2 · You 1–0 Bot ▾", which
 // opens the full track, so the court keeps the screen.
 import type { SeriesSetup } from '../../sim/series.ts';
-import { element, setText } from '../dom.ts';
+import { element, setText, newButton } from '../dom.ts';
 import { aboutLine, aboutParts } from '../series-text.ts';
 import { BOT_SEATS, type Seats } from './seats.ts';
 import { createSettingsToggle } from '../settings-menu.ts';
@@ -62,8 +62,7 @@ export function createSeriesBar(track?: TrackControl): SeriesBar {
   bar.append(about);
 
   // The score line: a disclosure for the full track. Only a series panel with a track has one.
-  const score = element('button', 'series-bar-score');
-  score.type = 'button';
+  const score = newButton('series-bar-score');
   const scoreWords = element('span', 'series-bar-score-text');
   // "Round 2 · " on its own, so a screen whose header already names the round can drop it.
   const scoreRound = element('span', 'series-bar-score-round');

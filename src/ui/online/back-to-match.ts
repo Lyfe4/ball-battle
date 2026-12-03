@@ -4,7 +4,7 @@
 // it leads back to is over.
 import type { CurrentMatch } from '../../api/live.ts';
 import { busyOnClick } from '../busy-button.ts';
-import { element, setText } from '../dom.ts';
+import { element, setText, newButton } from '../dom.ts';
 import { backWords, type BackWords } from './back-to-match-text.ts';
 
 export interface HomeBack<T> {
@@ -22,8 +22,7 @@ export function createHomeBack<T>(
   wordsOf: (item: T) => BackWords,
 ): HomeBack<T> {
   const root = element('div', 'home-back-match');
-  const button = element('button', 'hud-button hud-button-primary home-play');
-  button.type = 'button';
+  const button = newButton('hud-button hud-button-primary home-play');
   const label = element('span', 'home-play-label');
   const meta = element('span', 'home-play-meta');
   button.append(label, meta);
