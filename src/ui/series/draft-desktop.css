@@ -64,6 +64,11 @@
     min-height: round(up, calc(4 * 1.35em + 2 * var(--space-small)), 1px);
   }
 
+  /* It never waits behind the first draft's coach here: there is room for both (draft-step.ts). */
+  .draft-step > .ball-line[data-waits] {
+    display: block;
+  }
+
   .draft-step > .draft-guide,
   .draft-step:not(:has(> .resume-card:not([hidden]))) > .draft-guide {
     grid-area: 6 / 1;
