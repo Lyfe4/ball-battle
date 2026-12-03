@@ -4,8 +4,8 @@ import type { ZoneState } from '../sim/types.ts';
 import type { Strike } from './effects.ts';
 import { theme } from './theme.ts';
 import { heaveReachOf, quakeRingAlpha, quakeRingsOf } from './zone-geometry.ts';
+import { TAU, strokeCircle } from './circle.ts';
 
-const TAU = Math.PI * 2;
 const RING_WIDTH = 7;
 const CREST_WIDTH = 10;
 const BAND_WIDTH = 56;
@@ -47,14 +47,10 @@ export function drawHeave(ctx: CanvasRenderingContext2D, strike: Strike, still: 
   ctx.globalAlpha = strength * BAND_ALPHA;
   ctx.strokeStyle = theme.quakeDust;
   ctx.lineWidth = band;
-  ctx.beginPath();
-  ctx.arc(x, y, outer - band / 2, 0, TAU);
-  ctx.stroke();
+  strokeCircle(ctx, x, y, outer - band / 2);
   ctx.globalAlpha = strength;
   ctx.strokeStyle = theme.quakeStone;
   ctx.lineWidth = CREST_WIDTH;
-  ctx.beginPath();
-  ctx.arc(x, y, Math.max(0, outer - CREST_WIDTH / 2), 0, TAU);
-  ctx.stroke();
+  strokeCircle(ctx, x, y, Math.max(0, outer - CREST_WIDTH / 2));
   ctx.restore();
 }

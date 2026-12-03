@@ -5,6 +5,7 @@ import type { Strike } from './effects.ts';
 import { strikeProgress } from './zone-geometry.ts';
 import { theme } from './theme.ts';
 import type { ZoneState } from '../sim/types.ts';
+import { TAU, fillCircle, strokeCircle } from './circle.ts';
 
 /** One bomb lying on the floor, under the balls like every zone. */
 export function drawBomb(
@@ -20,22 +21,16 @@ export function drawBomb(
   ctx.save();
   ctx.fillStyle = color;
   ctx.globalAlpha = theme.bombAreaAlpha;
-  ctx.beginPath();
-  ctx.arc(x, y, zone.radius, 0, Math.PI * 2);
-  ctx.fill();
+  fillCircle(ctx, x, y, zone.radius);
   ctx.globalAlpha = theme.bombReachAlpha;
   ctx.strokeStyle = color;
   ctx.lineWidth = theme.bombRingWidth;
   ctx.setLineDash([...theme.bombReachDash]);
-  ctx.beginPath();
-  ctx.arc(x, y, zone.radius - theme.bombRingWidth / 2, 0, Math.PI * 2);
-  ctx.stroke();
+  strokeCircle(ctx, x, y, zone.radius - theme.bombRingWidth / 2);
   ctx.setLineDash([]);
   ctx.globalAlpha = armed ? 1 : theme.bombUnarmedAlpha;
   ctx.fillStyle = theme.bombBody;
-  ctx.beginPath();
-  ctx.arc(x, y, body, 0, Math.PI * 2);
-  ctx.fill();
+  fillCircle(ctx, x, y, body);
   ctx.lineWidth = theme.bombRingWidth;
   ctx.stroke();
   // The fuse: an arc that shrinks clockwise from the top as the blast nears.
@@ -44,7 +39,7 @@ export function drawBomb(
   ctx.lineCap = 'round';
   ctx.beginPath();
   const start = -Math.PI / 2;
-  ctx.arc(x, y, body + theme.bombFuseWidth, start, start + Math.PI * 2 * fuseLeft);
+  ctx.arc(x, y, body + theme.bombFuseWidth, start, start + TAU * fuseLeft);
   ctx.stroke();
   ctx.restore();
 }
@@ -58,14 +53,10 @@ export function drawBlast(
   ctx.save();
   ctx.globalAlpha = strength * theme.blastFlashMaxAlpha;
   ctx.fillStyle = theme.blastFlash;
-  ctx.beginPath();
-  ctx.arc(position.x, position.y, radius, 0, Math.PI * 2);
-  ctx.fill();
+  fillCircle(ctx, position.x, position.y, radius);
   ctx.globalAlpha = strength;
   ctx.strokeStyle = theme.blastRing;
   ctx.lineWidth = theme.blastRingWidth;
-  ctx.beginPath();
-  ctx.arc(position.x, position.y, Math.max(0, ring), 0, Math.PI * 2);
-  ctx.stroke();
+  strokeCircle(ctx, position.x, position.y, Math.max(0, ring));
   ctx.restore();
 }

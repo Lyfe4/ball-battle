@@ -8,6 +8,7 @@ import type { WorldState } from '../sim/types.ts';
 import { tonguesOf } from './fire-tongues.ts';
 import { burnLook, idNumber } from './zone-geometry.ts';
 import { theme } from './theme.ts';
+import { fillCircle, strokeCircle } from './circle.ts';
 
 type Zone = WorldState['zones'][number];
 
@@ -66,9 +67,7 @@ export function drawFirePatch(
     // Catching: an ember at the centre, growing.
     ctx.globalAlpha = theme.burnAlpha * 1.6 * caught;
     ctx.fillStyle = theme.burnFill;
-    ctx.beginPath();
-    ctx.arc(x, y, r * 0.3 * caught, 0, Math.PI * 2);
-    ctx.fill();
+    fillCircle(ctx, x, y, r * 0.3 * caught);
     ctx.restore();
     return;
   }
@@ -79,9 +78,7 @@ export function drawFirePatch(
   // The warm floor of the fire, brighter just after a burn.
   ctx.globalAlpha = (theme.burnAlpha + (theme.burnPulseAlpha - theme.burnAlpha) * glow) * fade;
   ctx.fillStyle = theme.burnFill;
-  ctx.beginPath();
-  ctx.arc(x, y, r * 0.72, 0, Math.PI * 2);
-  ctx.fill();
+  fillCircle(ctx, x, y, r * 0.72);
   for (const flame of tonguesOf(zone, tick, still)) {
     ctx.globalAlpha = fade;
     ctx.fillStyle = theme.fireTongue;
@@ -93,8 +90,6 @@ export function drawFirePatch(
   ctx.globalAlpha = fade * theme.fireRimAlpha;
   ctx.strokeStyle = theme.burnEdge;
   ctx.lineWidth = theme.burnEdgeWidth;
-  ctx.beginPath();
-  ctx.arc(x, y, r - theme.burnEdgeWidth / 2, 0, Math.PI * 2);
-  ctx.stroke();
+  strokeCircle(ctx, x, y, r - theme.burnEdgeWidth / 2);
   ctx.restore();
 }

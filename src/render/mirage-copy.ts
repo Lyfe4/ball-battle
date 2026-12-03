@@ -7,6 +7,7 @@ import type { WorldState } from '../sim/types.ts';
 import { drawMirage, wavyCircle } from './ball-designs/mirage.ts';
 import type { CopyPopMoment } from './moments.ts';
 import { theme } from './theme.ts';
+import { strokeCircle } from './circle.ts';
 
 /** Every live Mirage's copy while it shows. `colorOf` is the ball's colour as drawn. */
 export function drawCopies(
@@ -77,9 +78,7 @@ export function drawCopyPops(
       if (own <= 0 || own >= 1) continue;
       const out = reducedMotion ? 0.5 : 1 - (1 - own) * (1 - own);
       ctx.globalAlpha = (1 - own) * (1 - ring * 0.25);
-      ctx.beginPath();
-      ctx.arc(point.x, point.y, radius * 0.6 + theme.copyPopReach * out, 0, Math.PI * 2);
-      ctx.stroke();
+      strokeCircle(ctx, point.x, point.y, radius * 0.6 + theme.copyPopReach * out);
     }
     ctx.restore();
   }

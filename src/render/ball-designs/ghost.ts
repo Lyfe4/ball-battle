@@ -1,4 +1,5 @@
 import type { BallDesign } from './types.ts';
+import { fillCircle } from '../circle.ts';
 
 /** Eyes as [x, y, width, height] fractions of r; rounder and bigger at small size. */
 const EYES = { x: 0.24, y: -0.12, width: 0.13, height: 0.2 } as const;
@@ -22,13 +23,9 @@ export const ghostDesign: BallDesign = {
       p.save();
       p.translate(side * eyes.x * r, eyes.y * r);
       p.scale(1, eyes.height / eyes.width);
-      p.beginPath();
-      p.arc(0, 0, eyes.width * r, 0, Math.PI * 2);
-      p.fill();
+      fillCircle(p, 0, 0, eyes.width * r);
       p.restore();
     }
-    p.beginPath();
-    p.arc(0, mouth.y * r, mouth.radius * r, 0, Math.PI * 2);
-    p.fill();
+    fillCircle(p, 0, mouth.y * r, mouth.radius * r);
   },
 };

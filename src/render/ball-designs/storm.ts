@@ -2,6 +2,7 @@ import { COOLDOWN_TICKS, nextStrikeTickOf } from '../../sim/balls/storm.ts';
 import { theme } from '../theme.ts';
 import { chargeFraction, stormFlicker } from './state.ts';
 import type { BallDesign } from './types.ts';
+import { TAU } from '../circle.ts';
 
 /** The cloud's puffs, as [x, y, radius] fractions of r. */
 const PUFFS: readonly (readonly [number, number, number])[] = [
@@ -32,7 +33,7 @@ export const stormDesign: BallDesign = {
     p.beginPath();
     for (const [x, y, size] of PUFFS) {
       p.moveTo((x + size) * r, y * r);
-      p.arc(x * r, y * r, size * r, 0, Math.PI * 2);
+      p.arc(x * r, y * r, size * r, 0, TAU);
     }
     p.rect(-0.32 * r, -0.08 * r, 0.64 * r, 0.25 * r);
     p.fill();

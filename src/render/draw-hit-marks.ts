@@ -6,6 +6,7 @@ import type { DefinitionLookup, Vec2, WorldState } from '../sim/types.ts';
 import { ownerColor } from './ball-colors.ts';
 import type { BurstMark, DirectMark, HitMarkFrame, PuffMark, TraceMark } from './hit-marks.ts';
 import { theme } from './theme.ts';
+import { TAU, strokeCircle } from './circle.ts';
 
 /** Eases out: fast at first, settling at the end. */
 const easeOut = (t: number): number => 1 - (1 - t) * (1 - t);
@@ -58,9 +59,7 @@ function drawBurst(ctx: CanvasRenderingContext2D, burst: BurstMark, still: boole
   rays(ctx, burst, 3, theme.burstInner + grow, theme.burstHeadOnLength, 0);
   ctx.globalAlpha = (1 - t) * theme.burstRingAlpha;
   ctx.lineWidth = theme.burstRingWidth;
-  ctx.beginPath();
-  ctx.arc(burst.point.x, burst.point.y, theme.burstRing + grow * 1.5, 0, Math.PI * 2);
-  ctx.stroke();
+  strokeCircle(ctx, burst.point.x, burst.point.y, theme.burstRing + grow * 1.5);
 }
 
 function drawDirect(
@@ -111,7 +110,7 @@ function drawPuff(
   ] as const) {
     const centre = along(distance * swell, side * swell);
     ctx.moveTo(centre.x + radius * swell, centre.y);
-    ctx.arc(centre.x, centre.y, radius * swell, 0, Math.PI * 2);
+    ctx.arc(centre.x, centre.y, radius * swell, 0, TAU);
   }
   ctx.fill();
   // Two chips thrown off the wall, either side of square.

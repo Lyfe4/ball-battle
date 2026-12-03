@@ -2,6 +2,7 @@ import { FIRST_SUMMON_TICK, SUMMON_TICKS, nextSummonTickOf } from '../../sim/bal
 import { theme } from '../theme.ts';
 import { chargeFraction } from './state.ts';
 import type { BallDesign, DesignView, Painter } from './types.ts';
+import { TAU, fillCircle } from '../circle.ts';
 
 /** The hood, as fractions of r: its rounded crown and point, and how far down and out it falls. */
 const HOOD = { crown: 0.46, crownY: -0.04, point: -0.72, flare: 0.64, bottom: 0.66 } as const;
@@ -50,7 +51,7 @@ function eyes(p: Painter, r: number, lit: boolean): void {
   p.beginPath();
   for (const side of [-1, 1]) {
     p.moveTo(side * EYES.x * r + EYES.radius * r, EYES.y * r);
-    p.arc(side * EYES.x * r, EYES.y * r, EYES.radius * r, 0, Math.PI * 2);
+    p.arc(side * EYES.x * r, EYES.y * r, EYES.radius * r, 0, TAU);
   }
   p.fill();
   p.globalAlpha = alpha;
@@ -77,14 +78,12 @@ export const necromancerDesign: BallDesign = {
       const alpha = p.globalAlpha;
       p.globalAlpha = alpha * Math.min(1, forming * 2);
       p.fillStyle = theme.minionBone;
-      p.beginPath();
-      p.arc(0, SKULL.y * r, SKULL.radius * s * r, 0, Math.PI * 2);
-      p.fill();
+      fillCircle(p, 0, SKULL.y * r, SKULL.radius * s * r);
       p.fillStyle = theme.minionSocket;
       p.beginPath();
       for (const side of [-1, 1]) {
         p.moveTo(side * EYES.x * r + SKULL.socket * s * r, EYES.y * r);
-        p.arc(side * EYES.x * r, EYES.y * r, SKULL.socket * s * r, 0, Math.PI * 2);
+        p.arc(side * EYES.x * r, EYES.y * r, SKULL.socket * s * r, 0, TAU);
       }
       p.fill();
       p.strokeStyle = theme.minionSocket;

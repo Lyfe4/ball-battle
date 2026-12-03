@@ -4,6 +4,7 @@
 // light. One set of proportions in fractions of r at every size.
 import { theme } from '../theme.ts';
 import type { BallDesign } from './types.ts';
+import { TAU, fillCircle } from '../circle.ts';
 
 /** The gloss, upper left, as fractions of r: centre, half-width, half-height. */
 const GLOSS = { x: -0.34, y: -0.36, rx: 0.24, ry: 0.13 } as const;
@@ -28,13 +29,9 @@ export const balloonDesign: BallDesign = {
     p.translate(GLOSS.x * r, GLOSS.y * r);
     p.rotate(-0.6);
     p.scale(1, GLOSS.ry / GLOSS.rx);
-    p.beginPath();
-    p.arc(0, 0, GLOSS.rx * r, 0, Math.PI * 2);
-    p.fill();
+    fillCircle(p, 0, 0, GLOSS.rx * r);
     p.restore();
-    p.beginPath();
-    p.arc(FLECK.x * r, FLECK.y * r, FLECK.radius * r, 0, Math.PI * 2);
-    p.fill();
+    fillCircle(p, FLECK.x * r, FLECK.y * r, FLECK.radius * r);
     p.globalAlpha = alpha;
   },
   over(p, { radius: r, base, accent, drift }) {
@@ -57,7 +54,7 @@ export const balloonDesign: BallDesign = {
     p.translate(0, KNOT.tieY * r);
     p.scale(1, KNOT.tieHeight / KNOT.tieHalf);
     p.beginPath();
-    p.arc(0, 0, KNOT.tieHalf * r, 0, Math.PI * 2);
+    p.arc(0, 0, KNOT.tieHalf * r, 0, TAU);
     p.restore();
     p.fill();
     p.stroke();

@@ -1,6 +1,7 @@
 import type { BallState } from '../../sim/types.ts';
 import { theme } from '../theme.ts';
 import type { BallDesign, Painter } from './types.ts';
+import { TAU } from '../circle.ts';
 
 /**
  * How hard the strata jolt on `tick`: 1 on a shockwave's strike, falling to 0 over JOLT_TICKS;
@@ -73,7 +74,7 @@ export const quakeDesign: BallDesign = {
       const slip = side === 1 ? SLIP * r : 0;
       p.save();
       p.beginPath();
-      p.arc(0, 0, INSET * r, 0, Math.PI * 2);
+      p.arc(0, 0, INSET * r, 0, TAU);
       p.clip();
       p.translate(dx, dy);
       clipSide(p, r, side);
