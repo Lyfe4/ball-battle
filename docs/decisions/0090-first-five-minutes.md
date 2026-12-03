@@ -282,6 +282,7 @@ to follow, and a newcomer read a favoured ball's loss as "X always beats Y" bein
    The guided series' seed tuning (addendum of 2026-11-28) is unchanged.
 2. **"Favoured is never certain: about 2 in 3."** The first time a device sees its favoured ball
    (▲ or ▲▲, the map's marks, ADR 0024) lose a round, that round's story carries this one line,
-   once ever (`Tips.takeFavouredLoss`, stored like the slow-frames line; "Show all tips again"
+   once ever (`Tips.takeFavouredLoss`, in `localStorage` beside the tips; "Show all tips again"
    resets it, the hints switch leaves it alone: it is a line on the result, not a tip in the
-   arena). A sudden death is no upset (`roundUpset`), so it never says it there.
+   arena). What is stored is the round it was said under (the series' seed, the round and its
+   two balls), so a reload shows it again under that round and under no other. A sudden death is no upset (`roundUpset`), so it never says it there.
