@@ -3,9 +3,15 @@
 // same series again (New series, the same pinned seed, the same picks) with no coach. The page's
 // animation frames are held to a fixed 60 a second on a clock of their own, so a frame plays as
 // many ticks as the speed says, whatever the machine; each frame's first ball is recorded where it
-// is drawn. Over round 1's first half second the coached fight moves its ball about 0.75 as far as
-// the same fight uncoached, which moves it as far as the sim says at 1x. Presentation only (ADR
-// 0007): both are the same fight, from the same place.
+// is drawn. Over round 1's first half second each frame of the coached fight moves its ball about
+// 0.75 as far as a frame of the same fight uncoached, which moves it as far as the sim says at 1x.
+// Presentation only (ADR 0007): both are the same fight, from the same place.
+//
+// A frame's move, not the half second's total: a heavy hit's hit-stop (ADR 0007, `hitStopOf`) holds
+// the fight for the same real time at any pace, so it takes a larger share of the slower run's half
+// second. Since the hit effects of ADR 0100 (2026-12-03) the lighter bumps that pause include this
+// seed's first one, and the totals came out 0.684 apart. The typical (median) move of the frames
+// that move is the pace, whatever pauses there are.
 import { describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { SPEED_STORAGE_KEY } from '../app/speed.ts';
@@ -78,11 +84,20 @@ async function draftFirstFree(): Promise<void> {
   await until(() => location.search.includes('step=answer'), 5_000, 'round 1’s pick', false);
 }
 
+/** The middle value of `values` (the mean of the middle two for an even count). */
+function median(values: readonly number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const half = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1
+    ? (sorted[half] ?? 0)
+    : ((sorted[half - 1] ?? 0) + (sorted[half] ?? 0)) / 2;
+}
+
 /**
- * Round 1 from its first pick: where its ball starts and how far it moves over the measured
- * frames from its first move.
+ * Round 1 from its first pick: where its ball starts, and how far it typically moves in a frame
+ * that moves it (a hit-stop's still frames left out) over the measured frames from its first move.
  */
-async function roundOne(): Promise<{ readonly from: string; readonly travelled: number }> {
+async function roundOne(): Promise<{ readonly from: string; readonly stride: number }> {
   await userEvent.click(one('.answer-step .pick-row-pick'));
   await until(() => phase() === 'playing', 5_000, 'round 1 to play', false);
   drawn.clear();
@@ -106,17 +121,23 @@ async function roundOne(): Promise<{ readonly from: string; readonly travelled: 
     false,
   );
   const frames = moved() ?? [];
-  let travelled = 0;
+  const steps: number[] = [];
   for (let at = 1; at < frames.length; at += 1) {
     const [a, b] = [drawn.get(frames[at - 1] ?? -1), drawn.get(frames[at] ?? -1)];
-    if (a !== undefined && b !== undefined) travelled += Math.hypot(b.x - a.x, b.y - a.y);
+    if (a !== undefined && b !== undefined) steps.push(Math.hypot(b.x - a.x, b.y - a.y));
   }
+  const moving = steps.filter((step) => step > 0);
+  // Most of the half second moves: a hit-stop holds a few frames, never most of them.
+  expect(
+    moving.length,
+    `frames that moved: ${steps.map((step) => step.toFixed(1)).join(' ')}`,
+  ).toBeGreaterThan(MEASURED_FRAMES / 2);
   // Consecutive frames only: a frame with no ball drawn would hide a move.
   expect(frames.at(-1), 'every measured frame drew the ball').toBe(
     (frames[0] ?? 0) + MEASURED_FRAMES,
   );
   const start = drawn.get(frames[0] ?? -1);
-  return { from: `${String(start?.x)},${String(start?.y)}`, travelled };
+  return { from: `${String(start?.x)},${String(start?.y)}`, stride: median(moving) };
 }
 
 describe('a coached series starts slower', () => {
@@ -148,16 +169,15 @@ describe('a coached series starts slower', () => {
     const plain = await roundOne();
 
     expect(coached.from, 'the same fight from the same place').toBe(plain.from);
-    expect(plain.travelled, 'the ball moves at 1x uncoached').toBeGreaterThan(0);
-    const share = coached.travelled / plain.travelled;
-    // 30 frames at 0.75x, easing up from the start: 0.748 on this seed, every run.
+    expect(plain.stride, 'the ball moves at 1x uncoached').toBeGreaterThan(0);
+    const share = coached.stride / plain.stride;
+    // 0.75x, easing up from the start: 9.7 of 12.8 world units a frame (0.76) on this seed.
     expect(
       share,
-      `coached ${String(coached.travelled)}, plain ${String(plain.travelled)}`,
+      `coached ${String(coached.stride)}, plain ${String(plain.stride)}`,
     ).toBeGreaterThan(0.7);
-    expect(
-      share,
-      `coached ${String(coached.travelled)}, plain ${String(plain.travelled)}`,
-    ).toBeLessThan(0.82);
+    expect(share, `coached ${String(coached.stride)}, plain ${String(plain.stride)}`).toBeLessThan(
+      0.82,
+    );
   }, 120_000);
 });
