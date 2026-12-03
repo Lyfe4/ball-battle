@@ -23,6 +23,7 @@ import { controlProblems } from './controls-look-flow.ts';
 import { checkFoldShape, checkGlowInStep } from './first-visit-looks.ts';
 import { headerAnchors } from './frame-anchors-flow.ts';
 import { back, button, settle, tossed, until, visible } from './page-support.ts';
+import { settingsLoaded } from '../ui/settings-menu.ts';
 import { closeSheet, openSheet, playMeta } from './play-sheet-support.ts';
 import { follow, onScreen, openAs } from './shell-routes-support.ts';
 
@@ -221,6 +222,8 @@ async function firstFormats(): Promise<void> {
 
 /** Show all tips again, from the gear: the next visit to Play is a first one. */
 async function showAllTipsAgain(): Promise<void> {
+  // The menu's panel is a chunk the page asks for as it starts (settings-panel.ts).
+  await settingsLoaded();
   await click(visible('.settings-toggle')[0] ?? document.body);
   // Its words change once used ("All tips will show again"): found by its place.
   await click(visible('.settings-again')[0] ?? document.body);

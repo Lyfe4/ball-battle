@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import page from '../../index.html?raw';
 import { RULESET_VERSION } from '../sim/ruleset.ts';
 import { pressFight, settle, visible } from './page-support.ts';
+import { settingsLoaded } from '../ui/settings-menu.ts';
 
 describe('the settings menu mid-fight at 390 x 664', () => {
   it('fits whole, with every row, and says the match waits', async () => {
@@ -17,6 +18,8 @@ describe('the settings menu mid-fight at 390 x 664', () => {
     start.search = `?a=venom&b=titan&seed=4&v=${String(RULESET_VERSION)}`;
     history.replaceState(null, '', start);
     await import('../main.ts');
+    // The menu's panel is a chunk the page asks for as it starts (settings-panel.ts).
+    await settingsLoaded();
     await document.fonts.ready;
     await settle();
     pressFight();

@@ -6,11 +6,16 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import '../style.css';
 import { createTips } from '../app/tips.ts';
-import { createSettingsToggle, installSettings, settingsCoverCourt } from './settings-menu.ts';
+import {
+  createSettingsToggle,
+  installSettings,
+  settingsCoverCourt,
+  settingsLoaded,
+} from './settings-menu.ts';
 
 const COURT = { left: 16, top: 16, width: 358, height: 358 };
 
-function open(mayWait: boolean): { panel: DOMRect; covers: boolean } {
+async function open(mayWait: boolean): Promise<{ panel: DOMRect; covers: boolean }> {
   const memory = new Map<string, string>();
   const storage = {
     getItem: (key: string) => memory.get(key) ?? null,
@@ -24,6 +29,8 @@ function open(mayWait: boolean): { panel: DOMRect; covers: boolean } {
     court: () => COURT,
     mayWait: () => mayWait,
   });
+  // The panel is a chunk of its own (settings-panel.ts).
+  await settingsLoaded();
   const gear = createSettingsToggle();
   gear.style.position = 'fixed';
   gear.style.left = '286px';
@@ -53,12 +60,12 @@ afterEach(() => {
 });
 
 describe('settings in a live match', () => {
-  it('cover the court whole when they must: every row shows without a scroll inside', () => {
+  it('cover the court whole when they must: every row shows without a scroll inside', async () => {
     // The menu as it is, too tall for the room above its gear at its own size: it once kept that
     // size, capped and scrolling, which cut Show all tips again and Close off at the bottom. Now
     // it stays whole, over its gear too where it must (ADR 0087 addendum of 2026-11-28), inside
     // the visible screen.
-    const { covers } = open(true);
+    const { covers } = await open(true);
     expect(covers).toBe(true);
     const menu = document.getElementById('settings-panel');
     // Measured where it rests, past its opening slide.
@@ -78,16 +85,16 @@ describe('settings in a live match', () => {
     }).toStrictEqual({ scrolls: false, againInside: true, aboutInside: true, onScreen: true });
   });
 
-  it('cover the court and hold an offline match when nothing else fits', () => {
+  it('cover the court and hold an offline match when nothing else fits', async () => {
     document.head.append(tall);
-    const { panel, covers } = open(true);
+    const { panel, covers } = await open(true);
     expect(overlapsCourt(panel)).toBe(true);
     expect(covers).toBe(true);
   });
 
-  it('never cover the court of a live match, and never hold it', () => {
+  it('never cover the court of a live match, and never hold it', async () => {
     document.head.append(tall);
-    const { panel, covers } = open(false);
+    const { panel, covers } = await open(false);
     expect(overlapsCourt(panel), JSON.stringify(panel)).toBe(false);
     expect(covers).toBe(false);
     // Under its gear, inside the visible screen, and it scrolls inside itself.
