@@ -88,7 +88,8 @@ function checkSides(where: string): void {
  * the first draft's coach too; on a phone, in the first draft, only once the first pick is made.
  */
 function checkBallLine(where: string, teaches: boolean): void {
-  const line = visible('.draft-step .ball-line')[0];
+  // Shown or not by the layout's CSS (data-waits), so read as drawn.
+  const line = visible('.draft-step .ball-line').find((node) => node.getClientRects().length > 0);
   if (teaches && !desktop()) {
     expect(line, `${where}: the line waits behind the coach`).toBeUndefined();
     return;
