@@ -9,6 +9,7 @@ import { REFLECT_SHARE } from '../sim/balls/thorns.ts';
 import { POISON_TICKS } from '../sim/balls/venom.ts';
 import { HELD_SHARE, POISON_DAMAGE, POISON_INTERVAL_TICKS, SLOW_FACTOR } from '../sim/status.ts';
 import type { BallDefinition } from '../sim/types.ts';
+import { HEAD_ON_SENTENCE } from './head-on-sentence.ts';
 
 export interface Term {
   /** The word or words as a heading. */
@@ -19,11 +20,7 @@ export interface Term {
   readonly usedIn: RegExp;
 }
 
-/**
- * The head-on rule in one sentence. The arena's one-time head-on tip says the same words, so the
- * tip and the manual teach one rule (`MIN_IMPACT_MULTIPLIER` is a quarter: `terms.test.ts`).
- */
-export const HEAD_ON_SENTENCE = 'A bump does full damage dead on, down to a quarter at a glance.';
+export { HEAD_ON_SENTENCE } from './head-on-sentence.ts';
 
 /** Every term, in the order a manual page lists them. */
 export const TERMS: readonly Term[] = [
