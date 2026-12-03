@@ -163,7 +163,10 @@ by simplifying this ADR's own code rather than raising the budget: the reset rid
 write, one rule keeps a reset until the generation moves on, the close-time write keeps the one
 cap the route already has (no smaller `keepalive` cap; the route's 64 KiB is Fetch's), the page
 writes on `visibilitychange` alone (no `pagehide`), the moments share one queue, and the loading
-picks card is `inert`. The next addition to any chunk needs bytes found first.
+picks card is `inert`. The settings panel's own chunk (#309) then cost the scripts about 0.7 kB
+more; the bytes were found in older code rather than the budget (#314: the counter map's entries
+as one call each, whole circles and `TAU` in render, `newButton`), about 0.8 kB, leaving 256 B of
+the scripts' 207 kB with this ADR built (2026-12-04).
 
 ## Consequences
 
