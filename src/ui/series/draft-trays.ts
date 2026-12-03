@@ -4,7 +4,9 @@
 // ball is never given back. Their row also carries the hints in full (2026-11-30): under each of
 // their balls, the mark of the ball the player has chosen against it; a ring and "!" on each of
 // theirs that beats one of the player's; and a line under both rows saying it in words. The marks'
-// room is kept when they are empty, so nothing moves as a ball is chosen.
+// room is kept when they are empty, so nothing moves as a ball is chosen. On a desktop (2026-12-03,
+// draft on PC) each row is a column of big cards either side of the pool, each named.
+import { DESKTOP_LAYOUT } from '../../app/layout-query.ts';
 import { drawBallIcon } from '../../render/ball-icon.ts';
 import type { Standing } from '../../sim/counter-map.ts';
 import type { Side } from '../../sim/series.ts';
@@ -16,6 +18,8 @@ import { markSymbol } from '../symbol-tooltip.ts';
 import type { SymbolKey } from '../symbols.ts';
 
 const SLOT_ICON_PX = 30;
+/** On a desktop, where each slot is a card. */
+const CARD_ICON_PX = 64;
 /** Enough slots for the biggest draft (ranked's 8); a smaller one hides the rest. */
 const MOST_SLOTS = 8;
 
@@ -86,8 +90,11 @@ export function createDraftTrays(byId: ReadonlyMap<string, BallDefinition>): Dra
       danger.setAttribute('aria-hidden', 'true');
       markSymbol(danger, 'danger');
       danger.hidden = true;
-      item.append(icon, mark, danger);
-      return { item, icon, mark, danger, shown: '' };
+      // Its name, shown only on a desktop's cards (the slot's own label says it everywhere).
+      const label = element('span', 'draft-slot-name');
+      label.setAttribute('aria-hidden', 'true');
+      item.append(icon, label, mark, danger);
+      return { item, icon, label, mark, danger, shown: '' };
     });
     list.append(...slots.map(({ item }) => item));
     row.append(name, list);
@@ -98,9 +105,18 @@ export function createDraftTrays(byId: ReadonlyMap<string, BallDefinition>): Dra
   line.setAttribute('aria-live', 'polite');
   root.append(line);
 
+  const desktop = typeof matchMedia === 'function' ? matchMedia(DESKTOP_LAYOUT) : undefined;
+  let redraw: (() => void) | undefined;
+  // The icons' size follows the layout: redrawn when a window crosses into or out of a desktop's.
+  desktop?.addEventListener('change', () => redraw?.());
+
   return {
     element: root,
     update(balls, size, turn, names = TRAY_NAMES, hints) {
+      redraw = () => {
+        this.update(balls, size, turn, names, hints);
+      };
+      const iconPx = desktop?.matches === true ? CARD_ICON_PX : SLOT_ICON_PX;
       root.style.setProperty('--draft-slots', String(size));
       setAttr(root, 'data-them', names === TRAY_NAMES ? 'bot' : 'friend');
       for (const { side, row, slots } of rows) {
@@ -130,12 +146,13 @@ export function createDraftTrays(byId: ReadonlyMap<string, BallDefinition>): Dra
                     : [`your ${chosen} ${mark.words}`]),
                 ].join(', ');
           setAttr(slot.item, 'aria-label', spoken);
-          // Drawn once per ball: a slot keeps its drawing until the draft starts again.
-          const id = ball?.id ?? '';
+          setText(slot.label, ball?.name ?? `Pick ${String(index + 1)}`);
+          // Drawn once per ball and size: a slot keeps its drawing until the draft starts again.
+          const id = ball === undefined ? '' : `${ball.id}@${String(iconPx)}`;
           if (slot.shown !== id) {
             slot.shown = id;
             slot.icon.hidden = ball === undefined;
-            if (ball !== undefined) drawBallIcon(slot.icon, ball, SLOT_ICON_PX);
+            if (ball !== undefined) drawBallIcon(slot.icon, ball, iconPx);
           }
         });
         const name = row.querySelector<HTMLElement>('.draft-tray-name');
