@@ -9,6 +9,8 @@
 .manual-steps {
   display: flex;
   gap: var(--stack-gap);
+  /* At 200% text a phone's bar ("‹ Speedster · 3 of 35 · Archer ›") wraps rather than widen the page. */
+  min-width: 0;
 }
 
 .ball-detail,
@@ -255,6 +257,38 @@
 
 .manual-steps > * {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Where the ball sits in the roster: only in the phone's bar (below). */
+.manual-step-count {
+  display: none;
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+
+/*
+ * A phone held upright (feedback 1, 1B): the steps are a bar that stays just above the tab bar,
+ * "‹ Archer · 5 of 35 · Frost ›", so the next ball is one tap away however far the page is read.
+ * It is the page's last part, so at the end of the page it rests in its own place and covers
+ * nothing; the page's colour hides what scrolls under it, as the screen footer does.
+ */
+@media not all and (min-aspect-ratio: 5/4) {
+  .manual-steps {
+    position: sticky;
+    bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom));
+    z-index: 3;
+    align-items: center;
+    padding-block: var(--space-small);
+    background: var(--color-page);
+  }
+
+  .manual-step-count {
+    display: block;
+  }
 }
 
 .ball-detail-text {
@@ -442,7 +476,7 @@
   font-family: var(--font-family-symbol);
   font-size: var(--font-size-small);
   letter-spacing: -0.12em;
-  text-align: center;
+  white-space: nowrap;
 }
 
 .ball-detail-mark[data-lean='favoured'] {

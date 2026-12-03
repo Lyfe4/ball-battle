@@ -17,6 +17,7 @@ import { firstSeries } from '../app/first-series-device.ts';
 import { generateSeed } from '../app/fresh-seed.ts';
 import type { BestOf, SeriesSetup } from '../sim/series.ts';
 import type { BallDefinition } from '../sim/types.ts';
+import type { BallInfoLink } from '../ui/balls/ball-link.ts';
 import type { CoachTip } from '../ui/coach.ts';
 import { FIRST_DRAFT_STEPS } from '../ui/draft-text.ts';
 import { setupLine } from '../ui/modes-text.ts';
@@ -44,6 +45,8 @@ export interface DraftHost {
   done(setup: SeriesSetup, coached: boolean): void;
   /** The level chosen here becomes the bot's (ADR 0046). */
   level(level: string): void;
+  /** The chosen ball's manual page; Back returns to the draft, kept as it was. */
+  readonly ballLink: BallInfoLink;
 }
 
 /** True once, the first time this device drafts: the coach (ADR 0095); the draft isn't new after. */
@@ -80,6 +83,7 @@ export function createDraftFlow(balls: readonly BallDefinition[], host: DraftHos
   };
 
   const step = createDraftStep(balls, {
+    ballLink: host.ballLink,
     onBack: () => {
       pause();
       host.back();
