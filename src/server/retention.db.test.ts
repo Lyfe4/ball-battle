@@ -5,7 +5,6 @@
 // still has. It skips rows another transaction holds instead of waiting, and pokes nobody.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import type { Sql } from './db.ts';
 import { PRESENCE_KEEP_MINUTES, START_KEEP_HOURS } from './retention.ts';
 import { newLive } from './test/live-support.ts';
 import { pokedBy } from './test/presence-support.ts';
@@ -225,7 +224,7 @@ describe('the retention job', () => {
       const holding = new Promise<void>((resolve) => {
         locked = resolve;
       });
-      const holder = other.begin(async (db: Sql) => {
+      const holder = other.begin(async (db) => {
         await db`select 1 from game.presence where series_id = ${held.id} for update`;
         locked();
         await released;
