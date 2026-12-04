@@ -140,12 +140,6 @@
     height: 64px;
   }
 
-  /* An empty pick keeps a ball's room, so nothing moves as one lands. */
-  .draft-slot-icon[hidden] {
-    display: block;
-    visibility: hidden;
-  }
-
   .draft-slot-empty::before {
     position: absolute;
     top: 10px;

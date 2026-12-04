@@ -6,7 +6,7 @@
 // theirs that beats one of the player's; and a line under both rows saying it in words. The marks'
 // room is kept when they are empty, so nothing moves as a ball is chosen. On a desktop (2026-12-03,
 // draft on PC) each row is a column of big cards either side of the pool, each named.
-import { DESKTOP_LAYOUT } from '../../app/layout-query.ts';
+import { BESIDE_LAYOUT, DESKTOP_LAYOUT } from '../../app/layout-query.ts';
 import { drawBallIcon } from '../../render/ball-icon.ts';
 import type { Standing } from '../../sim/counter-map.ts';
 import type { Side } from '../../sim/series.ts';
@@ -18,6 +18,8 @@ import { markSymbol } from '../symbol-tooltip.ts';
 import type { SymbolKey } from '../symbols.ts';
 
 const SLOT_ICON_PX = 30;
+/** Beside (a phone turned sideways), where the slots are smaller (draft-step.css). */
+const BESIDE_ICON_PX = 22;
 /** On a desktop, where each slot is a card. */
 const CARD_ICON_PX = 64;
 /** Enough slots for the biggest draft (ranked's 8); a smaller one hides the rest. */
@@ -71,6 +73,17 @@ const MARK_OF: Readonly<Record<Standing, Mark>> = {
   },
 };
 
+/**
+ * An emptied slot's icon as it was made: blank, sized by the layout's CSS, its room kept. Never
+ * `hidden`: base.css's `[hidden]` is `display: none !important`, so a desktop card lost the ball's
+ * room and collapsed under its circle (2026-12-04).
+ */
+function blank(icon: HTMLCanvasElement): void {
+  icon.removeAttribute('width');
+  icon.removeAttribute('height');
+  icon.removeAttribute('style');
+}
+
 export function createDraftTrays(byId: ReadonlyMap<string, BallDefinition>): DraftTrays {
   const root = element('div', 'draft-trays');
   const rows = (['a', 'b'] as const).map((side) => {
@@ -105,10 +118,13 @@ export function createDraftTrays(byId: ReadonlyMap<string, BallDefinition>): Dra
   line.setAttribute('aria-live', 'polite');
   root.append(line);
 
-  const desktop = typeof matchMedia === 'function' ? matchMedia(DESKTOP_LAYOUT) : undefined;
+  const [desktop, beside] = [DESKTOP_LAYOUT, BESIDE_LAYOUT].map((query) =>
+    typeof matchMedia === 'function' ? matchMedia(query) : undefined,
+  );
   let redraw: (() => void) | undefined;
-  // The icons' size follows the layout: redrawn when a window crosses into or out of a desktop's.
-  desktop?.addEventListener('change', () => redraw?.());
+  // The icons' size follows the layout, as its CSS sizes the slots (drawn bigger, a ball spilled
+  // out of a sideways phone's slot): redrawn when a window crosses from one layout to another.
+  for (const query of [desktop, beside]) query?.addEventListener('change', () => redraw?.());
 
   return {
     element: root,
@@ -116,7 +132,12 @@ export function createDraftTrays(byId: ReadonlyMap<string, BallDefinition>): Dra
       redraw = () => {
         this.update(balls, size, turn, names, hints);
       };
-      const iconPx = desktop?.matches === true ? CARD_ICON_PX : SLOT_ICON_PX;
+      const iconPx =
+        desktop?.matches === true
+          ? CARD_ICON_PX
+          : beside?.matches === true
+            ? BESIDE_ICON_PX
+            : SLOT_ICON_PX;
       root.style.setProperty('--draft-slots', String(size));
       setAttr(root, 'data-them', names === TRAY_NAMES ? 'bot' : 'friend');
       for (const { side, row, slots } of rows) {
@@ -151,8 +172,8 @@ export function createDraftTrays(byId: ReadonlyMap<string, BallDefinition>): Dra
           const id = ball === undefined ? '' : `${ball.id}@${String(iconPx)}`;
           if (slot.shown !== id) {
             slot.shown = id;
-            slot.icon.hidden = ball === undefined;
-            if (ball !== undefined) drawBallIcon(slot.icon, ball, iconPx);
+            if (ball === undefined) blank(slot.icon);
+            else drawBallIcon(slot.icon, ball, iconPx);
           }
         });
         const name = row.querySelector<HTMLElement>('.draft-tray-name');
