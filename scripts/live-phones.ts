@@ -2,8 +2,13 @@
 // scripts (live-measure.ts, live-countdown.ts): browser contexts at 390 x 664 on this one machine
 // (so one clock), each noting its API answers, its clock samples and every moment its live
 // countdown card changed. Not a test: the page carries no instrumentation; everything is read from
-// outside it.
+// outside it. Each phone is a device past its guided first series (ADR 0090), as the online flows'
+// are, with the local Realtime allowed (ADR 0082), so it plays on pokes as a real phone does.
 import type { Browser, BrowserContext, Page } from 'playwright';
+import { draftTurnOf, takeOne } from '../src/flows/draft-online-support.ts';
+import { confirmAge, playAFriend } from '../src/flows/live-support.ts';
+import { asOnlineFlowDevice } from '../src/flows/online-device-support.ts';
+import { allowLocalRealtime } from '../src/flows/realtime-support.ts';
 
 export interface PhoneOptions {
   /** 150 ms more each way on this phone's connection. */
@@ -69,6 +74,7 @@ const PROBE = `
 
 export async function phone(
   browser: Browser,
+  base: string,
   name: string,
   options: PhoneOptions = {},
 ): Promise<Phone> {
@@ -76,6 +82,8 @@ export async function phone(
     viewport: { width: 390, height: 664 },
     deviceScaleFactor: 2,
   });
+  await asOnlineFlowDevice(context);
+  await allowLocalRealtime(context, base);
   const page = await context.newPage();
   if (options.fps !== undefined) await page.addInitScript(`window.__fps = ${String(options.fps)};`);
   await page.addInitScript(PROBE);
@@ -129,21 +137,11 @@ export async function phone(
   };
 }
 
-export async function lineup(page: Page, done: string, first: number, count: number) {
-  const grid = page.locator('#online-lineup .ball-grid button');
-  for (let index = 0; index < count; index += 1) await grid.nth(first + index).click();
-  await page.getByRole('button', { name: done }).click();
-}
-
-async function confirmAge(page: Page): Promise<void> {
-  await page.getByRole('heading', { name: 'Play online' }).waitFor();
-  await page.getByRole('button', { name: 'I’m 16 or older' }).click();
-}
-
 /**
  * The sender sends a live Reveal challenge from Play (the mode box's sheet: vs Friend, the length,
  * Reveal; ADR 0081), answers the 16+ question (ADR 0055) and waits in the lobby; the friend opens
- * the link and accepts; both pick their lineups together (ADR 0080) and reach the match.
+ * the link and accepts; both draft together (ADR 0095 phase 2), each taking its pick after `pickMs`
+ * (so runs compare), and reach the match.
  */
 export async function startMatch(
   base: string,
@@ -152,18 +150,14 @@ export async function startMatch(
   friend: Phone,
   shot: (page: Page, name: string) => Promise<void> = () => Promise.resolve(),
   lobbyWaitMs = 0,
+  pickMs = 3_000,
 ): Promise<{ lobbyToMatchMs: number; moments: MatchMoments }> {
   await sender.page.goto(`${base}/`);
   await shot(sender.page, 'home-no-match');
-  await sender.page.locator('.play-box').click();
-  const sheet = sender.page.getByRole('dialog', { name: 'What to play' });
-  await sheet.getByRole('button', { name: 'vs Friend' }).click();
-  await sheet.getByRole('button', { name: new RegExp(`^Best of ${String(bestOf)}`) }).click();
-  await sheet.getByRole('button', { name: /^Reveal,/ }).click();
-  await sheet.getByRole('button', { name: 'Close', exact: true }).click();
-  await sender.page.locator('.home-play-row .home-play').click();
+  await bestOfIs(sender.page, bestOf);
+  await playAFriend(sender.page);
   await confirmAge(sender.page);
-  await sender.page.getByRole('heading', { name: 'Waiting for your friend' }).waitFor();
+  await sender.page.getByRole('heading', { name: 'Waiting for anyone with the link' }).waitFor();
   await shot(sender.page, 'lobby');
   const lobby = Date.now();
   if (lobbyWaitMs > 0) await sender.page.waitForTimeout(lobbyWaitMs);
@@ -173,15 +167,43 @@ export async function startMatch(
   await friend.page.getByRole('button', { name: 'Accept' }).click();
   await confirmAge(friend.page);
   const accepted = Date.now();
-  for (const page of [friend.page, sender.page]) {
-    await page.waitForURL(/[?&]start=/, { timeout: 30_000 });
-  }
-  await lineup(friend.page, 'Lock in', bestOf, bestOf);
-  await lineup(sender.page, 'Lock in', 0, bestOf);
+  await draftPaced([sender.page, friend.page], pickMs);
   await friend.page.waitForURL(/[?&]online=/, { timeout: 30_000 });
   await sender.page.waitForURL(/[?&]online=/, { timeout: 30_000 });
   const match = Date.now();
   return { lobbyToMatchMs: match - accepted, moments: { lobby, accepted, match } };
+}
+
+/** Both phones draft, each taking its pick `pickMs` after its turn comes, until both are in the match. */
+async function draftPaced(pages: readonly Page[], pickMs: number): Promise<void> {
+  for (const page of pages) await page.waitForURL(/[?&]start=/, { timeout: 30_000 });
+  const inMatch = (page: Page) => /[?&]online=/.test(page.url());
+  const turnSince = new Map<Page, number>();
+  const until = Date.now() + 180_000;
+  while (!pages.every(inMatch)) {
+    if (Date.now() > until) throw new Error('The draft never finished');
+    for (const page of pages) {
+      if (inMatch(page) || (await draftTurnOf(page).catch(() => null)) !== 'a') {
+        turnSince.delete(page);
+        continue;
+      }
+      const since = turnSince.get(page) ?? Date.now();
+      turnSince.set(page, since);
+      if (Date.now() - since < pickMs) continue;
+      await takeOne(page).catch(() => undefined);
+      turnSince.delete(page);
+    }
+    await new Promise((done) => setTimeout(done, 200));
+  }
+}
+
+/** Sets What to play's length for a friend to Best of `bestOf` (Reveal is set by playAFriend). */
+async function bestOfIs(page: Page, bestOf: 3 | 5): Promise<void> {
+  await page.locator('.play-box').click();
+  const sheet = page.getByRole('dialog', { name: 'What to play' });
+  await sheet.getByRole('button', { name: 'vs Friend' }).click();
+  await sheet.getByRole('button', { name: new RegExp(`^Best of ${String(bestOf)}`) }).click();
+  await sheet.getByRole('button', { name: 'Close', exact: true }).click();
 }
 
 /** When the sender reached the lobby, the friend accepted, and both phones reached the match. */

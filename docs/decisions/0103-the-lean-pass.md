@@ -138,6 +138,15 @@ the socket down, the draft still reads every second.
 the first read after the arriving reads comes after the old safety read's 10 s. On the old pacing
 it came at 9.0 s and failed; it passes on the new.
 
+### 7. Measured (ADR 0084's addendum of 2026-12-04)
+
+The same local measurement before and after, back to back. A page with no friend online makes 3 calls
+a minute before and none after. One with a friend online makes 2.75 before and 2.25 after. A live
+draft's reads per player went from 22.5 to 18. In the proposal's model that is about 60 calls per
+player-day before and 40 after. The proposal's 30 needed the heartbeat at 5 s, which is kept at 2 s
+(below). `scripts/live-measure.ts` and `live-phones.ts` run again for today's game: a device past its
+first series, the live draft and the local Realtime.
+
 ### Kept
 
 - The live match's 2 s heartbeat (ADR 0053, 0084 decision 3): it writes the presence that decides

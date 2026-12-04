@@ -3,10 +3,13 @@
 // JSON. Not a test: the page carries no instrumentation, so everything is read from outside it.
 //   node scripts/live-measure.ts <base url> <bo3|bo5|disconnect> [--slow] [--shots <dir>]
 //     [--lobby <s>] [--end <s>]
-// bo3/bo5: the lobby, a whole match with picks after 3-12 s, the same each run so runs compare (the
-// friend lets their first pick run out), how far apart the two screens start each fight (when each page's countdown card lifts),
-// how long a pick takes to reach the other screen (the first read there with the new version),
-// the requests both pages made and how long a read takes.
+// bo3/bo5: the lobby, the live draft (each pick taken 3 s after its turn comes), a whole match with
+// picks after 3-12 s, the same each run so runs compare (the friend lets their first pick run out),
+// how far apart the two screens start each fight (when each page's countdown card lifts), how long
+// a pick takes to reach the other screen (the first read there with the new version), the requests
+// both pages made in each phase and how long a read takes. Both phones are devices past their
+// first series, on the Realtime poke where the server has it (live-phones.ts).
+// Against `netlify dev`: pnpm build:online first; the phones count their own requests.
 // disconnect: the friend drops for 12 s and comes back, then drops for good (a forfeit).
 // --slow: the friend's connection gets 150 ms more each way.
 import { mkdirSync } from 'node:fs';
@@ -27,10 +30,10 @@ const secondsAfter = (flag: string) => {
 const lobbyWaitMs = secondsAfter('--lobby');
 const endWaitMs = secondsAfter('--end');
 
-/** Each player's requests in each phase: home and lobby, lineups, the match, the end screen. */
+/** Each player's requests in each phase: home and lobby, the draft, the match, the end screen. */
 function byPhase(phone: Phone, edges: readonly number[]) {
-  const names = ['lobby', 'lineup', 'match', 'end'] as const;
-  const counts = { lobby: 0, lineup: 0, match: 0, end: 0 };
+  const names = ['lobby', 'draft', 'match', 'end'] as const;
+  const counts = { lobby: 0, draft: 0, match: 0, end: 0 };
   for (const r of phone.requests) {
     const index = edges.findIndex((edge) => r.at < edge);
     counts[names[index === -1 ? 3 : Math.min(index, 3)] ?? 'end'] += 1;
@@ -69,8 +72,8 @@ const awayOn = (page: Page) =>
 const browser = await chromium.launch();
 try {
   const begun = Date.now();
-  const sender = await phone(browser, 'sender');
-  const friend = await phone(browser, 'friend', { slow });
+  const sender = await phone(browser, base, 'sender');
+  const friend = await phone(browser, base, 'friend', { slow });
   const { lobbyToMatchMs, moments } = await startMatch(
     base,
     bestOf,
@@ -183,7 +186,7 @@ try {
           },
           phases: {
             lobbySeconds: Math.round((moments.accepted - moments.lobby) / 1000),
-            lineupSeconds: Math.round((moments.match - moments.accepted) / 1000),
+            draftSeconds: Math.round((moments.match - moments.accepted) / 1000),
             matchSeconds: Math.round((resultAt - moments.match) / 1000),
             endSeconds: Math.round(endWaitMs / 1000),
             sender: byPhase(sender, edges),
