@@ -13,6 +13,7 @@ import { DECLINE_DAYS } from '../src/server/db/friends.ts';
 import { ENDING_DAYS, ONLINE_MS } from '../src/server/db/inbox.ts';
 import { USERNAME_DAYS } from '../src/server/db/profiles.ts';
 import { LIMITS } from '../src/server/rate-limit.ts';
+import { PRESENCE_KEEP_MINUTES, START_KEEP_HOURS } from '../src/server/retention.ts';
 
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 const privacy = read('privacy.html');
@@ -107,6 +108,17 @@ describe('the privacy policy and terms', () => {
     ];
     expect(Math.max(...counts.map((limit) => limit.windowSeconds))).toBeLessThanOrEqual(86_400);
     expect(privacy.replace(/\s+/g, ' ')).toContain('how many friends are looked up and asked');
+  });
+
+  it('give what the database deletes on its own, and when (ADR 0103)', () => {
+    const text = privacy.replace(/\s+/g, ' ');
+    expect(text).toContain(
+      `Deleted ${String(PRESENCE_KEEP_MINUTES)} minutes after the match ends.`,
+    );
+    expect(START_KEEP_HOURS).toBe(24);
+    expect(text).toContain('deleted a day after you both agreed to play');
+    expect(text).toContain('Its record is deleted a day after your lobby closes');
+    expect(text).toContain('once both players are deleted, the match is deleted too');
   });
 
   it('name the seen mark of a game by turns and how long an ending waits (ADR 0086)', () => {

@@ -217,6 +217,10 @@ Each line is a rule; its ADR has the reasoning.
 - The two hosted projects (`scripts/supabase-projects.ts`) are checked daily
   (`supabase-daily.yml`: awake, IP forwarding works). The workflows' `SUPABASE_ACCESS_TOKEN` (the
   `supabase` environment, `main` only) expires 2027-11-17.
+- What grows with play is deleted by the database itself (ADR 0103): `game.sweep_retention()`
+  (pg_cron, every minute; ages in `src/server/retention.ts`), oldest first in bounded batches,
+  `skip locked`, every deletion indexed (the foreign keys it sets null too). A new table that grows
+  with play gets its age there, in a test and in `privacy.html`.
 - What the server stores, for how long, and who handles it is written in `privacy.html` (ADR
   0069; `scripts/legal-pages.test.ts` reads it against the constants). A change to any of them changes the
   policy, and its date, in the same pull request.
