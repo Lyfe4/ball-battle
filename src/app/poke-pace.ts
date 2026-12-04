@@ -17,10 +17,12 @@ export interface PokePace {
   /** Whether pokes can be trusted now. */
   readonly up: boolean;
   /**
-   * The wait before the next read: `todayMs` while down; up, `safetyMs` or just after a deadline
-   * `untilDeadlineMs` away, whichever is first (a deadline already passed: `todayMs`).
+   * The wait before the next read: `todayMs` while down; up, the safety read or just after a
+   * deadline `untilDeadlineMs` away, whichever is first (a deadline already passed: `todayMs`).
+   * `safetyMs` stands in for the screen's own safety read for this wait: `Infinity` for none, a
+   * screen whose every change is poked and whose every deadline is known (the draft, ADR 0103).
    */
-  delay(todayMs: number, untilDeadlineMs?: number | null): number;
+  delay(todayMs: number, untilDeadlineMs?: number | null, safetyMs?: number): number;
   /** Stops listening and lets the socket go. */
   stop(): void;
 }
@@ -48,11 +50,12 @@ export function createPokePace(
     get up() {
       return !stopped && hub?.up === true;
     },
-    delay(todayMs, untilDeadlineMs) {
+    delay(todayMs, untilDeadlineMs, safety = safetyMs) {
       if (stopped || hub?.up !== true) return todayMs;
+      // No deadline known: the screen's own safety read, never none.
       if (untilDeadlineMs == null) return safetyMs;
       if (untilDeadlineMs < 0) return todayMs;
-      return Math.min(safetyMs, untilDeadlineMs + DEADLINE_MARGIN_MS);
+      return Math.min(safety, untilDeadlineMs + DEADLINE_MARGIN_MS);
     },
     stop() {
       if (stopped) return;

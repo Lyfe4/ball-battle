@@ -24,6 +24,20 @@ describe('a screen’s reads on the poke', () => {
     expect(pace.delay(1_000, -200)).toBe(1_000);
   });
 
+  it('waits only for the deadline where a screen has no safety read (the draft, ADR 0103)', () => {
+    const fake = fakeHub();
+    const pace = createPokePace(fake.hub, 10_000, () => undefined);
+    fake.state(true);
+    // A pick's 12 s clock (18.5 s with the first pick's lead): read just after it, not at 10 s.
+    expect(pace.delay(1_000, 18_500, Infinity)).toBe(18_500 + DEADLINE_MARGIN_MS);
+    expect(pace.delay(1_000, 4_000, Infinity)).toBe(4_000 + DEADLINE_MARGIN_MS);
+    // No deadline known: the screen's own safety read still, never no read at all.
+    expect(pace.delay(1_000, null, Infinity)).toBe(10_000);
+    expect(pace.delay(1_000, -200, Infinity)).toBe(1_000);
+    fake.state(false);
+    expect(pace.delay(1_000, 18_500, Infinity)).toBe(1_000);
+  });
+
   it('reads at once on a match poke and on every change of state, never on an inbox poke', () => {
     const fake = fakeHub();
     let reads = 0;

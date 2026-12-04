@@ -3,20 +3,23 @@
 // phones as it is made, Back holding the draft, then one series; and a pick left to run out, taken
 // at random by the server's clock and shown on both phones, the match playing on. Chromium only,
 // against `netlify dev` (`pnpm test:online`). Twice (ADR 0082): by Realtime poke, where the draft
-// reads only on pokes, its 10 s safety read and the pick's deadline, and the other's pick arrives
-// within seconds; and with the socket blocked, where it reads every second.
+// reads only on pokes and just after each pick's deadline, never a safety read (ADR 0103), and the
+// other's pick arrives within seconds; and with the socket blocked, where it reads every second.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DRAFT_LEAD_MS, DRAFT_PICK_MS } from '../api/start.ts';
 import { draftTogether, draftTurnOf, takeOne } from './draft-online-support.ts';
 import { agreed, closePhones, openPhones, panelOf, phone, type Phones } from './live-support.ts';
-import { readsBetween, socketOf, waitsOver } from './realtime-support.ts';
+import { quietFor, readsBetween, readTimesFrom, socketOf, waitsOver } from './realtime-support.ts';
 
 const BASE = process.env['ONLINE_BASE_URL'] ?? 'http://localhost:8888';
 const SOCKETS = [
   { socket: 'by poke', blocked: false },
   { socket: 'with the socket blocked', blocked: true },
 ] as const;
+
+/** start-lineup.ts's LINEUP_SAFETY_MS (a screen module: not importable here, it needs the DOM). */
+const LINEUP_SAFETY_MS = 10_000;
 
 const stepOf = (page: Page) => page.locator('#online-lineup .draft-step:visible');
 const trayOf = (page: Page, side: 'a' | 'b') =>
@@ -43,7 +46,7 @@ describe.each(SOCKETS)('the live draft, $socket', ({ blocked }) => {
           .locator('.draft-turn-text', { hasText: /^(Your pick|.+ picking…)$/ })
           .waitFor();
       }
-      // While nothing changes: by poke, the safety read at most; blocked, a read a second.
+      // While nothing changes: by poke, no read before the pick's deadline; blocked, one a second.
       await (blocked ? Promise.resolve() : socketOf(friend).waitUp());
       const from = Date.now();
       const waits = [...(await waitsOver(friend, '/api/v1/starts/', 4_000))].sort((a, b) => a - b);
@@ -80,6 +83,14 @@ describe.each(SOCKETS)('the live draft, $socket', ({ blocked }) => {
       await agreed(BASE, sender, friend);
       await stepOf(sender).waitFor();
       await stepOf(friend).waitFor();
+      // By poke, once its arriving reads are over the draft reads next just after the pick's
+      // deadline (the toss's lead and a whole pick away), never at a safety read before it.
+      let quietFrom: number | undefined;
+      if (!blocked) {
+        await socketOf(friend).waitUp();
+        await quietFor(friend, '/api/v1/starts/', 0, 1_000);
+        quietFrom = Date.now();
+      }
       // Nobody picks: the first pick's clock runs out, and the server takes a ball for them.
       const told = { timeout: DRAFT_LEAD_MS + DRAFT_PICK_MS + 10_000 };
       // The one whose pick it was is told, briefly (3 s), in the turn line; the other isn't. Each
@@ -94,6 +105,13 @@ describe.each(SOCKETS)('the live draft, $socket', ({ blocked }) => {
         }),
       );
       expect(tolds.toSorted(), 'one phone told of its auto pick').toStrictEqual([0, 1]);
+      if (quietFrom !== undefined) {
+        const [next] = readTimesFrom(friend, '/api/v1/starts/', quietFrom);
+        expect(next, 'a read at the deadline').toBeDefined();
+        expect((next ?? 0) - quietFrom, 'no safety read before it').toBeGreaterThan(
+          LINEUP_SAFETY_MS,
+        );
+      }
       await draftTogether([{ page: sender }, { page: friend }]);
       await expect
         .poll(

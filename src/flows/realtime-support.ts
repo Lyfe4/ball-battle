@@ -150,6 +150,15 @@ export function readsBetween(page: Page, prefix: string, from: number, to = Date
   ).length;
 }
 
+/** When `page` made each read of a path starting `prefix` from `from` on (this clock). */
+export function readTimesFrom(page: Page, prefix: string, from: number): number[] {
+  const found = watched.get(page);
+  if (found === undefined) throw new Error('This page is not watched (watchPage)');
+  return found.reads
+    .filter((read) => read.path.startsWith(prefix) && read.at >= from)
+    .map((read) => read.at);
+}
+
 /**
  * Over `ms` from now, how many times `page` read a path starting `prefix`: with the socket up a
  * screen reads only on pokes and its safety read; blocked, on today's cadence.
