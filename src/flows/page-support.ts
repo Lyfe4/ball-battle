@@ -1,6 +1,19 @@
 // Helpers for flows through the real page (`*.browser.test.ts`, ADR 0025): wait for the page,
 // find what a player can see, and go Back as a browser does.
-export const settle = () => new Promise((resolve) => setTimeout(resolve, 150));
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * A moment for the page to settle, and its series' screens come where it has them (series-lazy.ts
+ * marks their place until then: a chunk the page asks for as it starts, dozens of modules under the
+ * dev server, which a built page's one file nearly always beats to a first tap).
+ */
+export async function settle(): Promise<void> {
+  await pause(150);
+  const deadline = Date.now() + 10_000;
+  while (document.querySelector('#series-setup[data-chunk]') !== null && Date.now() < deadline) {
+    await pause(25);
+  }
+}
 
 /**
  * Resolves after `count` animation frames of `win`: real chances for the page to lay out and draw,

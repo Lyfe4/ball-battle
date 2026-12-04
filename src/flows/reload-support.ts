@@ -81,6 +81,19 @@ export function openFramedNow(search: string): Framed {
   };
 }
 
+/**
+ * Once the series' screens have come in the frame (series-lazy.ts, a chunk asked for as the page
+ * starts): the frame's load event does not wait for every module the dev server sends for it.
+ */
+async function seriesCodeIn(framed: Framed): Promise<void> {
+  await waitFor(
+    framed,
+    () => framed.doc().querySelector('#series-setup[data-chunk]') === null,
+    10_000,
+    "the series' screens",
+  );
+}
+
 /** The page at `search`, in a frame filling the viewport, once it has loaded. */
 export async function openFramed(search: string): Promise<Framed> {
   document.body.replaceChildren();
@@ -97,6 +110,7 @@ export async function openFramed(search: string): Promise<Framed> {
   document.body.append(frame);
   await ready;
   await settle();
+  await seriesCodeIn(framed);
   return framed;
 }
 
@@ -106,6 +120,7 @@ export async function visit(framed: Framed, search: string): Promise<void> {
   framed.win().location.href = `/index.html${search}`;
   await ready;
   await settle();
+  await seriesCodeIn(framed);
 }
 
 /** Reloads the page in the frame, as the browser (or Safari, in the background) does. */
@@ -114,6 +129,7 @@ export async function reload(framed: Framed): Promise<void> {
   framed.win().location.reload();
   await ready;
   await settle();
+  await seriesCodeIn(framed);
 }
 
 /** Goes Back in the frame as the browser does, and waits for the page to show where it lands. */

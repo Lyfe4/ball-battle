@@ -134,6 +134,26 @@ export default defineConfig({
       // constants folded into each condition, two steps deep, so a switched-off branch leaves the
       // bundle in a chunk too (online play's, online-lazy.ts), where the minifier can't see them.
       optimization: { inlineConst: { mode: 'smart', pass: 2 } },
+      // Everything the first script imports stays in it. Without this, a chunk asked for later that
+      // shares modules with the first script could split them into chunks of their own, which the
+      // first script imports and index.html preloads: still loaded at start, only hidden from the
+      // first script's budget (the series' screens, 2026-12-04; the settings panel, #309).
+      // The series' parts that online play shares (the panel, the pick rows) are one chunk with the
+      // bot series' screens (series-lazy.ts) rather than a file of their own.
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'main',
+              tags: ['$initial'],
+              // Not the legal pages' own entries (their stylesheet only), which would load the game.
+              test: /^(?!.*(?:[\\/]src[\\/]legal[\\/]|(?:privacy|terms)\.html))/,
+              priority: 2,
+            },
+            { name: 'series', test: /[\\/]src[\\/](screens|ui)[\\/]series/, priority: 1 },
+          ],
+        },
+      },
       input: {
         main: 'index.html',
         privacy: 'privacy.html',
@@ -146,6 +166,10 @@ export default defineConfig({
     // silently moving to the next free one.
     port: 5199,
     strictPort: true,
+    // The series' screens are a chunk the page asks for as it starts (series-lazy.ts): dozens of
+    // modules here, transformed as the server starts rather than on the first page's request, so a
+    // browser flow's first wait isn't the server's cold start.
+    warmup: { clientFiles: ['./src/screens/series.ts'] },
   },
   preview: {
     // `pnpm build && pnpm preview` serves dist/ with the production security headers (the same
