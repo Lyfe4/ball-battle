@@ -102,6 +102,8 @@ describe('migrations', () => {
       'a78123869e874ab325772d5c89378b74578f3a9dec3f8e0a3f5d45d47e1d5a58',
     '20261204120000_retention.sql':
       '245cfb26c1791d784f6d805f8429cfb2a754f9038fa21ecf57c6300d27b88681',
+    '20261204130000_reachable_friends.sql':
+      '9eba01d5e35d5bd46a270502deee5ef94194472a906adb39fede51c926ea509a',
   };
   const dir = new URL('../supabase/migrations/', import.meta.url);
   const files = readdirSync(dir).filter((file) => file.endsWith('.sql'));

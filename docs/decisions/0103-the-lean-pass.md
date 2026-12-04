@@ -3,8 +3,8 @@
 - Status: Accepted (2026-12-04), the owner's choices on the cost proposal of 2026-12-04 (every
   recommended option; the live heartbeat kept at 2 s)
 - Date: 2026-12-04
-- Amends: ADR 0099 (presence pings only while a friend is online; the inbox's safety read 300 s;
-  the sweep reads only live rows), ADR 0069 (the privacy policy: what is deleted, and when), ADR
+- Amends: ADR 0099 (presence pings only while a friend is online, and coming online pokes friends
+  heard from within 330 s; the inbox's safety read 300 s; the sweep reads only live rows), ADR 0069 (the privacy policy: what is deleted, and when), ADR
   0084 (the cost per player-day; a note there), ADR 0095 phase 2 (the draft reads only at its
   clock's moments while pokes are up)
 - Builds on: ADR 0052 (the sweep, the hosted projects), ADR 0053 (the 2 s live heartbeat, kept),
@@ -71,11 +71,33 @@ buffers per open live match, and 0.95 ms once retention had drained the backlog 
 
 ### 3. Presence pings only while a friend is online (PR 2)
 
-(See PR 2.)
+A visible account page pings (`POST /me/seen`, ADR 0099's addendum) only while the inbox's last
+answer has a friend online, in a match or with them (`friendOnline`, `presence.ts`); unknown (no
+answer yet, a new sign-in) counts as yes. With nobody online to see it, presence has no reader.
+The hidden and closing aways are unchanged.
+
+The catch: a page that stops pinging falls out of the 60 s online window, and `game.poke_friends`
+poked only friends inside it, so a friend coming online would never reach it and each would see
+the other offline. Coming online (`poke_friends_online`, migration
+`20261204130000_reachable_friends.sql`) now pokes every friend heard from within the **reachable
+window**, 330 s (`REACHABLE_MS`: the 300 s safety read below and a margin). That friend's read
+marks them seen, which pokes back as their own coming online; each read shows the other online, and
+both start pinging. Every other change (going offline, a lobby, a match) still pokes only friends
+online: a page that doesn't ping already shows every friend offline. `game.poke_friends(player,
+reach)` keeps the once-per-transaction rule across both reaches.
+
+How long until a friend sees it is unchanged (ADR 0099's addendum table): coming online about 1-3
+s (one more read each way when the other page was quiet), going offline as before, since a page
+anyone watches still pings. Proved through the real page: `friend-presence.online.test.ts` adds a
+page alone for over a minute sending no ping, then its friend opening the game and both reading
+Online within 12 s (it fails with the old fan-out: Sam's row of Jo stays Offline).
 
 ### 4. The inbox's safety read: 300 s (PR 2)
 
-(See PR 2.)
+`INBOX_SAFETY_MS` 120 s → 300 s while the poke socket is up: news comes by poke; the read only
+catches a poke Realtime lost (a challenge banner up to 5 minutes late in that case) and keeps a
+quiet page reachable. With the socket down, the inbox still reads every 30 s (or 2 s when
+something is expected).
 
 ### 5. Database connections: 30 s idle, no type fetch (PR 3)
 

@@ -19,6 +19,12 @@ import type { BestOf, Format } from '../sim/index.ts';
 
 /** Online: heard from within this long. Two pings in a row lost (about a minute of silence). */
 export const ONLINE_MS = 60_000;
+/**
+ * A friend coming online pokes every friend heard from within this long (ADR 0103), not only those
+ * online: a page with no friend online doesn't ping, and is heard from only by the inbox's 300 s
+ * safety read (`INBOX_SAFETY_MS`), plus a read's margin. Any other change pokes only friends online.
+ */
+export const REACHABLE_MS = 330_000;
 /** The server skips writing the seen mark when it was written within this long. */
 export const SEEN_WRITE_MS = 20_000;
 /** A visible page is heard from at least this often. */

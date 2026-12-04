@@ -18,12 +18,13 @@
 //
 // Signed in, it wants the page's poke socket (ADR 0082, `pokes.ts`): an `inbox` or `friends` poke
 // (a friend's status changed, ADR 0099) reads at once, and while the socket is up the poll keeps
-// only a 120 s safety read (inbox-poll.ts). Presence (pings, hidden, closing) is `presence.ts`.
+// only a 300 s safety read (inbox-poll.ts). Presence (pings while a friend is online, hidden,
+// closing) is `presence.ts`, told by each answer whether a friend is online.
 import type { InboxResponse, Invite } from '../api/friends.ts';
 import { callApi, failureKindOf, onHeard } from '../app/api.ts';
 import { createInboxPoll } from '../app/inbox-poll.ts';
 import { pokes } from '../app/pokes.ts';
-import { watchPresence } from '../app/presence.ts';
+import { friendOnline, watchPresence } from '../app/presence.ts';
 import { createIncomingBanner } from '../ui/online/incoming-banner.ts';
 import { challengeIncoming, stoppedIncoming } from './incoming-text.ts';
 import { failureLine } from './online-failure-text.ts';
@@ -259,6 +260,8 @@ export function createInboxWatch(
     stopped = stoppedIn(inbox) ?? stopped;
     if (stopped !== undefined) failure = undefined;
     last = inbox;
+    // Pings only while a friend is online to see them (ADR 0103).
+    presence.watched(friendOnline(inbox.friends));
     render();
     // A friend's lobby stops by the clock, which pokes nobody: read again just after it would, so
     // the banner never outlives it (ADR 0089 addendum of 2026-11-27); so does a game by turns.

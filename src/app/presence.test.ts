@@ -7,10 +7,13 @@ import {
   LEAVE_GRACE_MS,
   ONLINE_MS,
   PRESENCE_PING_MS,
+  REACHABLE_MS,
   SEEN_WRITE_MS,
 } from '../api/friends.ts';
+import { INBOX_SAFETY_MS } from './inbox-poll.ts';
 import {
   awayRequest,
+  friendOnline,
   COUNTED_GAP_MS,
   SHOWN_WAIT_MS,
   watchPresence,
@@ -252,6 +255,67 @@ describe('presence', () => {
       busy.presence.heard('/api/v1/series/abc');
     }
     expect(busy.pings).toStrictEqual([]);
+  });
+
+  it('pings only while a friend is online to see it, and starts on the answer that says one is', async () => {
+    const tab = page();
+    tab.start();
+    tab.presence.watched(false);
+    // Its own requests (a bot series' reads, Friends) still come now and then: never a ping after.
+    for (let i = 0; i < 5; i += 1) {
+      await tab.advance(2 * PRESENCE_PING_MS);
+      tab.request();
+    }
+    expect(tab.pings, 'nobody to see it').toStrictEqual([]);
+    expect(tab.timers()).toBe(0);
+    // A friend came online: the inbox read on their poke answered (counted), and says so.
+    tab.request();
+    const at = 10 * PRESENCE_PING_MS;
+    tab.presence.watched(true);
+    await tab.advance(PRESENCE_PING_MS + 1_000);
+    expect(tab.pings).toStrictEqual([at + PRESENCE_PING_MS]);
+    // The friend went: pings stop at once.
+    tab.presence.watched(false);
+    await tab.advance(5 * PRESENCE_PING_MS);
+    expect(tab.pings).toHaveLength(1);
+  });
+
+  it('pings until the inbox has said whether a friend is online, again after each sign-in', async () => {
+    const tab = page();
+    tab.start(false);
+    await tab.advance(SHOWN_WAIT_MS + 1);
+    expect(tab.pings).toHaveLength(1);
+    tab.presence.watched(false);
+    await tab.advance(5 * PRESENCE_PING_MS);
+    expect(tab.pings).toHaveLength(1);
+    // Signed in again (another account, a switch): unknown again until its inbox answers.
+    tab.presence.update();
+    await tab.advance(SHOWN_WAIT_MS + 1);
+    expect(tab.pings, 'a new sign-in: unknown again').toHaveLength(2);
+  });
+
+  it('still says hidden and closing with no friend online', () => {
+    const tab = page();
+    tab.start();
+    tab.presence.watched(false);
+    tab.hide();
+    tab.show();
+    tab.close();
+    expect(tab.aways).toStrictEqual(['hidden', 'left']);
+  });
+
+  it('counts a friend online, in a match or with you as watching; offline and requests not', () => {
+    expect(friendOnline([])).toBe(false);
+    expect(friendOnline([{ status: 'offline' }, {}])).toBe(false);
+    for (const status of ['online', 'in_a_match', 'with_you'] as const) {
+      expect(friendOnline([{ status: 'offline' }, { status }])).toBe(true);
+    }
+  });
+
+  it('keeps a page that doesn’t ping within the reachable window by its safety read', () => {
+    // A friend coming online pokes pages heard from within REACHABLE_MS (ADR 0103).
+    expect(REACHABLE_MS).toBeGreaterThanOrEqual(INBOX_SAFETY_MS + 30_000);
+    expect(REACHABLE_MS).toBeGreaterThan(ONLINE_MS);
   });
 
   it('sends the away as a kept-alive same-origin POST, never a beacon', () => {
