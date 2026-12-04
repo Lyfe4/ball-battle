@@ -61,8 +61,8 @@ const all = { sender: [] as Countdown[], friend: [] as Countdown[] };
 const browser = await chromium.launch();
 try {
   for (let run = 0; run < runs; run += 1) {
-    const sender = await phone(browser, 'sender');
-    const friend = await phone(browser, 'friend', friendOptions);
+    const sender = await phone(browser, base, 'sender');
+    const friend = await phone(browser, base, 'friend', friendOptions);
     await startMatch(base, bestOf, sender, friend);
     const wait = () => 2_000 + Math.random() * 4_000;
     await Promise.all([player(sender, wait, []), player(friend, wait, [])]);

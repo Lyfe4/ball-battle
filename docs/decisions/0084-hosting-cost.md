@@ -90,3 +90,29 @@ player a day, 6 at most, about 1.4% of a player's calls (Mix F, 140 a player-day
 Pro in Sydney). No new read: `/me` carries the facts in its one statement, and Profile's record
 carries "Your picks" in its own. Each write is one statement and one round trip, and a write with
 nothing new writes no row.
+
+## Addendum (2026-12-04): the lean pass, measured (ADR 0103)
+
+The lean pass (ADR 0103) cut a player's calls without touching the live heartbeat. It was measured
+locally against `netlify dev` and the local Supabase, back to back, on the build before (the client
+at `fca3f561`) and after (`proposals-cost/tools/measure-lean.ts`, four minutes a state, and two live
+Best of 3s each with `scripts/live-measure.ts`).
+
+| Calls a minute, a visible page | Before | After |
+| ------------------------------ | ------ | ----- |
+| Home, a friend online          | 2.75   | 2.25  |
+| Home, no friend online         | 3.0    | 0     |
+| Friends tab, a friend online   | 2.25   | 2.25  |
+| A guest on home                | 0      | 0     |
+
+With a friend online, the after build still pings every 25 s, and its inbox safety read (300 s) falls
+outside the four minutes. A live Best of 3's draft cost 22.5 calls a player before (19-26) and 18
+after (17-19): `GET starts` 26-30 a match before, 22 after. Its match phase is unchanged (the 2 s
+heartbeat is kept) and varies with the number of fights.
+
+In the proposal's model (30 visible account minutes a day, a friend online 40% of them, 30% of
+players signed in, a live match a day for an account and one in five for a guest), this is about
+**60 calls per player-day before and 40 after**. The proposal's 30 assumed the heartbeat at 5 s
+(its decision 4b); keeping it at 2 s costs about 10 calls a player-day. At 200, 1,000 and 10,000
+daily players that is about 240k, 1.2M and 12M calls a month (about 100, 500 and 5,000 credits on
+Pro in Sydney), down from 360k, 1.8M and 18M.
