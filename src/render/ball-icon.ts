@@ -1,8 +1,8 @@
 import type { BallDefinition } from '../sim/types.ts';
-import { createWorld } from '../sim/world.ts';
 import { BALL_DESIGNS } from './ball-designs/index.ts';
 import { ballColor } from './ball-colors.ts';
 import { drawBall } from './draw.ts';
+import { iconWorld } from './icon-look.ts';
 import { theme } from './theme.ts';
 
 /** Space around the ball inside the icon, as a fraction of its radius. */
@@ -28,25 +28,21 @@ export function drawBallIcon(
   const ctx = canvas.getContext('2d');
   if (ctx === null) return;
 
-  // A second ball far up and to the right gives aiming designs (the Archer) a direction; it is
-  // never drawn.
-  const world = createWorld(0, [definition, definition]);
-  const [self, other] = world.balls;
-  if (self === undefined || other === undefined) return;
-  const ball = { ...self, position: { x: 0, y: 0 }, velocity: { x: 0.8, y: -0.6 } };
-  const balls = [ball, { ...other, position: { x: 10_000, y: -7_500 } }];
+  const { world, ball } = iconWorld(definition);
 
   const radiusCss = cssSize / 2 / (1 + PADDING);
   const scale = (radiusCss / ball.radius) * pixelRatio;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, pixels, pixels);
   ctx.setTransform(scale, 0, 0, scale, pixels / 2, pixels / 2);
-  drawBall(ctx, { ...world, balls }, ball, {
+  drawBall(ctx, world, ball, {
     color: ballColor(definition.color, isRepeat),
     isRepeat,
     flash: 0,
     heal: 0,
     design: BALL_DESIGNS.get(definition.id),
     cssPixelsPerUnit: radiusCss / ball.radius,
+    // Its ready look held still: no motion that hangs on the tick (icon-look.ts).
+    still: true,
   });
 }
