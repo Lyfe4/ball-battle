@@ -62,26 +62,32 @@ function quick<S extends Sql | TransactionSql>(sql: S): S {
 }
 
 /**
- * How long an idle connection stays open. `netlify dev` (local and CI's online job, never a deploy)
+ * How long an idle connection stays open: longer than the presence ping (25 s), so a player who
+ * pings keeps their instance's connection rather than opening one (handshake, auth) for nearly every
+ * ping (ADR 0103 section 5; it was 20 s). `netlify dev` (local and CI's online job, never a deploy)
  * runs each request in a fresh copy of the function, so nothing reuses its connection: kept 20 s,
  * two phones' reads alone filled the local pooler's 100 clients (EMAXCONN, 500s; 2026-11-24).
  */
-const IDLE_SECONDS = process.env['NETLIFY_DEV'] === 'true' ? 1 : 20;
+export const IDLE_SECONDS = process.env['NETLIFY_DEV'] === 'true' ? 1 : 30;
 
-/** `onQuery` sees every query sent (tests count them); never its values. */
-export function databaseFor(url: string, onQuery?: () => void): Sql {
+/** `onQuery` sees every query sent, its text (tests count them); never its values. */
+export function databaseFor(url: string, onQuery?: (query: string) => void): Sql {
   return quick(
     postgres(url, {
       ...(onQuery === undefined
         ? {}
         : {
-            debug: () => {
-              onQuery();
+            debug: (_connection: number, query: string) => {
+              onQuery(query);
             },
           }),
       prepare: false,
       max: 1,
       idle_timeout: IDLE_SECONDS,
+      // No lookup of the database's types on a new connection (ADR 0103 section 5): the API uses
+      // only built-in types, whose arrays parse without it, and the lookup was a statement of its
+      // own before a cold connection's first query (26 of 76 in five idle minutes, measured).
+      fetch_types: false,
       connect_timeout: 10,
       // Our own log line covers each request; Postgres notices are not logged.
       onnotice: () => undefined,

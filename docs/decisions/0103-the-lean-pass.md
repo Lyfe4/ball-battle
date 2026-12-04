@@ -101,7 +101,23 @@ something is expected).
 
 ### 5. Database connections: 30 s idle, no type fetch (PR 3)
 
-(See PR 3.)
+`src/server/db.ts`. A function instance holds one connection (`max: 1`). Two changes:
+
+- **`idle_timeout` 20 s → 30 s** in deploys. 20 s was under the 25 s presence ping, so a lone
+  pinging player's instance closed its connection between pings, and nearly every ping paid a new
+  one (TCP, TLS and auth through the pooler). `netlify dev` keeps 1 s: each request runs in a fresh
+  copy there, so nothing reuses a connection.
+- **`fetch_types: false`.** postgres.js 4 looks the database's types up on a connection the first
+  time a query carries a type it doesn't know. Every string goes as `unknown` (705, the one-trip
+  path above), so in practice that was every new connection: a `pg_type` statement before the
+  first query (26 of 76 API statements in five idle minutes, the proposal measured). The API uses
+  only built-in types; their arrays parse without the lookup.
+
+`db.db.test.ts` checks that a cold connection's first query (a string, a number and a `text[]`
+back) is the only statement it sends, and that the idle time outlasts `PRESENCE_PING_MS`. Both
+fail on the old settings. The round-trips test is unchanged and passes. The cost is a pooler
+client held 10 s longer per quiet instance. Supavisor's transaction mode shares server
+connections, so that is a client slot, not a Postgres backend.
 
 ### 6. The draft: pokes and one read at each deadline (PR 4)
 
