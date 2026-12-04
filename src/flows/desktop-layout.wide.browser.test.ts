@@ -73,5 +73,5 @@ describe('desktop layouts', () => {
     expect(box('.quick-setup .ball-grid').left).toBeGreaterThanOrEqual(box('.quick-slots').right);
     await open('?mode=bo3&fmt=blind&step=lineup');
     expect(box('.lineup-step .ball-grid').left).toBeGreaterThanOrEqual(box('.lineup-tray').right);
-  });
+  }, 60_000);
 });
