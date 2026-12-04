@@ -44,7 +44,7 @@ describe('the series screens before their chunk', () => {
     const lazy = createLazySeriesScreens(places, BALLS, BALL_LOOKUP, host().page, () =>
       Promise.resolve({ createSeriesScreens: () => real.screens }),
     );
-    expect(places.setup.dataset.chunk).toBe('coming');
+    expect(places.setup.dataset['chunk']).toBe('coming');
     expect(lazy.play.isPlaying()).toBe(false);
     lazy.setup.setVisible(true);
     expect(places.setup.hidden).toBe(false);
@@ -53,7 +53,7 @@ describe('the series screens before their chunk', () => {
 
     await lazy.ready();
     expect(lazy.ready()).toBeUndefined();
-    expect(places.setup.dataset.chunk).toBeUndefined();
+    expect(places.setup.dataset['chunk']).toBeUndefined();
     expect(real.forget).toHaveBeenCalledOnce();
     expect(real.setupVisible).toHaveBeenCalledWith(true);
     expect(real.playVisible).toHaveBeenCalledWith(false);
