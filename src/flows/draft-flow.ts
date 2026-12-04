@@ -20,6 +20,7 @@ import { FIRST_DRAFT_STEPS, TAKEN_NOTES, TOSS_TURN_LINE } from '../ui/draft-text
 import { check, linesOf, serious } from './a11y-flow.ts';
 import { checkDraftCoach, placesOf } from './coach-support.ts';
 import { controlProblems } from './controls-look-flow.ts';
+import { slotProblems } from './draft-slots.ts';
 import { headerAnchors } from './frame-anchors-flow.ts';
 import { button, settle, until, visible } from './page-support.ts';
 import { playMeta } from './play-sheet-support.ts';
@@ -69,6 +70,7 @@ function checkFits(where: string): void {
     ).toBe(true);
   }
   if (desktop()) checkSides(where);
+  found.push(...slotProblems(document, where));
 }
 
 /** On a desktop (2026-12-03): your picks a column of cards left of the pool, theirs right of it. */
@@ -208,6 +210,7 @@ async function draft(level: string, teaches: boolean): Promise<void> {
     const around = placesOf(AROUND_COACH);
     await click(take ?? document.body);
     picks += 1;
+    found.push(...slotProblems(document, `the ${level} draft, pick ${String(picks)} taken`));
     if (picks === 1 && teaches) {
       expect(placesOf(AROUND_COACH), 'the coach settles; nothing moves').toStrictEqual(around);
     }
@@ -277,6 +280,7 @@ export async function runDraftFlow(levels: readonly string[]): Promise<void> {
       await click(button('Rematch'));
       await until(() => location.search.includes('step=draft'), 5_000, 'a new draft');
       expect(visible('.draft-slot:not(.draft-slot-empty)').length).toBeLessThanOrEqual(1);
+      found.push(...slotProblems(document, 'the rematch’s draft'));
     }
   }
   if (upright()) expect(window.innerWidth).toBeLessThan(800);

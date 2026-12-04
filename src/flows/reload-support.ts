@@ -94,12 +94,22 @@ async function seriesCodeIn(framed: Framed): Promise<void> {
   );
 }
 
-/** The page at `search`, in a frame filling the viewport, once it has loaded. */
-export async function openFramed(search: string): Promise<Framed> {
+/**
+ * The page at `search`, in a frame filling the viewport, once it has loaded; or at `size`, a
+ * screen smaller than the project's (the viewport itself is never resized in a test).
+ */
+export async function openFramed(
+  search: string,
+  size?: { readonly width: number; readonly height: number },
+): Promise<Framed> {
   document.body.replaceChildren();
   document.body.style.margin = '0';
   const frame = document.createElement('iframe');
-  frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;border:0';
+  const [width, height] =
+    size === undefined
+      ? ['100vw', '100vh']
+      : [`${String(size.width)}px`, `${String(size.height)}px`];
+  frame.style.cssText = `position:fixed;inset:0;width:${width};height:${height};border:0`;
   const framed: Framed = {
     frame,
     win: () => frame.contentWindow ?? expect.fail('No window in the frame'),
