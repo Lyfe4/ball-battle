@@ -28,7 +28,7 @@ export function drawBallIcon(
   const ctx = canvas.getContext('2d');
   if (ctx === null) return;
 
-  const { world, ball } = iconWorld(definition);
+  const { world, ball, still } = iconWorld(definition);
 
   const radiusCss = cssSize / 2 / (1 + PADDING);
   const scale = (radiusCss / ball.radius) * pixelRatio;
@@ -42,7 +42,7 @@ export function drawBallIcon(
     heal: 0,
     design: BALL_DESIGNS.get(definition.id),
     cssPixelsPerUnit: radiusCss / ball.radius,
-    // Its ready look held still: no motion that hangs on the tick (icon-look.ts).
-    still: true,
+    // A ready look is held still: no motion that hangs on the tick (icon-look.ts).
+    ...(still ? { still } : {}),
   });
 }
