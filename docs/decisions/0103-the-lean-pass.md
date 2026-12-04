@@ -105,7 +105,22 @@ something is expected).
 
 ### 6. The draft: pokes and one read at each deadline (PR 4)
 
-(See PR 4.)
+A live draft (ADR 0095 phase 2) already pokes both players on every pick
+(`poke_start_drafted`, `poke_start_changed`). The clock's random pick is settled on the first
+read after its deadline, and that write pokes too. With the socket up, the start screen read on a
+poke, just after the next deadline, or at its 10 s safety read, whichever came first. A pick is
+12 s (the first 6.5 s longer), so a pick that ran its clock cost a safety read as well as the
+deadline's.
+
+In a draft the screen now reads only on a poke and just after each pick's deadline, with no safety
+read (`pace.delay(…, Infinity)` while `drafted` and no series yet). A lost poke is caught at that
+deadline read, at most 12.5 s (19 s for the first pick) away. The lineups picked in secret (an
+older ruleset's start) keep their 10 s safety read, because their deadline is a minute away. With
+the socket down, the draft still reads every second.
+
+`poke-pace.test.ts` covers a wait with no safety read. In `live-draft.online.test.ts`, by poke,
+the first read after the arriving reads comes after the old safety read's 10 s. On the old pacing
+it came at 9.0 s and failed; it passes on the new.
 
 ### Kept
 

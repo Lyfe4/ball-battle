@@ -12,7 +12,9 @@
 //
 // On the Realtime poke (ADR 0082, `poke-pace.ts`): with the socket up, the other's open and lock
 // and the start being made arrive by poke, so the screen reads only on a poke, every SAFETY_MS and
-// just after the deadline; down, every second as before.
+// just after the deadline; down, every second as before. A draft reads only on a poke (every pick
+// pokes both players) and just after each pick's deadline, never a safety read (ADR 0103): a pick
+// runs out within DRAFT_PICK_MS, so a lost poke is caught at that read.
 import { callApi, type ApiFailure } from '../app/api.ts';
 import { createPokePace, type PokePace } from '../app/poke-pace.ts';
 import { pokes } from '../app/pokes.ts';
@@ -249,8 +251,13 @@ export function createStartLineup(
           ask(id, now ? 0 : undefined);
         });
       },
-      ms ?? pace?.delay(ASK_MS, until) ?? ASK_MS,
+      ms ?? pace?.delay(ASK_MS, until, drafting(id) ? Infinity : undefined) ?? ASK_MS,
     );
+  }
+
+  /** Whether start `id` shows its draft: no read but on a poke and at each pick's deadline. */
+  function drafting(id: string): boolean {
+    return view?.id === id && view.drafted !== null && view.seriesId === null;
   }
 
   /** A poke, or the socket going up or down: read now, or once the read that is out is back. */
