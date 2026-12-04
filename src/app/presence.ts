@@ -2,7 +2,11 @@
 //
 // - Visible: heard from at least every PRESENCE_PING_MS. Any answered request of the page's own
 //   counts (the server marks the player seen on every authenticated request); only when none
-//   counted does the page send `POST /me/seen`, a single cheap statement.
+//   counted does the page send `POST /me/seen`, a single cheap statement. And only while someone
+//   can see it (ADR 0103): a friend online, as the inbox's last answer says (`watched`). With none,
+//   presence has no reader: a friend coming online pokes every friend whose page was heard from
+//   within the reachable window (the inbox's 300 s safety read keeps it), whose read marks them
+//   seen and pokes back, so both see each other within a read or two and pinging starts.
 // - Hidden: nothing runs. The page says so once (`POST /me/away?why=hidden`): offline
 //   HIDDEN_GRACE_MS later unless it shows again. Shown again: the inbox's catch-up read marks it
 //   seen at once; a ping follows only if that read didn't get through.
@@ -13,7 +17,7 @@
 // stopped talking read as offline. They are `fetch` with `keepalive`, never `sendBeacon`: the site's
 // `Referrer-Policy: no-referrer` makes a beacon (a no-cors request) carry `Origin: null`, which the
 // server's CSRF check refuses; a same-origin CORS-mode fetch always carries its Origin.
-import { PRESENCE_PING_MS, SEEN_WRITE_MS } from '../api/friends.ts';
+import { PRESENCE_PING_MS, SEEN_WRITE_MS, type FriendEntry } from '../api/friends.ts';
 
 const AWAY_URL = '/api/v1/me/away';
 
@@ -26,6 +30,11 @@ export const COUNTED_GAP_MS = SEEN_WRITE_MS + 3_000;
 export const SHOWN_WAIT_MS = 3_000;
 
 export type AwayWhy = 'left' | 'hidden';
+
+/** Whether a friend is online to see this player's presence: any status but offline. */
+export function friendOnline(friends: readonly Pick<FriendEntry, 'status'>[]): boolean {
+  return friends.some((friend) => friend.status !== undefined && friend.status !== 'offline');
+}
 
 /** Every route marks the player seen (`sessionOf`) but sign-in's, which a ping must not wait on. */
 export function marksSeen(url: string): boolean {
@@ -68,8 +77,13 @@ export interface PresenceHost {
 export interface Presence {
   /** An API request of the page's was answered (its URL): the player was heard from, if it counts. */
   heard(url?: string): void;
-  /** Signed in or out: keep time, or stop. */
+  /** Signed in or out: keep time, or stop. Whether anyone watches is unknown again (so yes). */
   update(): void;
+  /**
+   * Whether a friend is online to see it (the inbox's answer, `friendOnline`): pings run only then.
+   * Unknown (no answer yet) counts as yes.
+   */
+  watched(yes: boolean): void;
 }
 
 export function watchPresence(host: PresenceHost): Presence {
@@ -81,8 +95,10 @@ export function watchPresence(host: PresenceHost): Presence {
   let pinged = -Infinity;
   let timer: number | undefined;
   let busy = false;
+  /** A friend online to see it, by the inbox's last answer; unknown is yes. */
+  let watching = true;
 
-  const active = (): boolean => host.signedIn() && !host.hidden();
+  const active = (): boolean => host.signedIn() && !host.hidden() && watching;
   const clear = (): void => {
     if (timer !== undefined) host.clearTimer(timer);
     timer = undefined;
@@ -142,7 +158,15 @@ export function watchPresence(host: PresenceHost): Presence {
     },
     update() {
       // Signed in just now: the page's first reads are on their way and count; a ping only if not.
+      watching = true;
       schedule(now() + SHOWN_WAIT_MS);
+    },
+    watched(yes) {
+      if (watching === yes) return;
+      watching = yes;
+      // A friend came online: on the usual time from the last answer (which was the inbox's read).
+      if (yes) schedule();
+      else clear();
     },
   };
 }

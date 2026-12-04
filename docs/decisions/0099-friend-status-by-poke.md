@@ -1,6 +1,8 @@
 # 0099: Friends' status by poke; polls only while the poke socket is down
 
-- Status: Accepted (2026-12-01); amended by its addendum of 2026-12-02 (presence by ping)
+- Status: Accepted (2026-12-01); amended by its addendum of 2026-12-02 (presence by ping); amended by ADR
+  0103 (pings only while a friend is online, coming online pokes friends heard from within 330 s,
+  the inbox's safety read 300 s)
 - Date: 2026-12-01
 - Builds on: ADR 0079 (accounts, friends, the inbox), ADR 0082 (the Realtime poke), ADR 0084
   (the function-call budget), ADR 0092 (private poke topics, server-only sends), ADR 0095 (the

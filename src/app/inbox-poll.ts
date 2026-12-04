@@ -20,8 +20,12 @@
 export const INBOX_MS = 30_000;
 /** How often while something is expected: news should arrive at once, not in 30 s. */
 export const INBOX_EXPECTING_MS = 2_000;
-/** How often while the poke socket is up: a safety read, for a poke Realtime lost. */
-export const INBOX_SAFETY_MS = 120_000;
+/**
+ * How often while the poke socket is up: a safety read, for a poke Realtime lost (ADR 0103: was
+ * 120 s). It also keeps a page with no friend online, which doesn't ping, within the reachable
+ * window (`REACHABLE_MS`), so a friend coming online pokes it.
+ */
+export const INBOX_SAFETY_MS = 300_000;
 /** Pokes read at most this often: a burst after a read is one read, this long after it began. */
 export const INBOX_POKE_GAP_MS = 1_000;
 

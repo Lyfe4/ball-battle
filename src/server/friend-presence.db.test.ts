@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   HIDDEN_GRACE_MS,
   ONLINE_MS,
+  REACHABLE_MS,
   SEEN_WRITE_MS,
   type FriendStatus,
   type InboxResponse,
@@ -166,5 +167,63 @@ describe('presence by ping', () => {
       '/api/v1/me/away?why=asleep',
     );
     expect(answer.status).toBe(400);
+  });
+
+  // ADR 0103: a page with no friend online doesn't ping, so its mark falls out of the online
+  // window; the inbox's 300 s safety read keeps it within the reachable window.
+  it('keeps the reachable window equal to the constant the page is held to', async () => {
+    const [row] = await admin<{ ms: number }[]>`
+      select extract(epoch from game.reachable_window())::float8 * 1000 as ms`;
+    expect(row?.ms).toBe(REACHABLE_MS);
+  });
+
+  it('pokes a friend whose page went quiet but is still reachable when the player comes online, then both read online', async () => {
+    const { player, watcher } = await pair();
+    // Nobody was online: neither pinged; the watcher's safety read was a while ago.
+    await age(admin, watcher, ONLINE_MS + 60_000);
+    await age(admin, player, ONLINE_MS + 60_000);
+    expect(await pokedBy(admin, [watcher], () => seen(player))).toStrictEqual([['friends']]);
+    // The watcher's read (on that poke) marks them seen, which pokes the player back.
+    expect(await pokedBy(admin, [player], () => statusSeenBy(watcher))).toStrictEqual([
+      ['friends'],
+    ]);
+    expect(await statusSeenBy(watcher)).toBe('online');
+    expect(await statusSeenBy(player)).toBe('online');
+  });
+
+  it('pokes no friend past the reachable window when the player comes online', async () => {
+    const { player, watcher } = await pair();
+    await age(admin, watcher, REACHABLE_MS + 5_000);
+    await age(admin, player, ONLINE_MS + 60_000);
+    expect(await pokedBy(admin, [watcher], () => seen(player))).toStrictEqual([[]]);
+  });
+
+  it('tells only friends online that the player went offline, never a quiet reachable one', async () => {
+    const { player, watcher } = await pair();
+    await age(admin, watcher, ONLINE_MS + 60_000);
+    expect(
+      await pokedBy(admin, [watcher], () =>
+        sweepAfter(
+          admin,
+          (db) =>
+            db`update game.profiles set active_at = now() - ${`${String(ONLINE_MS + 5_000)} milliseconds`}::interval
+            where user_id = ${player.userId}`,
+        ),
+      ),
+    ).toStrictEqual([[]]);
+  });
+
+  it('pokes a friend once in a transaction that reaches wide after narrow, or narrow after wide', async () => {
+    const { player, watcher } = await pair();
+    await seen(watcher);
+    const both = (first: string, second: string) =>
+      pokedBy(admin, [watcher], () =>
+        admin.begin(async (db) => {
+          await db`select game.poke_friends(${player.userId}, ${first}::interval)`;
+          await db`select game.poke_friends(${player.userId}, ${second}::interval)`;
+        }),
+      );
+    expect(await both('60 seconds', '330 seconds')).toStrictEqual([['friends']]);
+    expect(await both('330 seconds', '60 seconds')).toStrictEqual([['friends']]);
   });
 });

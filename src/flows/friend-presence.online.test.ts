@@ -2,7 +2,8 @@
 // against `netlify dev` and the local stack. Sam watches Jo on the Friends tab. Jo's tab closing
 // shows as Offline within about 20 s; Jo's page hidden past the grace shows as Offline, and shown
 // again as Online within seconds; Jo's page losing one ping, or reloading again and again, never
-// shows as Offline at all.
+// shows as Offline at all. And (ADR 0103) a page with no friend online sends no ping, yet a friend
+// coming online sees it Online, and it them, within seconds.
 import { chromium, type Browser, type BrowserContext, type Locator, type Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HIDDEN_GRACE_MS, LEAVE_GRACE_MS, ONLINE_MS, PRESENCE_PING_MS } from '../api/friends.ts';
@@ -97,7 +98,7 @@ describe('presence by ping', () => {
   );
 
   it('keeps a page that lost one ping Online', { timeout: 120_000 }, async () => {
-    // Jo sits on Friends asking nothing (the safety read is every 120 s), so it pings; one is lost.
+    // Jo sits on Friends asking nothing (the safety read is every 300 s), so it pings; one is lost.
     const pings: number[] = [];
     jo.on('request', (request) => {
       if (request.url().endsWith('/api/v1/me/seen')) pings.push(Date.now());
@@ -127,4 +128,43 @@ describe('presence by ping', () => {
     expect(await statuses).toStrictEqual(new Set(['Online']));
     expect(errors).toStrictEqual([]);
   });
+
+  it(
+    'sends no ping with no friend online, and a friend coming online sees it Online, and it them, within seconds',
+    { timeout: 180_000 },
+    async () => {
+      const samContext = sam.context();
+      const pings: number[] = [];
+      jo.on('request', (request) => {
+        if (request.url().endsWith('/api/v1/me/seen')) pings.push(Date.now());
+      });
+      const joRow = jo.locator('.friends .friends-row', { hasText: /Sam_/ });
+      await joRow.getByText('Online').waitFor();
+      // Sam goes; once Jo's list says so, Jo has nobody to be seen by.
+      await sam.close({ runBeforeUnload: true });
+      await joRow.getByText('Offline').waitFor({ timeout: LEAVE_GRACE_MS + SWEEP_MS + BY_POKE_MS });
+      const alone = Date.now();
+      // Long enough for Jo to read as offline itself (the online window, then the sweep).
+      await new Promise((resolve) => setTimeout(resolve, ONLINE_MS + SWEEP_MS));
+      expect(
+        pings.filter((at) => at > alone),
+        'no ping with nobody to see it',
+      ).toStrictEqual([]);
+      // Sam opens the game: each sees the other Online within a couple of pokes.
+      const opened = Date.now();
+      sam = await samContext.newPage();
+      await sam.goto(`${BASE}/?view=friends`);
+      await sam
+        .locator('.friends .friends-row', { hasText: joName })
+        .getByText('Online')
+        .waitFor({ timeout: 3 * BY_POKE_MS });
+      await joRow.getByText('Online').waitFor({ timeout: 3 * BY_POKE_MS });
+      expect(Date.now() - opened, 'both Online within seconds').toBeLessThan(3 * BY_POKE_MS);
+      // And Jo, watched again, pings again.
+      const watched = Date.now();
+      await new Promise((resolve) => setTimeout(resolve, PRESENCE_PING_MS + 5_000));
+      expect(pings.filter((at) => at > watched).length, 'pings again').toBeGreaterThanOrEqual(1);
+      expect(errors).toStrictEqual([]);
+    },
+  );
 });
