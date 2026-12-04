@@ -78,6 +78,8 @@ describe('the Best of 3 result screen', () => {
     start.search = link;
     history.replaceState(null, '', start);
     await import('../main.ts');
+    // The series' screens are a chunk of their own (series-lazy.ts): once they show the link's round.
+    await settle();
     await playToResult();
     // The result screen keeps the button and row system and has no serious axe finding.
     await checkScreen('a bot series’ result');

@@ -22,7 +22,7 @@ import { mountShell } from './screens/shell.ts';
 import { createQuickController } from './screens/quick.ts';
 import { onlineFor } from './screens/online-lazy.ts';
 import type { OnlineMount } from './screens/online-mount.ts';
-import { createSeriesScreens } from './screens/series.ts';
+import { createLazySeriesScreens, seriesRoots } from './screens/series-lazy.ts';
 import { createSeriesStage } from './screens/series-stage.ts';
 import { installNewVersion } from './screens/new-version.ts';
 import { BALL_LOOKUP, BALLS } from './sim/balls/index.ts';
@@ -73,13 +73,13 @@ const hud = createHud(hudRoot, BALL_LOOKUP, {
   },
 });
 
-// Each screen change with its motion (ADR 0087): the URL's route, or the one given. An online
-// screen waits for online play's code (online-lazy.ts), and the Balls manual for its own
-// (manual-lazy.ts), the screen on show staying until then.
+// Each screen change with its motion (ADR 0087): the URL's route, or the one given. Online play,
+// the manual and the series wait for their code (*-lazy.ts), the screen on show staying till then.
 const showRoute = withScreenMotion(screenKeyOf, currentRoute, (route) => {
   router.show(route);
 });
-const readyFor: ReadyFor = (to) => (to === 'manual' ? manual.ready() : online.ready(to));
+const readyFor: ReadyFor = (to) =>
+  to === 'manual' ? manual.ready() : to === 'series' ? seriesScreens.ready() : online.ready(to);
 const showCurrentRoute = gateRoutes(currentRoute, readyFor, showRoute);
 const { go, replaceWith, goHome, backOrHome } = createMoves(navigation, showCurrentRoute);
 
@@ -130,39 +130,28 @@ const quick = createQuickController(
   },
 );
 
-const seriesScreens = createSeriesScreens(
-  {
-    setup: getElement('series-setup', HTMLElement),
-    play: {
-      panel: getElement('series', HTMLElement),
-      exit: getElement('series-exit', HTMLElement),
-    },
+const seriesScreens = createLazySeriesScreens(seriesRoots(), BALLS, BALL_LOOKUP, {
+  navigation,
+  go,
+  replaceWith,
+  showWorld,
+  showFinished: (world, seed) => {
+    showWorld(world, seed, true);
   },
-  BALLS,
-  BALL_LOOKUP,
-  {
-    navigation,
-    go,
-    replaceWith,
-    showWorld,
-    showFinished: (world, seed) => {
-      showWorld(world, seed, true);
-    },
-    storage,
-    tips,
-    worldsShown: () => worldsShown,
-    started: () => {
-      arena.focus();
-    },
-    layoutChanged: showControls,
-    redraw: () => {
-      arena.redraw();
-    },
-    exitToHome: () => {
-      goHome('replace');
-    },
+  storage,
+  tips,
+  worldsShown: () => worldsShown,
+  started: () => {
+    arena.focus();
   },
-);
+  layoutChanged: showControls,
+  redraw: () => {
+    arena.redraw();
+  },
+  exitToHome: () => {
+    goHome('replace');
+  },
+});
 
 const { setup: seriesSetup, play: series } = seriesScreens;
 

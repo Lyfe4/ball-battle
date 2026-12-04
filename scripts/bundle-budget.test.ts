@@ -21,7 +21,7 @@ describe('the bundle budget', () => {
       { name: 'index.html', text: noise(BUDGET.scripts * 2) },
     ]);
     expect(over).toHaveLength(2);
-    expect(over[0]).toMatch(/^scripts are \d+\.\d kB gzipped, over the 209\.0 kB budget$/);
+    expect(over[0]).toMatch(/^scripts are \d+\.\d kB gzipped, over the 212\.0 kB budget$/);
     expect(over[1]).toMatch(/^stylesheets are .* over the 28\.0 kB budget$/);
   });
 
@@ -38,6 +38,19 @@ describe('the bundle budget', () => {
     const big = { name: 'assets/main-Ab1.js', text: noise(BUDGET.firstScript * 1.4) };
     const over = budgetProblems([page, chunk, big]);
     expect(over).toHaveLength(1);
-    expect(over[0]).toMatch(/^the first script is .* over its 137\.0 kB budget$/);
+    expect(over[0]).toMatch(/^the first script is .* over its 120\.0 kB budget$/);
+  });
+
+  it('fails a page that loads more at start than its own script and stylesheet', () => {
+    const page = (text: string) => ({ name: 'index.html', text });
+    const legal = (text: string) => ({ name: 'privacy.html', text });
+    const script = '<script type="module" crossorigin src="/assets/main-Ab1.js"></script>';
+    const style = '<link rel="stylesheet" crossorigin href="/assets/legal-Ef3.css">';
+    expect(budgetProblems([page(script), legal(style)])).toStrictEqual([]);
+    const preload = '<link rel="modulepreload" crossorigin href="/assets/dom-Gh4.js">';
+    expect(budgetProblems([page(script + preload), legal(style + script)])).toStrictEqual([
+      'index.html preloads a chunk at start',
+      'privacy.html loads a script',
+    ]);
   });
 });

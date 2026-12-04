@@ -48,13 +48,24 @@
 // The rest of the batch: the Boomerang, the Storm and the draft on a desktop fit in it (207.99
 // kB); free play's header and Change balls row on a desktop took the scripts to 208.1 kB (the first
 // script 133.1 kB). Up to 209 kB, the smallest step again; the first script's kept.
+// The series' screens (the vs Bot setup, the lineups, the draft against the bot, the fight's panel
+// and the result, 2026-12-04) became a chunk asked for as the page starts (series-lazy.ts): none of
+// it shows on home, a tab or a cold link until a series opens, and a route there waits for it
+// (route-gate.ts). The online build's first script 133.3 to 117.1 kB (production's 130.5 to 115.0),
+// the scripts 208.3 to 211.1 kB (the series' code gzips less well apart, and online play's chunk
+// shares it). Lighthouse (mobile, throttled) on home, a lineup link and a manual link: first and
+// largest paint unchanged (about 1.58 s), no layout shift, blocking time about 90 ms less. The first
+// script's budget down to 120 kB; the scripts' up to 212 kB, the smallest step past it. index.html
+// preloads no chunk and the legal pages load no script, both checked here: the bundler hoisted
+// start-time modules into preloaded side chunks the first time, and then put the legal pages'
+// stylesheet entries in the game's script, until vite.config.ts kept the game page's modules together.
 import { gzipSync } from 'node:zlib';
 
 /**
  * Gzipped bytes allowed for all of a build's scripts, for its first script alone, and for all of
  * its stylesheets.
  */
-export const BUDGET = { scripts: 209 * 1024, firstScript: 137 * 1024, styles: 28 * 1024 } as const;
+export const BUDGET = { scripts: 212 * 1024, firstScript: 120 * 1024, styles: 28 * 1024 } as const;
 
 export interface BundledFile {
   readonly name: string;
@@ -100,7 +111,20 @@ export function budgetProblems(files: readonly BundledFile[]): string[] {
   if (styles > BUDGET.styles) {
     problems.push(`stylesheets are ${kb(styles)} gzipped, over the ${kb(BUDGET.styles)} budget`);
   }
-  return problems;
+  return [...problems, ...pageProblems(files)];
+}
+
+/**
+ * What each page loads at start beyond its own files: index.html preloads no chunk (a chunk it
+ * preloads is first-script code this budget would not see) and the legal pages load no script.
+ */
+function pageProblems(files: readonly BundledFile[]): string[] {
+  return files.flatMap(({ name, text }) => {
+    if (name === 'index.html') {
+      return text.includes('rel="modulepreload"') ? ['index.html preloads a chunk at start'] : [];
+    }
+    return name.endsWith('.html') && text.includes('<script') ? [`${name} loads a script`] : [];
+  });
 }
 
 /** One line for the build's log: what each kind weighs now. */
