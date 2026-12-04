@@ -76,13 +76,12 @@ export function drawFirePatch(
   fillCircle(ctx, x, y, r * 0.3);
   ctx.globalAlpha = fade;
   const painter: Painter = ctx;
+  // Back flames first, each in its layers: drawn at its own place, the canvas never moved.
   for (const tongue of tonguesOf(zone, tick, still)) {
     for (const [color, share] of LAYERS) {
-      ctx.save();
-      ctx.translate(tongue.x, tongue.y);
       ctx.fillStyle = theme[color];
-      flame(painter, tongue.base * share, tongue.height * share, tongue.lean * share);
-      ctx.restore();
+      const { base, height, lean } = tongue;
+      flame(painter, base * share, height * share, lean * share, tongue.x, tongue.y);
     }
   }
   ctx.restore();
