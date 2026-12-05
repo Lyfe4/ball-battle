@@ -23,6 +23,7 @@ import type { SourceChip } from './source-chips.ts';
 import { drawMinions } from './minions.ts';
 import { drawAimLines, drawProjectiles, drawPullLines, drawSparks } from './projectiles.ts';
 import { drawGlance } from './glance-ring.ts';
+import { drawnSeeThrough, seeThroughAlphaOf } from './phased-look.ts';
 import { drawSnared } from './snares.ts';
 import { theme } from './theme.ts';
 import { drawStrikes, drawZones } from './zones.ts';
@@ -182,11 +183,7 @@ export function drawWorld(
     ctx,
     effects.smears,
     (ballId) => ownerColor(world.balls, definitions, ballId),
-    (ballId) => {
-      const ball = world.balls.find((candidate) => candidate.id === ballId);
-      const definition = ball === undefined ? undefined : definitions.get(ball.definitionId);
-      return ball !== undefined && definition?.phasedOf?.(ball) === true ? theme.phasedAlpha : 1;
-    },
+    seeThroughAlphaOf(world.balls, definitions, BALL_DESIGNS),
   );
   const breaking = new Set(effects.knockouts.map(({ ballId }) => ballId));
   world.balls.forEach((ball, index) => {
@@ -199,7 +196,7 @@ export function drawWorld(
     const definition = definitions.get(ball.definitionId);
     const design = BALL_DESIGNS.get(ball.definitionId);
     const heal = effects.heal(ball.id);
-    const phased = definition?.phasedOf?.(ball) ?? false;
+    const phased = drawnSeeThrough(ball, definitions, BALL_DESIGNS);
     withBallTransform(ctx, ball, effects.squash(ball.id), effects.intro(index), () => {
       drawBall(ctx, world, ball, {
         color,
