@@ -13,56 +13,27 @@ const SOIL_FRESH = '#33200f';
 const CRACK = '#24160d';
 
 /**
- * The edge, as a fraction of r at evenly spaced angles from the top, clockwise: within 0.92 and
- * 1.08, the most an outline may leave the circle being 12% (types.ts). Fewer, bigger lumps at
- * phone size.
- */
-const EDGE = [
-  1.03, 0.95, 1.06, 0.97, 0.93, 1.05, 1.0, 0.94, 1.07, 0.96, 1.01, 0.93, 1.04, 0.97, 0.95, 1.06,
-];
-const EDGE_SIMPLE = [1.05, 0.94, 1.03, 0.95, 1.07, 0.96, 1.02, 0.93, 1.06, 0.95];
-
-function edgePoints(r: number, simple: boolean): Pt[] {
-  const edge = simple ? EDGE_SIMPLE : EDGE;
-  return edge.map((k, i) => {
-    const a = (i / edge.length) * TAU - Math.PI / 2;
-    return [Math.cos(a) * k * r, Math.sin(a) * k * r];
-  });
-}
-
-/**
- * The mound's outline, a closed path: a curve through the midpoints between the edge points, each
- * point its control, so every lump is rounded like a clod and the dips between them are creases.
+ * The mound's outline, a closed path. Its points go evenly round from the top, each in or out by up
+ * to 7% of r (an outline may leave the circle by 12%, types.ts) by two waves that never line up, so
+ * the lumps are uneven; fewer, bigger lumps at phone size. The curve runs through the midpoints
+ * between them, each point its control, so every lump is rounded like a clod and the dips between
+ * them are creases. Generated, not listed: the first script has few bytes to spare.
  */
 export function moundEdge(p: Painter, r: number, simple: boolean): void {
-  const pts = edgePoints(r, simple);
-  const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  const last = pts[pts.length - 1] ?? [0, 0];
-  const first = pts[0] ?? [0, 0];
-  const start = mid(last, first);
-  p.moveTo(start[0], start[1]);
-  pts.forEach((pt, i) => {
-    const next = pts[(i + 1) % pts.length] ?? first;
-    const end = mid(pt, next);
-    p.quadraticCurveTo(pt[0], pt[1], end[0], end[1]);
-  });
+  const n = simple ? 10 : 16;
+  const at = (i: number): Pt => {
+    const a = (i / n) * TAU - Math.PI / 2;
+    const k = r * (1 + 0.045 * Math.sin(i * 2.6) + 0.025 * Math.cos(i * 4.1));
+    return [Math.cos(a) * k, Math.sin(a) * k];
+  };
+  const mid = (i: number): Pt => {
+    const [a, b] = [at(i), at((i + 1) % n)];
+    return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  };
+  p.moveTo(...mid(n - 1));
+  for (let i = 0; i < n; i += 1) p.quadraticCurveTo(...at(i), ...mid(i));
   p.closePath();
 }
-
-/** Fresh clumps along the crack: [x, y, rx, ry, angle], in r. */
-const FRESH: readonly (readonly [number, number, number, number, number])[] = [
-  [-0.36, 0.02, 0.11, 0.08, 0.4],
-  [-0.2, -0.22, 0.12, 0.07, -0.3],
-  [-0.05, 0.03, 0.09, 0.06, 0.2],
-  [0.12, -0.2, 0.1, 0.07, 0.6],
-  [0.32, -0.04, 0.12, 0.08, -0.2],
-  [0.4, -0.26, 0.07, 0.05, 0.1],
-];
-const FRESH_SIMPLE: readonly (readonly [number, number, number, number, number])[] = [
-  [-0.3, 0.04, 0.14, 0.1, 0.3],
-  [0.02, -0.24, 0.14, 0.09, -0.2],
-  [0.34, -0.02, 0.14, 0.1, 0.2],
-];
 
 /** Inside the mound: earth lit at its upper left, fresh dark earth round the crack, rolling clods. */
 export function mound(p: Painter, r: number, tick: number, still: boolean, simple: boolean): void {
@@ -75,8 +46,12 @@ export function mound(p: Painter, r: number, tick: number, still: boolean, simpl
   disc(p, r, -0.24, -0.26, 0.42, SOIL_LIT, 0.75);
   // Freshly turned: dark, wet clumps heaped along the crack where it pushes up, uneven, never one
   // shape (one dark oval round the crack read as a mouth).
-  for (const [x, y, rx, ry, a] of simple ? FRESH_SIMPLE : FRESH) {
-    fillEllipse(p, r, x, y, rx, ry, SOIL_FRESH, a, 0.85);
+  const fresh = simple ? 3 : 6;
+  for (let i = 0; i < fresh; i += 1) {
+    const x = -0.36 + (0.76 * i) / (fresh - 1);
+    const y = i % 2 === 0 ? 0.02 : -0.22;
+    const size = (simple ? 0.14 : 0.1) + (i % 3) * 0.01;
+    fillEllipse(p, r, x, y, size, size * 0.68, SOIL_FRESH, i - 2, 0.85);
   }
   const spin = still ? 0 : tick * 0.04;
   const clods = simple ? 6 : 11;
@@ -105,54 +80,26 @@ export function mound(p: Painter, r: number, tick: number, still: boolean, simpl
   p.restore();
 }
 
-/** Stones and clods half out of the mound, breaking its edge: [angle from the top, size]. */
-const PROUD: readonly (readonly [number, number, 'stone' | 'clod'])[] = [
-  [0.55, 0.1, 'stone'],
-  [2.2, 0.085, 'clod'],
-  [3.5, 0.08, 'stone'],
-  [4.6, 0.09, 'clod'],
-  [5.6, 0.065, 'stone'],
-];
-const PROUD_SIMPLE: readonly (readonly [number, number, 'stone' | 'clod'])[] = [
-  [0.6, 0.11, 'stone'],
-  [2.6, 0.11, 'clod'],
-  [4.4, 0.1, 'stone'],
-];
-/** Loose crumbs just outside the edge: [angle from the top, distance in r, size]. */
-const CRUMBS: readonly (readonly [number, number, number])[] = [
-  [0.2, 1.06, 0.028],
-  [1.2, 1.05, 0.022],
-  [1.7, 1.07, 0.03],
-  [2.9, 1.05, 0.024],
-  [3.9, 1.07, 0.026],
-  [5.0, 1.05, 0.03],
-  [5.9, 1.07, 0.022],
-];
-const CRUMBS_SIMPLE: readonly (readonly [number, number, number])[] = [
-  [1.4, 1.06, 0.045],
-  [3.2, 1.06, 0.045],
-  [5.2, 1.06, 0.045],
-];
-
 /**
- * Over the outline: stones and clods sticking out of the mound and crumbs round it, none more than
- * 12% of r past the circle (types.ts). Fixed in place, like the edge.
+ * Over the outline: stones and clods (by turns) sticking out of the mound, evenly round it, and a
+ * loose crumb or two between them; none more than 12% of r past the circle (types.ts). Fixed in
+ * place, like the edge. Generated, not listed: the first script has no bytes to spare.
  */
 export function moundRubble(p: Painter, r: number, simple: boolean): void {
-  const at = (angle: number, d: number): Pt => [
-    Math.cos(angle - Math.PI / 2) * d,
-    Math.sin(angle - Math.PI / 2) * d,
-  ];
-  for (const [angle, d, s] of simple ? CRUMBS_SIMPLE : CRUMBS) {
-    const [x, y] = at(angle, d);
-    disc(p, r, x, y, s, SOIL_MID);
-  }
-  for (const [angle, s, kind] of simple ? PROUD_SIMPLE : PROUD) {
-    const [x, y] = at(angle, 0.94);
-    if (kind === 'stone') stone(p, r, x, y, s, simple);
+  const n = simple ? 3 : 5;
+  for (let i = 0; i < n; i += 1) {
+    const a = ((i + 0.1) / n) * TAU - Math.PI / 2;
+    const s = (simple ? 0.11 : 0.09) - (i % 2) * 0.01;
+    for (const crumb of simple ? [0.5] : [0.35, 0.7]) {
+      const c = a + (crumb / n) * TAU;
+      disc(p, r, Math.cos(c) * 1.06, Math.sin(c) * 1.06, simple ? 0.045 : 0.026, SOIL_MID);
+    }
+    const x = Math.cos(a) * 0.94;
+    const y = Math.sin(a) * 0.94;
+    if (i % 2 === 0) stone(p, r, x, y, s, simple);
     else {
-      fillEllipse(p, r, x + 0.015, y + 0.02, s * 1.3, s, SOIL, angle);
-      fillEllipse(p, r, x, y, s * 1.2, s * 0.9, SOIL_LIT, angle);
+      fillEllipse(p, r, x + 0.015, y + 0.02, s * 1.3, s, SOIL, a);
+      fillEllipse(p, r, x, y, s * 1.2, s * 0.9, SOIL_LIT, a);
     }
   }
 }
