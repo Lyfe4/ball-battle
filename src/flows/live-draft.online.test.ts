@@ -8,7 +8,8 @@
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DRAFT_LEAD_MS, DRAFT_PICK_MS } from '../api/start.ts';
-import { draftTogether, draftTurnOf, takeOne } from './draft-online-support.ts';
+import { FIRST_DRAFT_STEPS } from '../ui/draft-text.ts';
+import { draftCoachOf, draftTogether, draftTurnOf, takeOne } from './draft-online-support.ts';
 import { agreed, closePhones, openPhones, panelOf, phone, type Phones } from './live-support.ts';
 import { quietFor, readsBetween, readTimesFrom, socketOf, waitsOver } from './realtime-support.ts';
 
@@ -41,10 +42,26 @@ describe.each(SOCKETS)('the live draft, $socket', ({ blocked }) => {
       const sender = await phone(phones);
       const friend = await phone(phones);
       await agreed(BASE, sender, friend);
+      // Each phone's first draft: "How a draft goes" from the coin toss, read before any clock runs,
+      // over nothing the player needs (ADR 0095 addendum of 2026-12-06).
+      for (const page of [sender, friend]) {
+        await stepOf(page).locator('.draft-guide:visible').waitFor();
+        expect(await stepOf(page).locator('.draft-pool .coin-toss:visible').count()).toBe(1);
+      }
       for (const page of [sender, friend]) {
         await stepOf(page)
           .locator('.draft-turn-text', { hasText: /^(Your pick|.+ picking…)$/ })
           .waitFor();
+      }
+      const coached = await Promise.all([sender, friend].map((page) => draftCoachOf(page)));
+      for (const coach of coached) {
+        expect({ ...coach, places: undefined }).toStrictEqual({
+          title: FIRST_DRAFT_STEPS.title,
+          settled: false,
+          covers: [],
+          firstRowSeen: true,
+          places: undefined,
+        });
       }
       // While nothing changes: by poke, no read before the pick's deadline; blocked, one a second.
       await (blocked ? Promise.resolve() : socketOf(friend).waitUp());
@@ -57,6 +74,11 @@ describe.each(SOCKETS)('the live draft, $socket', ({ blocked }) => {
       const first = (await draftTurnOf(sender)) === 'a' ? sender : friend;
       const other = first === sender ? friend : sender;
       await takeOne(first, ['storm']);
+      // Its first pick settles the coach in its own room: nothing round it moves.
+      await stepOf(first).locator('.draft-guide[data-settled]').waitFor();
+      expect((await draftCoachOf(first)).places).toStrictEqual(
+        coached[first === sender ? 0 : 1]?.places,
+      );
       await trayOf(other, 'b')
         .first()
         .waitFor({ timeout: blocked ? 5_000 : 3_000 });

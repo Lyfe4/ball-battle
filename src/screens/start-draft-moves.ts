@@ -8,6 +8,8 @@ import { callApi, type ApiFailure } from '../app/api.ts';
 import { secondsUntil } from '../app/live-play.ts';
 import { decodeStartView, type StartView } from '../api/start.ts';
 import type { BallDefinition } from '../sim/types.ts';
+import { firstSeries } from '../app/first-series-device.ts';
+import { FIRST_DRAFT_STEPS } from '../ui/draft-text.ts';
 import { createDraftStep } from '../ui/series/draft-step.ts';
 import { draftStepViewOf, nextPickOf } from './start-draft-view.ts';
 
@@ -46,6 +48,11 @@ export function createDraftMoves(
   /** The start whose draft is open, and what it last drew. */
   let opened: string | undefined;
   let drawn = '';
+  /**
+   * The start this device's first draft is (ADR 0095 addendum of 2026-12-06): its coach shows
+   * from the coin toss, read before the first pick's clock runs, and stays through that draft.
+   */
+  let teaching: string | undefined;
 
   /** The player's draft pick. */
   async function pick(ball: string): Promise<void> {
@@ -101,8 +108,13 @@ export function createDraftMoves(
     render(view, focus) {
       const pickBy = view.drafted?.pickBy ?? null;
       const seconds = pickBy === null ? undefined : secondsUntil(pickBy, host.serverNow());
-      const shown = draftStepViewOf(view, seconds, roster, () => host.serverNow());
-      if (shown === undefined) return;
+      const drafted = draftStepViewOf(view, seconds, roster, () => host.serverNow());
+      if (drafted === undefined) return;
+      if (opened !== view.id && teaching === undefined && firstSeries.takeDraftBox(true)) {
+        teaching = view.id;
+      }
+      const shown =
+        teaching === view.id ? { ...drafted, tip: { steps: FIRST_DRAFT_STEPS } } : drafted;
       const key = `${view.id}:${String(view.drafted?.picks.length)}:${String(seconds)}`;
       if (opened !== view.id) {
         opened = view.id;

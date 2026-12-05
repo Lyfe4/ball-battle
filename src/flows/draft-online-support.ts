@@ -75,3 +75,64 @@ export async function draftTogether(
   }
   return new URL(sides[0]?.page.url() ?? '').searchParams.get('online') ?? '';
 }
+
+type Box = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>;
+
+const overlaps = (a: Box, b: Box): boolean =>
+  a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+
+/** Every shown box of `selector` in the phone's draft, in the window's pixels. */
+async function boxesOf(page: Page, selector: string): Promise<Box[]> {
+  const boxes = await Promise.all(
+    (await stepOf(page).locator(selector).all()).map((node) => node.boundingBox()),
+  );
+  return boxes.filter((box): box is Box => box !== null && box.width > 0);
+}
+
+/**
+ * The phone's first draft's coach as drawn (ADR 0095 addendum of 2026-12-06): its title, whether
+ * it has settled, what it covers of what the player needs (the turn banner with its clock, the main
+ * action, the pool's first row), whether that first row shows above the main action without a
+ * scroll, and where the parts round it sit on the page (to see nothing move as it settles).
+ */
+export async function draftCoachOf(page: Page): Promise<{
+  readonly title: string | null;
+  readonly settled: boolean;
+  readonly covers: readonly string[];
+  readonly firstRowSeen: boolean;
+  readonly places: Readonly<Record<string, string>>;
+}> {
+  const coach = stepOf(page).locator('.draft-guide');
+  const [own] = await boxesOf(page, '.draft-guide');
+  const tiles = await boxesOf(page, '.draft-pool .ball-tile');
+  const top = Math.min(...tiles.map((tile) => tile.y));
+  const firstRow = tiles.filter((tile) => tile.y < top + 4);
+  const [action] = await boxesOf(page, '.screen-footer .hud-button-primary');
+  const turn = await boxesOf(page, '.draft-turn');
+  const covers = [
+    ...turn.filter((box) => own !== undefined && overlaps(own, box)).map(() => 'the turn banner'),
+    ...(own !== undefined && action !== undefined && overlaps(own, action)
+      ? ['the main action']
+      : []),
+    ...firstRow.filter((box) => own !== undefined && overlaps(own, box)).map(() => 'the pool'),
+  ];
+  const height = page.viewportSize()?.height ?? 0;
+  const scrollY = Number(await page.evaluate('scrollY'));
+  const places: Record<string, string> = {};
+  for (const selector of ['.draft-trays', '.draft-turn', '.draft-pool']) {
+    const [box] = await boxesOf(page, selector);
+    places[selector] =
+      box === undefined
+        ? 'none'
+        : `${String(Math.round(box.x))},${String(Math.round(box.y + scrollY))}`;
+  }
+  return {
+    title: own === undefined ? null : await coach.locator('.coach-title').textContent(),
+    settled: own !== undefined && (await coach.getAttribute('data-settled')) !== null,
+    covers,
+    firstRowSeen: firstRow.every(
+      (box) => box.y >= 0 && box.y + box.height <= (action?.y ?? height),
+    ),
+    places,
+  };
+}

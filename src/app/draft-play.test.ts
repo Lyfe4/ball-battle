@@ -138,6 +138,16 @@ describe('the first draft’s coach (ADR 0095)', () => {
     expect(done.takeDraftBox()).toBe(false);
   });
 
+  it('shows once on a live draft too, before the first series as well, and then never again', () => {
+    const guided = createFirstSeries(memory().storage);
+    expect(guided.takeDraftBox(true)).toBe(true);
+    expect(guided.takeDraftBox(true)).toBe(false);
+    expect(guided.takeDraftBox()).toBe(false);
+    const done = createFirstSeries(memory({ 'ballbattle.firstSeries': 'done' }).storage);
+    expect(done.takeDraftBox()).toBe(true);
+    expect(done.takeDraftBox(true)).toBe(false);
+  });
+
   it('tags the draft New after the first series until it is played', () => {
     const graduated = createFirstSeries(memory({ 'ballbattle.firstSeries': 'graduated' }).storage);
     expect(graduated.isNew('draft')).toBe(true);
