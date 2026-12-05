@@ -52,12 +52,12 @@ describe('matchups', () => {
     }
   });
 
-  it('follows the map: the Brawler beats nobody and loses only to Thorns', () => {
+  it('follows the map: the Brawler beats nobody and loses only to Thorns and the Golem', () => {
     const brawler = matchupsOf('brawler', ids);
     const strongly = (lines: readonly MatchupLine[]) =>
       lines.filter((line) => line.level === 'strong').map((line) => line.opponent);
     expect(strongly(brawler.strong)).toStrictEqual([]);
-    expect(strongly(brawler.weak)).toStrictEqual(['thorns']);
+    expect([...strongly(brawler.weak)].sort()).toStrictEqual(['golem', 'thorns']);
     // Every pair as the map has it, whichever order it is asked in.
     for (const { x, y, intended } of COUNTER_MAP) {
       const favoured = intended === 'even' ? undefined : intended === 'x' ? x : y;

@@ -10,7 +10,7 @@ formats (blind, reveal, showdown; ADR 0019, 0021, 0029, 0035) and three bot leve
 online (previews, staging, and the live site behind the vs Friend switch, ADR 0068), live friend matches in Reveal and Showdown (ADR 0052, 0053), their lineups picked together after accepting (ADR 0080);
 accounts, friends, Realtime pokes and play by turns with a friend (ADR 0079, 0082, 0085), on in
 production since launch day (29 November 2026, `docs/launch-day-runbook.md`); the social and frame
-batches (ADR 0086, 0087); the draft against the bot (ADR 0095) and ruleset 25's 35 balls (ADR 0096).
+batches (ADR 0086, 0087); the draft against the bot (ADR 0095), ruleset 25's 35 balls (ADR 0096) and ruleset 27's 40 (ADR 0104, 0105).
 A brand-new device's first series is guided (ADR 0090, `src/app/first-series.ts`): Easy bot, the
 bot shows first by seed, home shows less until it is over. Next: the online live draft (ADR 0095 phase 2) and stronger counters (ruleset 26). How each
 part is switched off or rolled back is in `docs/launch-day-runbook.md`; `node scripts/smoke.ts`
@@ -363,7 +363,7 @@ Each line is a rule; its ADR has the reasoning.
   off its aim is a WARN. A full run counts the measured strong counters, CI's the map's.
 - Shape, a warning (ADR 0076): every ball aims for 2-4 strong counters each way, the counts within
   1 (a fifth where one visible mechanic gives it, `FIFTH_FROM_ONE_MECHANIC`), edges not counted,
-  except the even pick (`EVEN_PICKS`: the Brawler, beating nobody and losing only to Thorns, ADR
+  except the even pick (`EVEN_PICKS`: the Brawler, beating nobody and losing only to Thorns and the Golem, ADR
   0013, 0049). Balls off it are listed by the run, never excused by name (`docs/vision.md` has why).
 - The bots read the levels (Normal ranks by them, Hard plays 70 / 60 / 50 / 40 / 30%). An older
   ruleset whose fights are today's (`SAME_FIGHTS_AS`) keeps its bots (`botFor(opponent, ruleset)`)

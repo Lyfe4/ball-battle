@@ -36,6 +36,7 @@ describe('summarise', () => {
     { id: 'brawler', name: 'Brawler' },
     { id: 'thorns', name: 'Thorns' },
     { id: 'storm', name: 'Storm' },
+    { id: 'golem', name: 'Golem' },
   ];
   const pairs = [
     { x: 'brawler', y: 'thorns', xRate: 0.3, yRate: 0.69 },
@@ -105,16 +106,16 @@ describe('summarise', () => {
       { seeds: 500, ruleset: 3, command: 'x' },
       [],
       [
-        { id: 'brawler', beats: [], losesTo: ['thorns'] },
+        { id: 'brawler', beats: [], losesTo: ['thorns', 'golem'] },
         { id: 'thorns', beats: ['brawler'], losesTo: [] },
       ],
     );
     expect(markdown).toContain('Off the shape in this run:');
     expect(markdown).toContain('| Thorns | 1 | 0 |');
     // The even pick fits with exactly its counters.
-    expect(markdown).not.toContain('| Brawler | 0 | 1 |');
+    expect(markdown).not.toContain('| Brawler | 0 | 2 |');
     expect(markdown).toContain('no ball has more than 6 strong wins or 6 strong losses');
-    expect(markdown).toContain('Brawler beats nobody and loses to Thorns');
+    expect(markdown).toContain('Brawler beats nobody and loses to Thorns and Golem');
   });
 
   it('lists every pair off its aim in the summary file', () => {

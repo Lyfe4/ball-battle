@@ -35,6 +35,11 @@ import { tortoise } from './tortoise.ts';
 import { ra } from './ra.ts';
 import { poseidon } from './poseidon.ts';
 import { hydra } from './hydra.ts';
+import { scorpion } from './scorpion.ts';
+import { golem } from './golem.ts';
+import { mole } from './mole.ts';
+import { pirate } from './pirate.ts';
+import { trickster } from './trickster.ts';
 
 /** Every playable ball, in picker order. Add a new ball's file here. */
 export const BALLS: readonly BallDefinition[] = [
@@ -45,6 +50,7 @@ export const BALLS: readonly BallDefinition[] = [
   storm,
   frost,
   thorns,
+  scorpion,
   venom,
   berserker,
   sniper,
@@ -52,15 +58,18 @@ export const BALLS: readonly BallDefinition[] = [
   quake,
   magnet,
   ghost,
+  mole,
   necromancer,
   chrono,
   titan,
   tortoise,
+  golem,
   inferno,
   ra,
   boomerang,
   bomber,
   spartan,
+  pirate,
   bloom,
   hex,
   spider,
@@ -72,6 +81,7 @@ export const BALLS: readonly BallDefinition[] = [
   kraken,
   poseidon,
   mirage,
+  trickster,
   jouster,
 ];
 

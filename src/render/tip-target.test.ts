@@ -56,6 +56,11 @@ const RULES: Readonly<Record<string, Rule>> = {
   kraken: 'struck ball',
   mirage: 'copy',
   jouster: 'own ball',
+  scorpion: 'struck ball',
+  golem: 'own ball',
+  mole: 'own ball',
+  pirate: 'own ball',
+  trickster: 'own ball',
 };
 
 /** Plays `ball` against each other ball until its ability first shows: that tick's world and event. */

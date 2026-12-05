@@ -8,6 +8,7 @@ import {
   EVEN_PICKS,
   FIFTH_FROM_ONE_MECHANIC,
   LEVEL_BANDS,
+  listOf,
   measuredOf,
   SHAPE,
   shapeWarning,
@@ -302,7 +303,7 @@ export function shapeLines(
   const nameOf = (id: string) => summaries.find((ball) => ball.id === id)?.name ?? id;
   const evenPicks = Object.entries(EVEN_PICKS).map(
     ([id, { beats, losesTo }]) =>
-      `${nameOf(id)} beats ${beats.map(nameOf).join(', ') || 'nobody'} and loses to ${losesTo.map(nameOf).join(', ')}`,
+      `${nameOf(id)} beats ${listOf(beats.map(nameOf)) || 'nobody'} and loses to ${listOf(losesTo.map(nameOf))}`,
   );
   const fifths = Object.entries(FIFTH_FROM_ONE_MECHANIC).map(
     ([id, { side, mechanic }]) => `${nameOf(id)} (${side}: ${mechanic})`,
