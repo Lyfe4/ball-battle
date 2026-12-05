@@ -24,6 +24,7 @@ import { HALF_RADIUS } from '../sim/balls/slime.ts';
 import { arenaAbilityState, right, SECTIONS, TICK, type Tile } from './sections.ts';
 import { uiPartsSection } from './ui-parts.ts';
 import { snapsFigure, strikesFigure } from './strikes.ts';
+import { courtPuffsSection } from './court-puffs.ts';
 import { hitMarksSection } from './hit-marks.ts';
 import { firePatchesSection } from './fire-patches.ts';
 import { quakeSection } from './quake.ts';
@@ -241,7 +242,7 @@ function render(root: HTMLElement): void {
   const strikes = document.createElement('h2');
   strikes.textContent = 'Strikes: lightning, then the Quake’s heave sweeping out as it fades';
   root.append(strikes, strikesFigure(), snapsFigure(false), snapsFigure(true));
-  root.append(hitMarksSection(), firePatchesSection(), quakeSection());
+  root.append(hitMarksSection(), courtPuffsSection(), firePatchesSection(), quakeSection());
   root.append(phoneArenaSection());
 }
 
