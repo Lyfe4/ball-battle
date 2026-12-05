@@ -10,9 +10,13 @@ import { vampire } from '../sim/balls/vampire.ts';
 import type { BallState, ProjectileState, Vec2, WorldState } from '../sim/types.ts';
 import { createWorld } from '../sim/world.ts';
 import { BALL_DESIGNS } from './ball-designs/index.ts';
+import { useDesigns } from './looks.ts';
 import { drawBall } from './draw.ts';
 import { drawProjectiles } from './projectiles.ts';
 import { theme } from './theme.ts';
+
+// Drawn with every design, as the game draws once they have come (looks.ts).
+useDesigns(BALL_DESIGNS);
 
 const SIZES = [
   ['phone', 0.34],
