@@ -90,14 +90,21 @@ export function createHomeController(
     });
   };
 
-  /** What the box and Play say now: on a first visit, the first series against the bot. */
+  /**
+   * What the box and Play say now: on a first visit, the first series against the bot. A series or
+   * draft held comes first (ADR 0090 addendum of 2026-12-06): the device can be back before its
+   * first series with one held ("Show all tips again", here or synced from another device, ADR
+   * 0102), and then home is the held state, Resume and New series; the guided series begins once
+   * nothing is held.
+   */
   const showPlay = () => {
     const remembered = loadPlayChoice(storage, PLAY_CHOICES);
-    const first = !firstSeries.done();
+    const held = host.held();
+    const first = held === undefined && !firstSeries.done();
     const choice: PlayChoice = first
       ? { ...remembered, opponent: 'bot', bot: FIRST_SERIES }
       : remembered;
-    home.setPlay(choice, host.held(), first);
+    home.setPlay(choice, held, first);
   };
 
   const home = createHome(root, balls, PLAY_CHOICES, {

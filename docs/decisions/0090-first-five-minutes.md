@@ -326,3 +326,25 @@ sideways column, its notch pointing down at nothing.
 - **Still a scroll away** on a phone turned sideways (375 px tall or less): the lineup's and the
   draft's coaches sit under the main action, which comes first. A live draft has no coach
   (ADR 0095).
+
+## Addendum (2026-12-06): a held series or draft comes before the first visit
+
+Seen on an iPhone on staging: home showed the first visit's pitch and "Skip: show me everything"
+with Play reading "Resume draft · Best of 5 · Reveal · Draft · vs Normal bot", and New series
+squeezed onto two lines beside the skip.
+
+- **Cause.** "Show all tips again" puts the device back before its first series (`reset`), and so
+  does the progress sync when another device pressed it (a newer generation, ADR 0102: every holder
+  forgets, `forget` is `reset`). Neither looks at what is held. Home asked only
+  `firstSeries.done()`, so a draft (or series) still held showed under the guided home. Log out and
+  a session that ended clear every `ballbattle.*` key, the held draft with them, so they never
+  reach this state; a sign-in only raises the rung (`absorb`).
+- **The rule.** While a series or a draft is held, home is the held state: Resume, the box, Free
+  play and New series; never the pitch or the skip. The device stays "guided" underneath, and the
+  guided first series begins once nothing is held: after New series, or when the held one ends
+  (`screens/home.ts`, `showPlay`).
+- **New series fits.** Its column in Free play's row was an even third of the row: at 375 px that
+  is narrower than "New series", which wrapped in every held state. It is never narrower than its
+  words now (`home.css`); Free play moves a few pixels off centre at 375 px.
+- **Checked** by `home-held-flow.ts` at 375 × 812, 390 × 664, 812 × 375 and 1280 × 800: a draft
+  held, then Show all tips again, then a reload, then New series into the guided first series.
