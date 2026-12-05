@@ -7,10 +7,6 @@ export const brawler = defineBall({
   name: 'Brawler',
   description: 'No tricks. Hits hard and takes a beating.',
   color: '#ef4444',
-  howItWorks: [
-    'No ability: just its bump.',
-    'Like every ball’s, its bump does full damage head-on, down to a quarter at a glance.',
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 770,
   maxHealth: 67,

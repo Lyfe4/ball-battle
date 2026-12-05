@@ -1,12 +1,10 @@
 import { STANDARD_BALL_RADIUS, TICK_RATE } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
 import { sideOf } from '../side.ts';
-import { HELD_SHARE } from '../status.ts';
 import type { AbilityAction, BallState } from '../types.ts';
 
 /** A spot on the court where tentacles will rise. */
 export type Spot = Readonly<{ x: number; y: number }>;
-import { percentOf, secondsOf } from './how-it-works.ts';
 
 export type KrakenState = Readonly<{
   /** The tick it next calls its tentacles (the ripples start), once it holds nothing. */
@@ -79,10 +77,6 @@ export const kraken = defineBall<KrakenState>({
   description: 'Tentacles grab its enemy and crush it; more on big balls.',
   color: '#0891b2',
   ability: { name: 'Tentacles', shownBy: { kind: 'status', status: 'held' }, tipOn: 'struck' },
-  howItWorks: [
-    `Every ${secondsOf(GRAB_EVERY_TICKS + RIPPLE_TICKS)} s ripples mark where its enemy is heading; ${secondsOf(RIPPLE_TICKS)} s later tentacles rise there and wrap it.`,
-    `A held ball moves at ${percentOf(HELD_SHARE)}; after ${secondsOf(HOLD_TICKS)} s it is crushed for ${CRUSH_PER_TENTACLE} a tentacle: ${CRUSH_PER_TENTACLE * STANDARD_TENTACLES} on most balls, more on big ones. It anchors while it squeezes.`,
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 760,
   maxHealth: 62,

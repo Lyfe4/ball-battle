@@ -1,6 +1,5 @@
 import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
-import { secondsOf } from './how-it-works.ts';
 import { POISON_DAMAGE, POISON_INTERVAL_TICKS } from '../status.ts';
 
 /**
@@ -22,10 +21,6 @@ export const venom = defineBall({
   description: `Bumps poison its enemy: ${String(Math.floor(POISON_TICKS / POISON_INTERVAL_TICKS))} more hits of ${String(POISON_DAMAGE)} follow.`,
   color: '#84cc16',
   ability: { name: 'Poison', shownBy: { kind: 'status', status: 'poisoned' }, tipOn: 'struck' },
-  howItWorks: [
-    `Its bump poisons: ${POISON_DAMAGE} damage every ${secondsOf(POISON_INTERVAL_TICKS)} s, ${Math.floor(POISON_TICKS / POISON_INTERVAL_TICKS)} times.`,
-    'Each new bump starts the poison again; it never stacks.',
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 780,
   maxHealth: 71,

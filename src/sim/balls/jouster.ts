@@ -1,7 +1,6 @@
 import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
 import type { BallState } from '../types.ts';
-import { percentOf, secondsOf } from './how-it-works.ts';
 import { nearestEnemy } from './targeting.ts';
 
 export type JousterState = Readonly<{
@@ -28,7 +27,7 @@ export const LANCE_TIMES = 3;
 export const GLANCE_SHARE = 0.4;
 
 const SPEED = 770;
-const BUMP = 11;
+export const BUMP = 11;
 
 /** A Jouster's state, read from any ball state (undefined for other balls). */
 export function jousterStateOf(ball: BallState): JousterState | undefined {
@@ -50,10 +49,6 @@ export const jouster = defineBall<JousterState>({
   description: 'Its lance hits triple head-on, but a glance only scratches.',
   color: '#a16207',
   ability: { name: 'Lance', shownBy: { kind: 'hook', hook: 'onTick' }, tipOn: 'self' },
-  howItWorks: [
-    `Every ${secondsOf(CHARGE_EVERY_TICKS)} s it charges straight at its enemy, ${percentOf(CHARGE_SPEED - 1)} faster for up to ${secondsOf(CHARGE_TICKS)} s.`,
-    `A bump within about 30° of dead on does ${String(LANCE_TIMES)} times its ${String(BUMP)}; any other only ${percentOf(GLANCE_SHARE)} of it.`,
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: SPEED,
   maxHealth: 66,

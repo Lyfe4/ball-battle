@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BALLS } from '../sim/balls/index.ts';
 import { MIN_IMPACT_MULTIPLIER } from '../sim/constants.ts';
+import { howItWorksOf } from './balls/how-it-works/index.ts';
 import { HEAD_ON_SENTENCE, TERMS, termsOf, textOf } from './terms.ts';
 
 const byId = (id: string) => {
@@ -15,7 +16,7 @@ describe('the game’s words (ADR 0101)', () => {
     // Each of these meant a different rule on each ball (ADR 0101): say the ball's own rule.
     const banned = /from afar|from range|small hits?|contact hit/i;
     const found = BALLS.flatMap((ball) =>
-      [ball.description, ball.ability?.name ?? '', ...(ball.howItWorks ?? [])]
+      [ball.description, ball.ability?.name ?? '', ...howItWorksOf(ball.id)]
         .filter((line) => banned.test(line))
         .map((line) => `${ball.id}: ${line}`),
     );

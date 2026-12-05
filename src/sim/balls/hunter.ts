@@ -1,6 +1,5 @@
 import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
-import { percentOf, secondsOf } from './how-it-works.ts';
 
 export type HunterState = Readonly<{ nextSnareTick: number }>;
 
@@ -33,7 +32,7 @@ export const SNARE_BITE = 2;
 export const SNARE_HOLD_TICKS = 30;
 
 const SPEED = 760;
-const BUMP = 24.5;
+export const BUMP = 24.5;
 
 /** How many times its bump lands on prey moving at `speed`. */
 export function preyTimes(speed: number): number {
@@ -56,10 +55,6 @@ export const hunter = defineBall<HunterState>({
   description: 'Hits slow prey hardest; leaves snares that hold.',
   color: '#b07a4f',
   ability: { name: 'Snare', shownBy: { kind: 'zoneSpawned' }, tipOn: 'zone' },
-  howItWorks: [
-    `Its bump of ${String(BUMP)} lands harder the slower its prey is moving: up to ${String(MOST_TIMES)} times on a held or planted ball, as little as ${percentOf(LEAST_TIMES)} on a fast one.`,
-    `Every ${secondsOf(SNARE_EVERY_TICKS)} s it leaves a snare; an enemy that runs into one is bitten for ${String(SNARE_BITE)} and held for ${secondsOf(SNARE_HOLD_TICKS)} s.`,
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: SPEED,
   maxHealth: 66,

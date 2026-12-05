@@ -440,8 +440,9 @@ Each line is a rule; its ADR has the reasoning.
   `via`), shown once per device (`src/app/tips.ts`), switchable in settings. A ball with an ability
   to point at names it, its event and where its tip goes (`ability.tipOn`: zone, minion, struck,
   copy or self; a shot's on the shooter), never a special case in render code (2026-11-23
-  addendum); the tip's cream (`--color-tip`) is worn by no ball, and nothing pauses. A `howItWorks` definition shows a folded "How it works" on
-  its manual page, written from the ability's constants (ADR 0049).
+  addendum); the tip's cream (`--color-tip`) is worn by no ball, and nothing pauses. Every ball has a folded "How it works" on its manual page,
+  written from the ability's constants (ADR 0049), in `src/ui/balls/how-it-works/` (the manual's chunk,
+  never the definitions: ADR 0105 addendum).
 - Show less by default (ADR 0025): information on a tap, a `<details>` or a "more" link; symbols
   over sentences where clear. Every symbol is understood without explanation or explained once in
   the legend (`symbol-legend.ts`), has words in its accessible name, comes from

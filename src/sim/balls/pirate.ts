@@ -1,6 +1,5 @@
 import { STANDARD_BALL_RADIUS, TICK_RATE } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
-import { secondsOf } from './how-it-works.ts';
 import { nearestTarget } from './targeting.ts';
 
 export type PirateState = Readonly<{
@@ -44,10 +43,6 @@ export const pirate = defineBall<PirateState>({
   description: 'A tough ship: broadsides at whatever comes alongside.',
   color: '#2a8a9a',
   ability: { name: 'Broadside', shownBy: { kind: 'projectileFired' }, tipOn: 'self' },
-  howItWorks: [
-    `When an enemy is within ${String(BROADSIDE_WITHIN)} and out to one side, it fires a broadside: a slow cannonball shot for ${String(CANNON)} straight out of each side at once.`,
-    `It never shoots ahead, behind or far, and takes ${secondsOf(RELOAD_TICKS)} s to reload.`,
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 750,
   maxHealth: 68,

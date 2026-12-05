@@ -1,7 +1,6 @@
 import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
 import type { BallState } from '../types.ts';
-import { percentOf, secondsOf } from './how-it-works.ts';
 
 /** Fraction of the damage it deals that the Vampire heals. */
 export const LIFESTEAL = 0.95;
@@ -39,11 +38,6 @@ export const vampire = defineBall<VampireState>({
   description: 'Heals off its bumps; any other hit speeds it up.',
   color: '#a855f7',
   ability: { name: 'Lifesteal', shownBy: { kind: 'healed' }, tipOn: 'self' },
-  howItWorks: [
-    `It heals ${percentOf(LIFESTEAL)} of what its bumps deal, rounded, never past full health.`,
-    'Only bumps heal it: a ball it never touches feeds it nothing.',
-    `Any hit but a bump or spikes makes it ${percentOf(THIRST_SPEED - 1)} faster for ${secondsOf(THIRST_TICKS)} s, even poison.`,
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 750,
   topSpeed: 750 * THIRST_SPEED,

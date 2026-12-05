@@ -2,7 +2,6 @@ import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
 import { sideOf } from '../side.ts';
 import type { AbilityAction } from '../types.ts';
-import { secondsOf } from './how-it-works.ts';
 
 export type RaState = Readonly<{
   /**
@@ -44,10 +43,6 @@ export const ra = defineBall<RaState>({
   description: 'Left unhurt, it flares, burning all around it.',
   color: '#f59e0b',
   ability: { name: 'Solar Flare', shownBy: { kind: 'hookDamage', hook: 'onTick' }, tipOn: 'self' },
-  howItWorks: [
-    `Left unhurt for ${secondsOf(CHARGE_TICKS)} s, its rays all lit, it flares: ${String(FLARE_DAMAGE)} to every ball near it, thrown back.`,
-    'Any hit it takes, even poison, puts the charge back to nothing.',
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 760,
   maxHealth: 57,

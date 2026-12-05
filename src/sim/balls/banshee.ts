@@ -2,7 +2,6 @@ import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
 import { sideOf } from '../side.ts';
 import type { AbilityAction, BallState } from '../types.ts';
-import { secondsOf } from './how-it-works.ts';
 
 export type BansheeState = Readonly<{
   /** The tick of its next wail. */
@@ -35,10 +34,6 @@ export const banshee = defineBall<BansheeState>({
   description: 'Every few seconds it wails all around; nothing blocks it.',
   color: '#a0729f',
   ability: { name: 'Wail', shownBy: { kind: 'hookDamage', hook: 'onTick' }, tipOn: 'self' },
-  howItWorks: [
-    `Every ${secondsOf(WAIL_EVERY_TICKS)} s it wails: ${WAIL_DAMAGE} to every enemy within ${WAIL_RADIUS}, a third of the court.`,
-    'No shield, phasing or floating takes any of it. Its bump is weak.',
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 770,
   maxHealth: 56,

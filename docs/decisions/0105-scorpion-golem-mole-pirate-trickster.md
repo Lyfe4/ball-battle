@@ -148,3 +148,17 @@ its phone size; each ball's icon is its default look. The style guide shows each
   loss.
 - Fixtures moved: the saved sudden-death series plays seed 2243 (seed 41538's round 1 no longer
   draws).
+
+## Addendum (2026-12-06): How it works leaves the definitions, and the bundle
+
+The five balls took both builds past their budgets (`scripts/bundle-budget.ts`): the online build's
+first script to about 128 kB (budget 120) and its scripts to 227.1 kB (budget 212). Saved first:
+each ball's How it works (ADR 0049), about 4 kB of text gzipped, lived on the definitions, so it rode
+in the first script though only the manual reads it. It moves to `src/ui/balls/how-it-works/`
+(three roster-ordered parts and `howItWorksOf(id)`), still written from the abilities' constants,
+which their ball files now export; the manual and the Words fold import it, so it is in the manual's
+chunk. The first script lost 3.4 kB (online 124.6 kB, production 125.8 to 122.4 kB). The rest is
+drawn in every fight, the home screen's included, and the reasons and sounds are already chunks,
+so the budgets rise by the smallest steps past what was measured: the first script's to 125 kB, the
+scripts' to 228 kB. `BallDefinition` has no `howItWorks` any more; nothing in a fight read it, and
+the fingerprint hashes results only, so no ruleset changes.

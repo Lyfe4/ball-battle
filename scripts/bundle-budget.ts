@@ -59,13 +59,20 @@
 // preloads no chunk and the legal pages load no script, both checked here: the bundler hoisted
 // start-time modules into preloaded side chunks the first time, and then put the legal pages'
 // stylesheet entries in the game's script, until vite.config.ts kept the game page's modules together.
+// Ruleset 27 (2026-12-06, ADR 0105 and its addendum): five balls (looks, court puffs, sounds, 185
+// matchup reasons) took the online build's first script to about 128 kB and its scripts to 227.1 kB.
+// Saved first: each ball's How it works moved out of the definitions into the manual's chunk
+// (ui/balls/how-it-works/), read by nothing else, 3.4 kB off the first script (to 124.6 kB;
+// production's 125.8 to 122.4 kB). The rest is drawn in every fight, the home screen's included
+// (every ball can play there), so not a chunk; the reasons and sounds already are. The first
+// script's budget up to 125 kB and the scripts' to 228 kB, the smallest steps past them.
 import { gzipSync } from 'node:zlib';
 
 /**
  * Gzipped bytes allowed for all of a build's scripts, for its first script alone, and for all of
  * its stylesheets.
  */
-export const BUDGET = { scripts: 212 * 1024, firstScript: 120 * 1024, styles: 28 * 1024 } as const;
+export const BUDGET = { scripts: 228 * 1024, firstScript: 125 * 1024, styles: 28 * 1024 } as const;
 
 export interface BundledFile {
   readonly name: string;

@@ -2,7 +2,6 @@ import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
 import { sideOf } from '../side.ts';
 import type { BallState } from '../types.ts';
-import { percentOf, secondsOf } from './how-it-works.ts';
 
 export type ScorpionState = Readonly<{
   /** The tick its tail is cocked again. */
@@ -66,10 +65,6 @@ export const scorpion = defineBall<ScorpionState>({
   description: 'Its tail stings what comes close and flings it back.',
   color: '#c2610c',
   ability: { name: 'Sting', shownBy: { kind: 'hookDamage', hook: 'onTick' }, tipOn: 'struck' },
-  howItWorks: [
-    `A moment after an enemy comes within ${String(TAIL_REACH)} of it, its tail stings for ${String(STING)} and flings it back before it can bump.`,
-    `Each tick, a cocked tail strikes with a ${percentOf(STRIKE_CHANCE)} chance; then it takes ${secondsOf(RECOCK_TICKS)} s to cock again.`,
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 760,
   maxHealth: 64,

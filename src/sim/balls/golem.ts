@@ -1,6 +1,5 @@
 import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
-import { percentOf } from './how-it-works.ts';
 
 export type GolemState = Readonly<Record<string, never>>;
 
@@ -25,10 +24,6 @@ export const golem = defineBall<GolemState>({
   description: 'Stone: big hits mostly break on it.',
   color: '#8e9aa8',
   ability: { name: 'Stone', shownBy: { kind: 'hitReduced' }, tipOn: 'self' },
-  howItWorks: [
-    `Any single hit past ${String(STONE_CAP)}, bump or not, lands only ${percentOf(PAST_CAP_SHARE)} of the part past ${String(STONE_CAP)}.`,
-    `Hits of ${String(STONE_CAP)} or less land whole, so many of them wear it down.`,
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 730,
   maxHealth: 69,

@@ -72,12 +72,6 @@ export interface BallDefinition<S extends AbilityState = AbilityState> extends B
    * changes a fight. A ball with nothing to point at (the Brawler, a passive like growing) has none.
    */
   readonly ability?: AbilityLabel;
-  /**
-   * The real rules and numbers of its ability, a few short sentences for the manual's "How it
-   * works" (ADR 0049). Built from the constants the ability itself uses, so it never goes stale.
-   * Text only: it never changes a fight. A ball without it shows no such section.
-   */
-  readonly howItWorks?: readonly string[];
   readonly initialAbilityState: S;
   readonly hooks: BallHooks<S>;
   /**

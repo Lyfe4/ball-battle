@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import page from '../../index.html?raw';
 import { BALLS } from '../sim/balls/index.ts';
+import { howItWorksOf } from '../ui/balls/how-it-works/index.ts';
 import { settle } from './page-support.ts';
 
 async function open(search: string): Promise<void> {
@@ -38,7 +39,7 @@ describe('ball descriptions', () => {
     expect(long).toStrictEqual([]);
   }, 60_000);
 
-  it('show How it works, folded, only for a ball whose definition has it (ADR 0049)', async () => {
+  it('show How it works, folded, only for a ball that has it (ADR 0049)', async () => {
     for (const ball of BALLS) {
       await open(`?view=manual&ball=${ball.id}`);
       const how = document.querySelector<HTMLDetailsElement>('.ball-detail-how');
@@ -46,12 +47,12 @@ describe('ball descriptions', () => {
       const rules = [...how.querySelectorAll('.ball-detail-how-rule')].map(
         (rule) => rule.textContent,
       );
-      expect(how.hidden, ball.id).toBe(ball.howItWorks === undefined);
+      expect(how.hidden, ball.id).toBe(howItWorksOf(ball.id).length === 0);
       expect(how.open, ball.id).toBe(false);
-      expect(rules, ball.id).toStrictEqual([...(ball.howItWorks ?? [])]);
+      expect(rules, ball.id).toStrictEqual([...howItWorksOf(ball.id)]);
     }
     expect(
-      BALLS.filter((ball) => ball.howItWorks !== undefined)
+      BALLS.filter((ball) => howItWorksOf(ball.id).length > 0)
         .map((ball) => ball.id)
         .sort(),
     ).toStrictEqual(BALLS.map((ball) => ball.id).sort());

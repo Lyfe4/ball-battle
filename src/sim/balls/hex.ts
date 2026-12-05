@@ -1,6 +1,5 @@
-import { STANDARD_BALL_RADIUS, TICK_RATE } from '../constants.ts';
+import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
-import { percentOf } from './how-it-works.ts';
 import type { BallState } from '../types.ts';
 
 export type HexState = Readonly<{
@@ -52,11 +51,6 @@ export const hex = defineBall<HexState>({
   description: 'Its bump curses: 3 s later its enemy loses 27% health.',
   color: '#d946ef',
   ability: { name: 'Curse', shownBy: { kind: 'hookDamage', hook: 'onTick' }, tipOn: 'struck' },
-  howItWorks: [
-    `Its bump marks the other ball. ${CURSE_FUSE_TICKS / TICK_RATE} s later the mark bursts for ${percentOf(CURSE_SHARE)} of that ball’s full health.`,
-    'A bump on a ball already marked does nothing: the countdown keeps running.',
-    `So big balls take big bursts: ${curseBurstFor(80)} on an 80-health ball, ${curseBurstFor(40)} on a 40-health one.`,
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 770,
   maxHealth: 66,

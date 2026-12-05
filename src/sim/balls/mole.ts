@@ -2,7 +2,6 @@ import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
 import { sideOf } from '../side.ts';
 import type { AbilityAction, DamageVia } from '../types.ts';
-import { percentOf, secondsOf } from './how-it-works.ts';
 import { nearestEnemy } from './targeting.ts';
 
 export type MoleState = Readonly<{
@@ -53,10 +52,6 @@ export const mole = defineBall<MoleState>({
   description: 'Tunnels at a far enemy and bursts up beside it.',
   color: '#9b7360',
   ability: { name: 'Burrow', shownBy: { kind: 'hookDamage', hook: 'onTick' }, tipOn: 'self' },
-  howItWorks: [
-    `Every ${secondsOf(DIG_EVERY_TICKS)} s, if its enemy is ${String(DIG_FROM)} or more away, it tunnels at it for up to ${secondsOf(DIG_TICKS)} s, then bursts up for ${String(BURST)} to every enemy beside it.`,
-    `Under ground, bumps and shots pass over it, and area hits land at ${percentOf(GROUND_SHARE)}.`,
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 760,
   maxHealth: 59,

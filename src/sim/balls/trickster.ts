@@ -1,6 +1,5 @@
 import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
-import { secondsOf } from './how-it-works.ts';
 
 export type TricksterState = Readonly<{
   /** The tick its ring is full again. */
@@ -25,11 +24,6 @@ export const trickster = defineBall<TricksterState>({
   description: 'Turns a hit back on whoever sent it, swapping places.',
   color: '#b8407f',
   ability: { name: 'Trick', shownBy: { kind: 'hitTurned' }, tipOn: 'self' },
-  howItWorks: [
-    'While its ring is full, the next shot, area hit, skull or spike about to hit it lands on whoever sent it: they swap places, and it hits them whole.',
-    'A bump has nothing to turn: it takes it and keeps its charge. Nothing blocks the wail, so the wail is never turned.',
-    `The ring starts empty and fills in ${secondsOf(TRICK_CHARGE_TICKS)} s; each trick empties it.`,
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 770,
   maxHealth: 67,
