@@ -4,7 +4,8 @@
 // them, like a zone. Reads sim state only, so it moves only as the sim's clock does; with reduced motion its outline holds still and it simply fades in.
 import { copyPosition, mirageStateOf } from '../sim/balls/mirage.ts';
 import type { WorldState } from '../sim/types.ts';
-import { drawMirage, wavyCircle } from './ball-designs/mirage.ts';
+import { wavyCircle } from './ball-designs/mirage-wave.ts';
+import { designOf } from './looks.ts';
 import type { CopyPopMoment } from './moments.ts';
 import { theme } from './theme.ts';
 import { strokeCircle } from './circle.ts';
@@ -42,7 +43,7 @@ export function drawCopies(
     ctx.stroke();
     ctx.restore();
     // The same shimmering ball: its own dunes, heat and reflection, at the copy's opacity.
-    drawMirage(ctx, {
+    designOf(ball.definitionId)?.draw(ctx, {
       ball,
       radius: r,
       base: colorOf(ball.id),

@@ -97,6 +97,9 @@ export function drawBoomerang(p: Painter, s: number, simple: boolean, flying = f
  */
 export const boomerangDesign: BallDesign = {
   facing: 'none',
+  flying: (p, s) => {
+    drawBoomerang(p, s, true, true);
+  },
   draw(p, { radius: r, simple, shotsOut }) {
     const s = r * theme.boomerangHeld;
     if (shotsOut === 0) {

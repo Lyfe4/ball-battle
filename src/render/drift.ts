@@ -3,7 +3,7 @@
 // swings it round rather than snapping it. Render-only and on effect time (ADR 0007): it freezes
 // in a hit-stop. With reduced motion there is none, so nothing moves but the ball itself.
 import type { Vec2, WorldState } from '../sim/types.ts';
-import { BALL_DESIGNS } from './ball-designs/index.ts';
+import { designOf } from './looks.ts';
 import { theme } from './theme.ts';
 
 export const STILL: Vec2 = { x: 0, y: 0 };
@@ -58,7 +58,7 @@ export function createDrift(): Drift {
       const next = new Map<string, Vec2>();
       if (!reducedMotion) {
         for (const ball of world.balls) {
-          if (ball.health <= 0 || BALL_DESIGNS.get(ball.definitionId)?.floats !== true) continue;
+          if (ball.health <= 0 || designOf(ball.definitionId)?.floats !== true) continue;
           const before = drifts.get(ball.id);
           // A ball seen for the first time (a new match) starts already drifting as it moves.
           next.set(

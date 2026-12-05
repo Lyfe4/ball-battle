@@ -7,6 +7,11 @@ import type { ProjectileState, WorldState } from '../sim/types.ts';
 import { createWorld } from '../sim/world.ts';
 import { drawProjectiles } from './projectiles.ts';
 import { theme } from './theme.ts';
+import { BALL_DESIGNS } from './ball-designs/index.ts';
+import { useDesigns } from './looks.ts';
+
+// Drawn with every design, as the game draws once they have come (looks.ts).
+useDesigns(BALL_DESIGNS);
 
 const hex = (color: string) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16));
 

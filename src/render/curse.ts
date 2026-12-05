@@ -3,7 +3,7 @@
 // (steady with reduced motion). Reads sim state only.
 import { CURSE_FUSE_TICKS, hexCurseOf } from '../sim/balls/hex.ts';
 import type { WorldState } from '../sim/types.ts';
-import { hexagonPath } from './ball-designs/hex.ts';
+import { hexagonPath } from './ball-designs/hex-path.ts';
 import { theme } from './theme.ts';
 import { fillCircle } from './circle.ts';
 

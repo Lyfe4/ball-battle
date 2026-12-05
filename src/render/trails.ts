@@ -5,7 +5,7 @@
 import { jousterStateOf } from '../sim/balls/jouster.ts';
 import { thirstyUntilOf } from '../sim/balls/vampire.ts';
 import type { BallState, WorldState } from '../sim/types.ts';
-import { thirstShown } from './ball-designs/vampire.ts';
+import { thirstShown } from './ball-designs/vampire-thirst.ts';
 import { theme } from './theme.ts';
 
 function streak(

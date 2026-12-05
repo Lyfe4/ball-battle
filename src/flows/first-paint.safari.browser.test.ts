@@ -4,6 +4,7 @@ import { describe, it } from 'vitest';
 import {
   checkFirstPaint,
   checkNewDeviceFirstPaint,
+  checkSlowDesignsFirstPaint,
   checkSlowManualFirstPaint,
 } from './first-paint-flow.ts';
 
@@ -18,6 +19,10 @@ describe('the first paint', () => {
 
   it('shows Balls once its code has come, however slow', async () => {
     await checkSlowManualFirstPaint(2500);
+  });
+
+  it('shows Play once the balls’ designs have come, however slow', async () => {
+    await checkSlowDesignsFirstPaint('', 2500);
   });
 
   it('shows Friends once, in its place', async () => {

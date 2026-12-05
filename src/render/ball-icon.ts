@@ -1,5 +1,5 @@
 import type { BallDefinition } from '../sim/types.ts';
-import { BALL_DESIGNS } from './ball-designs/index.ts';
+import { designOf, drawWithDesigns } from './looks.ts';
 import { ballColor } from './ball-colors.ts';
 import { drawBall } from './draw.ts';
 import { iconWorld } from './icon-look.ts';
@@ -11,13 +11,25 @@ const PADDING = 0.12;
 /**
  * Draws one ball, exactly as the game draws it, filling a square canvas `cssSize` CSS pixels wide
  * (for the picker). Designs that face somewhere face up and to the right. At picker sizes the
- * game's simplified small-size design is used, as on a phone arena.
+ * game's simplified small-size design is used, as on a phone arena. Drawn again once the designs
+ * come if they aren't here yet (looks.ts): until then nothing that holds an icon shows.
  */
 export function drawBallIcon(
   canvas: HTMLCanvasElement,
   definition: BallDefinition,
   cssSize: number,
   isRepeat = false,
+): void {
+  drawWithDesigns(() => {
+    paintIcon(canvas, definition, cssSize, isRepeat);
+  });
+}
+
+function paintIcon(
+  canvas: HTMLCanvasElement,
+  definition: BallDefinition,
+  cssSize: number,
+  isRepeat: boolean,
 ): void {
   const pixelRatio = Math.min(window.devicePixelRatio || 1, theme.maxPixelRatio);
   const pixels = Math.round(cssSize * pixelRatio);
@@ -40,7 +52,7 @@ export function drawBallIcon(
     isRepeat,
     flash: 0,
     heal: 0,
-    design: BALL_DESIGNS.get(definition.id),
+    design: designOf(definition.id),
     cssPixelsPerUnit: radiusCss / ball.radius,
     // A ready look is held still: no motion that hangs on the tick (icon-look.ts).
     ...(still ? { still } : {}),

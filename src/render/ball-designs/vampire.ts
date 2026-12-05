@@ -3,6 +3,7 @@ import { theme } from '../theme.ts';
 import type { BallDesign, Painter } from './types.ts';
 import { TAU } from '../circle.ts';
 import { clamp01 } from '../curves.ts';
+import { thirstShown } from './vampire-thirst.ts';
 
 /**
  * The collar's outer edge, as a fraction of r: inset so a rim of the ball's colour keeps its round
@@ -40,12 +41,6 @@ const FANG = {
 } as const;
 /** The drop of blood forming on each fang's tip at full thirst, as a fraction of r. */
 const DROP = 0.11;
-
-/** How strongly its Thirst shows on `tick` (ADR 0077): 1 while thirsty, easing out at the end. */
-export function thirstShown(until: number, tick: number): number {
-  if (until <= 0) return 0;
-  return clamp01((until - tick) / theme.thirstSettleTicks);
-}
 
 /** What one full, head-on bump heals it: its lifesteal share of its own contact damage. */
 const FULL_BUMP_HEAL = lifestealFor(vampire.contactDamage);

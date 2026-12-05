@@ -32,3 +32,13 @@ export function afterReady(waiting: Promise<void> | undefined, then: () => void)
   if (waiting === undefined) then();
   else void waiting.then(then);
 }
+
+/** Undefined when neither waits; else one promise that resolves once both have. */
+export function bothReady(
+  first: Promise<void> | undefined,
+  second: Promise<void> | undefined,
+): Promise<void> | undefined {
+  if (first === undefined) return second;
+  if (second === undefined) return first;
+  return Promise.all([first, second]).then(() => undefined);
+}

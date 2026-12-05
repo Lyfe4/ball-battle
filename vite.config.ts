@@ -168,8 +168,8 @@ export default defineConfig({
     strictPort: true,
     // The series' screens are a chunk the page asks for as it starts (series-lazy.ts): dozens of
     // modules here, transformed as the server starts rather than on the first page's request, so a
-    // browser flow's first wait isn't the server's cold start.
-    warmup: { clientFiles: ['./src/screens/series.ts'] },
+    // browser flow's first wait isn't the server's cold start. The balls' designs too (looks-lazy.ts).
+    warmup: { clientFiles: ['./src/screens/series.ts', './src/render/ball-designs/index.ts'] },
   },
   preview: {
     // `pnpm build && pnpm preview` serves dist/ with the production security headers (the same

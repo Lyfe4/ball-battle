@@ -1,19 +1,7 @@
 import { theme } from '../theme.ts';
-import type { BallDesign, Painter } from './types.ts';
+import type { BallDesign } from './types.ts';
 import { fillCircle } from '../circle.ts';
-
-/** A hexagon of circumradius `size` around (x, y), pointy side up. */
-export function hexagonPath(p: Painter, x: number, y: number, size: number): void {
-  p.beginPath();
-  for (let corner = 0; corner < 6; corner++) {
-    const angle = -Math.PI / 2 + (corner * Math.PI) / 3;
-    const cx = x + Math.cos(angle) * size;
-    const cy = y + Math.sin(angle) * size;
-    if (corner === 0) p.moveTo(cx, cy);
-    else p.lineTo(cx, cy);
-  }
-  p.closePath();
-}
+import { hexagonPath } from './hex-path.ts';
 
 /**
  * The Hex (ADR 0049): a hexagon sigil in the dark accent with an open eye in the middle, the same

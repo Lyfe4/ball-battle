@@ -4,11 +4,10 @@ import type { DefinitionLookup, WorldState } from '../sim/types.ts';
 import { aimLineOf, laserAlpha } from './aim-line.ts';
 import { ownerColor } from './ball-colors.ts';
 import type { Spark } from './effects.ts';
-import { drawBoomerang } from './ball-designs/boomerang.ts';
-import type { Painter } from './ball-designs/types.ts';
+import type { BallDesign, Painter } from './ball-designs/types.ts';
 import { drawTrace } from './draw-hit-marks.ts';
 import type { TraceMark } from './hit-marks.ts';
-import { BALL_DESIGNS } from './ball-designs/index.ts';
+import { designOf } from './looks.ts';
 import { theme } from './theme.ts';
 import { TAU } from './circle.ts';
 
@@ -27,15 +26,19 @@ export function drawProjectiles(
   if (world.match.status === 'finished') return;
   for (const projectile of world.projectiles) {
     const color = ownerColor(world.balls, definitions, projectile.ownerId);
+    const owner = world.balls.find((ball) => ball.id === projectile.ownerId);
+    const design = owner === undefined ? undefined : designOf(owner.definitionId);
     if (projectile.returning !== undefined) {
-      drawFlyingBoomerang(ctx, projectile.position, projectile.radius, world.tick, still);
+      const flying = design?.flying;
+      if (flying !== undefined) {
+        drawFlyingShot(ctx, flying, projectile.position, projectile.radius, world.tick, still);
+      }
       continue;
     }
 
     const { x, y } = projectile.position;
     const speed = Math.hypot(projectile.velocity.x, projectile.velocity.y);
-    const owner = world.balls.find((ball) => ball.id === projectile.ownerId);
-    const shot = owner === undefined ? undefined : BALL_DESIGNS.get(owner.definitionId)?.shot;
+    const shot = design?.shot;
     if (shot === 'spear' && speed > 0) {
       drawSpear(ctx, projectile.position, projectile.velocity, projectile.radius);
       continue;
@@ -130,8 +133,9 @@ const SPIN_COPIES = [
  * its ball holds, spinning a full turn every few sim ticks, with two faint copies a little back in
  * its spin. Reduced motion: no copies.
  */
-function drawFlyingBoomerang(
+function drawFlyingShot(
   ctx: CanvasRenderingContext2D,
+  draw: NonNullable<BallDesign['flying']>,
   { x, y }: { readonly x: number; readonly y: number },
   radius: number,
   tick: number,
@@ -145,13 +149,13 @@ function drawFlyingBoomerang(
     ctx.globalAlpha *= alpha;
     ctx.translate(x, y);
     ctx.rotate(spin - back);
-    drawBoomerang(painter, scale, true, true);
+    draw(painter, scale);
     ctx.restore();
   }
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(spin);
-  drawBoomerang(painter, scale, true, true);
+  draw(painter, scale);
   ctx.restore();
 }
 
