@@ -4,6 +4,11 @@ import { createWorld } from '../sim/world.ts';
 import { red, withBalls } from '../sim/test-support.ts';
 import { createDrift, followDrift, shadowOffset, STILL } from './drift.ts';
 import { theme } from './theme.ts';
+import { BALL_DESIGNS } from './ball-designs/index.ts';
+import { useDesigns } from './looks.ts';
+
+// Drawn with every design, as the game draws once they have come (looks.ts).
+useDesigns(BALL_DESIGNS);
 
 const moving = (vx: number, vy: number) =>
   withBalls(createWorld(1, [balloon, red]), [{ velocity: { x: vx, y: vy } }]);

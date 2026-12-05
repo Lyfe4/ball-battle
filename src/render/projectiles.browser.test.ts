@@ -5,6 +5,11 @@ import { deepFreeze, red, testLookup } from '../sim/test-support.ts';
 import type { ProjectileState, WorldState } from '../sim/types.ts';
 import { createWorld } from '../sim/world.ts';
 import { drawProjectiles } from './projectiles.ts';
+import { BALL_DESIGNS } from './ball-designs/index.ts';
+import { useDesigns } from './looks.ts';
+
+// Drawn with every design, as the game draws once they have come (looks.ts).
+useDesigns(BALL_DESIGNS);
 
 const shot: ProjectileState = {
   id: 'projectile-0',
