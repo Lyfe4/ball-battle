@@ -40,20 +40,38 @@ export function drawProjectiles(
       drawSpear(ctx, projectile.position, projectile.velocity, projectile.radius);
       continue;
     }
+    // The Pirate's cannonballs are grey iron (ADR 0105 addendum of 2026-12-06): a grey smoke
+    // streak, a dark body with a lighter rim that keeps 3:1 on the floor, lit from the upper left
+    // with a small glint; the hit's sparks keep the ship's colour.
+    const iron = shot === 'cannonball';
     if (speed > 0) {
       const back = theme.projectileTrail / speed;
       ctx.beginPath();
       ctx.moveTo(x - projectile.velocity.x * back, y - projectile.velocity.y * back);
       ctx.lineTo(x, y);
-      ctx.strokeStyle = color;
+      ctx.strokeStyle = iron ? theme.cannonSmokeShade : color;
       ctx.lineWidth = theme.projectileTrailWidth;
       ctx.lineCap = 'round';
       ctx.stroke();
     }
+    const r = projectile.radius;
     ctx.beginPath();
-    ctx.arc(x, y, projectile.radius, 0, TAU);
-    ctx.fillStyle = color;
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.fillStyle = iron ? theme.cannonballShade : color;
     ctx.fill();
+    if (!iron) continue;
+    ctx.lineWidth = theme.cannonballRimWidth;
+    ctx.strokeStyle = theme.cannonballRim;
+    ctx.stroke();
+    for (const [at, size, fill] of [
+      [0.14, 0.74, theme.cannonball],
+      [0.36, 0.2, theme.cannonballGlint],
+    ] as const) {
+      ctx.beginPath();
+      ctx.arc(x - r * at, y - r * at, r * size, 0, TAU);
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
   }
 }
 

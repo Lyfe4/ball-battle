@@ -51,6 +51,12 @@ describe('every ball stands out on the arena floor', () => {
     },
   );
 
+  it("keeps the Pirate's iron cannonballs clear of the floor by their rim", () => {
+    expect(contrastRatio(theme.cannonballRim, theme.arenaFill)).toBeGreaterThanOrEqual(
+      MIN_CONTRAST,
+    );
+  });
+
   it('would fail a floor too light for the dark balls', () => {
     // The check itself: a mid-grey floor drowns the Necromancer and the Quake.
     const necromancer = BALLS.find((ball) => ball.id === 'necromancer');
