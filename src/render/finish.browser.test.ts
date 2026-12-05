@@ -7,7 +7,9 @@ import { describe, expect, it } from 'vitest';
 import { TICK_MS } from '../app/fixed-step.ts';
 import { BALL_LOOKUP } from '../sim/balls/index.ts';
 import type { BallState, WorldState } from '../sim/types.ts';
+import { BALL_DESIGNS } from './ball-designs/index.ts';
 import { drawWorld, NO_EFFECTS } from './draw.ts';
+import { useDesigns } from './looks.ts';
 import { finishedWorld, finishOf, leadTicksOf } from './finish.ts';
 import { abilityKnockout, edgeFrom } from './finish-support.ts';
 
@@ -36,6 +38,9 @@ function ringOf(world: WorldState, killer: BallState, reducedMotion: boolean): n
   );
   return largest;
 }
+
+// Drawn with every design, as the game draws once they have come (looks.ts).
+useDesigns(BALL_DESIGNS);
 
 describe('a finishing ring as drawn', () => {
   it.each(['banshee', 'ra'])(

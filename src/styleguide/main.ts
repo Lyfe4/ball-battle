@@ -2,6 +2,7 @@
 // every ball with the game's own drawBall and designs, in each ability state, large and at phone
 // size, so designs can be reviewed without playing matches.
 import { BALL_DESIGNS } from '../render/ball-designs/index.ts';
+import { useDesigns } from '../render/looks.ts';
 import { ballColor } from '../render/ball-colors.ts';
 import { drawStatuses } from '../render/draw-feel.ts';
 import { drawBall, drawWorld, NO_EFFECTS } from '../render/draw.ts';
@@ -30,6 +31,9 @@ import { hitMarksSection } from './hit-marks.ts';
 import { firePatchesSection } from './fire-patches.ts';
 import { quakeSection } from './quake.ts';
 import { canvasFor } from './canvas.ts';
+
+// A dev page: the designs with the page, not as a chunk (looks.ts).
+useDesigns(BALL_DESIGNS);
 
 const LARGE_RADIUS_PX = 56;
 const SMALL_RADIUS_PX = 15;

@@ -66,13 +66,21 @@
 // production's 125.8 to 122.4 kB). The rest is drawn in every fight, the home screen's included
 // (every ball can play there), so not a chunk; the reasons and sounds already are. The first
 // script's budget up to 125 kB and the scripts' to 228 kB, the smallest steps past them.
+// The balls' designs (2026-12-06, ADR 0094 addendum of that day): every ball is drawn on the home
+// screen's fight, so the designs are needed for its first paint, but nothing needs them before the
+// first paint either: they became a chunk asked for as the page starts (looks-lazy.ts), beside the
+// font, and the first paint and every move wait for it. The online build's first script 124.9 to
+// 103.2 kB (production's 122.7 to 101.0), the scripts 227.4 to 228.4 kB (the chunk's own wrapping;
+// the effects' shared helpers stay in the first script, in files of their own). The first script's
+// budget down to 106 kB, room for small looks without the designs creeping back; the scripts' up
+// to 231 kB, about 3 kB over, as the first script's: a visual change adds to both.
 import { gzipSync } from 'node:zlib';
 
 /**
  * Gzipped bytes allowed for all of a build's scripts, for its first script alone, and for all of
  * its stylesheets.
  */
-export const BUDGET = { scripts: 228 * 1024, firstScript: 125 * 1024, styles: 28 * 1024 } as const;
+export const BUDGET = { scripts: 231 * 1024, firstScript: 106 * 1024, styles: 28 * 1024 } as const;
 
 export interface BundledFile {
   readonly name: string;

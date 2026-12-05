@@ -102,4 +102,9 @@ export interface BallDesign {
    * default), a spear, or an iron cannonball (the Pirate's).
    */
   readonly shot?: 'dot' | 'spear' | 'cannonball';
+  /**
+   * A shot that comes back, drawn by the ball's own design as it flies (the Boomerang's): `scale`
+   * world units to one r, centred on the shot, turned by the caller (projectiles.ts).
+   */
+  readonly flying?: (painter: Painter, scale: number) => void;
 }

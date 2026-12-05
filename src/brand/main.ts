@@ -3,13 +3,18 @@
 // Each canvas has a `data-file` naming the file in public/ it becomes; save each canvas as that
 // PNG (the "Save" links, or a headless capture of the canvases) and commit the files.
 import '@fontsource-variable/bricolage-grotesque';
+import { BALL_DESIGNS } from '../render/ball-designs/index.ts';
 import { drawBallIcon } from '../render/ball-icon.ts';
+import { useDesigns } from '../render/looks.ts';
 import { drawWorld, NO_EFFECTS } from '../render/draw.ts';
 import { BALL_LOOKUP, BALLS } from '../sim/balls/index.ts';
 import { getDefinition } from '../sim/definitions.ts';
 import { step } from '../sim/step.ts';
 import type { WorldState } from '../sim/types.ts';
 import { createWorld } from '../sim/world.ts';
+
+// A dev page: the designs with the page, not as a chunk (looks.ts).
+useDesigns(BALL_DESIGNS);
 
 /** The page colour (tokens.css --color-page), for icons that must be opaque. */
 const PAGE = '#17122b';

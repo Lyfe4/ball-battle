@@ -6,7 +6,7 @@
 // shimmer or drift; the ring shows calm at its full reach and fades.
 import { CHARGE_TICKS } from '../sim/balls/ra.ts';
 import type { BallState, WorldState } from '../sim/types.ts';
-import { flareCharge, fizzleOf, RAYS, sinceFlare } from './ball-designs/ra.ts';
+import { flareCharge, fizzleOf, RAYS, sinceFlare } from './ball-designs/ra-flare.ts';
 import { flareRingReach } from './rings.ts';
 import { theme } from './theme.ts';
 import { TAU, fillCircle, strokeCircle } from './circle.ts';

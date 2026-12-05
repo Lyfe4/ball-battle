@@ -2,7 +2,7 @@
 // the head as it bursts out, and scales shaken off the body flying out and falling. Read from sim
 // state only (ADR 0007). Reduced motion: none (the head is simply there).
 import type { WorldState } from '../sim/types.ts';
-import { headAt, headsOf, sinceGrew } from './ball-designs/hydra.ts';
+import { headAt, headsOf, sinceGrew } from './ball-designs/hydra-heads.ts';
 import { theme } from './theme.ts';
 import { TAU } from './circle.ts';
 

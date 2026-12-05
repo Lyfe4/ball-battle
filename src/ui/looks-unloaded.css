@@ -1,0 +1,9 @@
+/*
+ * The balls' designs never came (looks-lazy.ts): the one failure notice stands in for every screen,
+ * so no ball is ever seen without its design. The arena and every other part of the HUD step aside
+ * until Try again brings them.
+ */
+.stage[data-looks='failed'] > .arena-container,
+.stage[data-looks='failed'] .hud > :not(#looks-unloaded) {
+  display: none;
+}

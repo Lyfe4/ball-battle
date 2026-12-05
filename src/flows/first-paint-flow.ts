@@ -113,10 +113,27 @@ function canvasFit(framed: Framed) {
  * for it, as for online play's (ADR 0094), so its grid is there when the stage shows.
  */
 export async function checkSlowManualFirstPaint(ms: number): Promise<void> {
-  const cookie = `${SLOW_CHUNK_COOKIE}=${encodeURIComponent(MANUAL_CHUNK)}`;
+  await withSlowChunk(MANUAL_CHUNK, ms, () =>
+    checkFirstPaint('?view=manual', 'Balls, its code slow to come'),
+  );
+}
+
+/**
+ * The balls' designs, slowed by `ms` for a first paint of `search` (looks-lazy.ts): the stage must
+ * wait for them, so no ball (home's demo, a picker's icons, the arena) shows without its design.
+ */
+export async function checkSlowDesignsFirstPaint(search: string, ms: number): Promise<void> {
+  await withSlowChunk(DESIGNS_CHUNK, ms, () =>
+    checkFirstPaint(search, `${search || 'Play'}, the balls' designs slow to come`),
+  );
+}
+
+/** `check` with the dev server holding back `path` by `ms` (slow-chunk.ts). */
+async function withSlowChunk(path: string, ms: number, check: () => Promise<void>): Promise<void> {
+  const cookie = `${SLOW_CHUNK_COOKIE}=${encodeURIComponent(path)}`;
   document.cookie = `${cookie}:${String(ms)}; path=/`;
   try {
-    await checkFirstPaint('?view=manual', 'Balls, its code slow to come');
+    await check();
   } finally {
     document.cookie = `${cookie}:0; path=/; max-age=0`;
   }
@@ -124,6 +141,8 @@ export async function checkSlowManualFirstPaint(ms: number): Promise<void> {
 
 /** The Balls manual's chunk as the dev server serves it (manual-lazy.ts imports it). */
 const MANUAL_CHUNK = '/src/screens/manual.ts';
+/** The balls' designs as the dev server serves them (looks-lazy.ts imports it). */
+const DESIGNS_CHUNK = '/src/render/ball-designs/index.ts';
 
 /** Opens `search` as a first visit and checks its first paint (above). */
 export async function checkFirstPaint(search: string, where: string): Promise<void> {
@@ -147,6 +166,8 @@ export async function checkFirstPaint(search: string, where: string): Promise<vo
       where,
       booting: stage?.dataset['booting'] !== undefined,
       busy,
+      // The balls' designs are here (looks-lazy.ts): no ball shows without its own look.
+      looks: stage?.dataset['looks'],
       fallback: framed.doc().getElementById('boot-fallback') !== null,
       shownOnce: marks.length,
       fontReady: (marks[0]?.detail as { fontReady?: boolean } | undefined)?.fontReady,
@@ -157,6 +178,7 @@ export async function checkFirstPaint(search: string, where: string): Promise<vo
     where,
     booting: false,
     busy: false,
+    looks: undefined,
     fallback: false,
     shownOnce: 1,
     fontReady: true,

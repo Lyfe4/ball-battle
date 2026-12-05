@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Screen } from './route.ts';
-import { afterReady, gateRoutes } from './route-gate.ts';
+import { afterReady, bothReady, gateRoutes } from './route-gate.ts';
 
 interface FakeRoute {
   readonly screen: Screen;
@@ -72,5 +72,25 @@ describe('screens whose code is still coming', () => {
     arrive();
     await code;
     expect(order).toStrictEqual(['now', 'later']);
+  });
+
+  it('waits for both of two codes, and for neither once both are here', async () => {
+    expect(bothReady(undefined, undefined)).toBeUndefined();
+    const one = Promise.resolve();
+    expect(bothReady(one, undefined)).toBe(one);
+    expect(bothReady(undefined, one)).toBe(one);
+    const order: string[] = [];
+    let arrive = (): void => undefined;
+    const late = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    const both = bothReady(one, late);
+    void both?.then(() => order.push('both'));
+    await one;
+    await Promise.resolve();
+    expect(order).toStrictEqual([]);
+    arrive();
+    await both;
+    expect(order).toStrictEqual(['both']);
   });
 });

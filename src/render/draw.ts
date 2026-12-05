@@ -2,7 +2,7 @@ import { sideHealth, sideOf } from '../sim/side.ts';
 import { drawRewinds } from './draw-rewind.ts';
 import type { RewindTrail } from './rewind.ts';
 import type { BallState, DefinitionLookup, Vec2, WorldState } from '../sim/types.ts';
-import { BALL_DESIGNS } from './ball-designs/index.ts';
+import { ballDesigns, designOf } from './looks.ts';
 import { designView, paintDesign } from './ball-designs/paint.ts';
 import type { BallDesign } from './ball-designs/types.ts';
 import { ballColor, isRepeatOfEarlierBall, ownerColor } from './ball-colors.ts';
@@ -186,7 +186,7 @@ export function drawWorld(
     ctx,
     effects.smears,
     (ballId) => ownerColor(world.balls, definitions, ballId),
-    seeThroughAlphaOf(world.balls, definitions, BALL_DESIGNS),
+    seeThroughAlphaOf(world.balls, definitions, ballDesigns()),
   );
   const breaking = new Set(effects.knockouts.map(({ ballId }) => ballId));
   world.balls.forEach((ball, index) => {
@@ -197,9 +197,9 @@ export function drawWorld(
       isRepeat,
     );
     const definition = definitions.get(ball.definitionId);
-    const design = BALL_DESIGNS.get(ball.definitionId);
+    const design = designOf(ball.definitionId);
     const heal = effects.heal(ball.id);
-    const phased = drawnSeeThrough(ball, definitions, BALL_DESIGNS);
+    const phased = drawnSeeThrough(ball, definitions, ballDesigns());
     withBallTransform(ctx, ball, effects.squash(ball.id), effects.intro(index), () => {
       drawBall(ctx, world, ball, {
         color,

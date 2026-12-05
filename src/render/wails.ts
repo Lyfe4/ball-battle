@@ -3,7 +3,7 @@
 // touches is hit) and dying away. Under the balls, like a zone. Reads sim state only, so it moves
 // only as the sim's clock does; with reduced motion the ring appears at its reach and fades there.
 import type { WorldState } from '../sim/types.ts';
-import { wailMomentOf } from './ball-designs/banshee.ts';
+import { wailMomentOf } from './ball-designs/banshee-wail.ts';
 import { wailRingRadius } from './rings.ts';
 import { theme } from './theme.ts';
 import { fillCircle, strokeCircle } from './circle.ts';

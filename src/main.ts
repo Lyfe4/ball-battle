@@ -6,7 +6,7 @@ import { showWhenLaidOut } from './app/first-paint.ts';
 import { createNavigation } from './app/navigation.ts';
 import { parseRoute, writeHomeParams, type Route } from './app/route.ts';
 import { createRouter } from './app/router.ts';
-import { afterReady, gateRoutes, type ReadyFor } from './app/route-gate.ts';
+import { afterReady, bothReady, gateRoutes, type ReadyFor } from './app/route-gate.ts';
 import { initialAppState, isCalmMoment, readyMomentOf, screenTitle } from './app/screen-rules.ts';
 import { generateSeed } from './app/fresh-seed.ts';
 import { readMode } from './app/series-url.ts';
@@ -23,6 +23,7 @@ import { createQuickController } from './screens/quick.ts';
 import { onlineFor } from './screens/online-lazy.ts';
 import type { OnlineMount } from './screens/online-mount.ts';
 import { createLazySeriesScreens, seriesRoots } from './screens/series-lazy.ts';
+import { createLazyLooks } from './screens/looks-lazy.ts';
 import { createSeriesStage } from './screens/series-stage.ts';
 import { installNewVersion } from './screens/new-version.ts';
 import { BALL_LOOKUP, BALLS } from './sim/balls/index.ts';
@@ -40,11 +41,15 @@ import { installSymbolTooltips } from './ui/symbol-tooltip.ts';
 import { installFrameMeter } from './ui/frame-meter.ts';
 import { createFrameTip } from './ui/frame-tip.ts';
 
+const stage = getElement('stage', HTMLElement);
+// The balls' designs, asked for first: nothing that draws a ball shows before they come (looks.ts).
+const looks = createLazyLooks(stage, () => {
+  arena.redraw();
+});
 // Sound waits for the first tap (sound.ts); a finger's tap shows on what it presses, and never as
 // a focus ring (press.ts).
 void installSound(storage);
 installPressFeedback();
-const stage = getElement('stage', HTMLElement);
 // What each symbol means, on hover with a mouse or on keyboard focus (never on touch).
 installSymbolTooltips();
 // A diagnostic for a real phone: `?frames` shows the frame rate (ADR 0063 addendum).
@@ -74,12 +79,16 @@ const hud = createHud(hudRoot, BALL_LOOKUP, {
 });
 
 // Each screen change with its motion (ADR 0087): the URL's route, or the one given. Online play,
-// the manual and the series wait for their code (*-lazy.ts), the screen on show staying till then.
+// the manual, the series and the balls' designs wait for their code (*-lazy.ts), the screen on show
+// staying till then.
 const showRoute = withScreenMotion(screenKeyOf, currentRoute, (route) => {
   router.show(route);
 });
 const readyFor: ReadyFor = (to) =>
-  to === 'manual' ? manual.ready() : to === 'series' ? seriesScreens.ready() : online.ready(to);
+  bothReady(
+    looks.ready(),
+    to === 'manual' ? manual.ready() : to === 'series' ? seriesScreens.ready() : online.ready(to),
+  );
 const showCurrentRoute = gateRoutes(currentRoute, readyFor, showRoute);
 const { go, replaceWith, goHome, backOrHome } = createMoves(navigation, showCurrentRoute);
 

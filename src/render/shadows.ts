@@ -4,7 +4,7 @@
 // the way the ball drifts (drift.ts, shadowOffset), stretching a little with speed. Drawn on the
 // floor before every ball, so it never covers one.
 import type { Vec2, WorldState } from '../sim/types.ts';
-import { BALL_DESIGNS } from './ball-designs/index.ts';
+import { designOf } from './looks.ts';
 import { shadowOffset } from './drift.ts';
 import { theme } from './theme.ts';
 import { fillCircle } from './circle.ts';
@@ -16,7 +16,7 @@ export function drawShadows(
   drift: (ballId: string) => Vec2,
 ): void {
   for (const ball of world.balls) {
-    if (ball.health <= 0 || BALL_DESIGNS.get(ball.definitionId)?.floats !== true) continue;
+    if (ball.health <= 0 || designOf(ball.definitionId)?.floats !== true) continue;
     const r = ball.radius;
     const offset = shadowOffset(r, drift(ball.id));
     ctx.save();

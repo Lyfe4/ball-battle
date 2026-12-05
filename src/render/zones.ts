@@ -1,6 +1,6 @@
 import type { DefinitionLookup, WorldState } from '../sim/types.ts';
 import { ownerColor } from './ball-colors.ts';
-import { BALL_DESIGNS } from './ball-designs/index.ts';
+import { designOf } from './looks.ts';
 import { boltPoints, strikeProgress } from './zone-geometry.ts';
 import { drawFirePatch } from './fire-patches.ts';
 import { drawHeave, drawQuakeCharge } from './quake-shockwave.ts';
@@ -45,7 +45,7 @@ export function drawZones(
     fillCircle(ctx, x, y, zone.radius);
 
     const owner = world.balls.find((ball) => ball.id === zone.ownerId);
-    const strike = owner === undefined ? undefined : BALL_DESIGNS.get(owner.definitionId)?.strike;
+    const strike = owner === undefined ? undefined : designOf(owner.definitionId)?.strike;
     if (strike === 'shockwave') drawQuakeCharge(ctx, zone, progress, reducedMotion);
     else if (progress > 0) {
       ctx.globalAlpha = theme.zoneFillAlpha;
@@ -111,7 +111,7 @@ export function drawStrikes(
   for (const strike of strikes) {
     const { zoneId, ownerId, position, radius, strength } = strike;
     const owner = world.balls.find((ball) => ball.id === ownerId);
-    const style = owner === undefined ? undefined : BALL_DESIGNS.get(owner.definitionId)?.strike;
+    const style = owner === undefined ? undefined : designOf(owner.definitionId)?.strike;
     if (style === 'blast') {
       drawBlast(ctx, strike);
       continue;

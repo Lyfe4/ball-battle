@@ -72,3 +72,36 @@ paint.
   time and showed as cancelled, with no report. The iPhone and the small phone turned sideways
   moved to the phones part (by measured test time, about 1,700 s each part), and the browser jobs
   have 20 minutes.
+
+## Addendum: the balls' designs are a chunk too (2026-12-06)
+
+The online build's first script was 124.9 of its 125 kB budget, so no visual change fitted. Each
+ball's design (`src/render/ball-designs/`, 40 balls) sat in it, about 22 kB gzipped: every ball can
+play in home's demo fight, so the designs were taken to be part of the first paint and never split.
+They are needed for the first paint, but nothing before it needs them, and a request for them can
+run beside the font's.
+
+- **The designs are a chunk asked for as the page starts** (`looks-lazy.ts`, the first thing
+  `main.ts` makes). The renderer reads them through `looks.ts` (`designOf`, `ballDesigns`): until
+  they come a ball would be a plain disc.
+- **Nothing that draws a ball shows before its design.** Every screen draws balls (the arena, home's
+  demo, a picker's icons, the draft, the Balls tab, marks and the matchup chart), so `readyFor`
+  waits for the designs on every screen (`bothReady`, route-gate.ts): the first paint (the stage
+  is invisible until then) and every move. Once they are here nothing waits.
+- **No stand-in is seen.** The arena draws again when they land, and so does every icon drawn before
+  them (`drawWithDesigns`): both while the stage is still invisible.
+- **No fake split.** What the court's effects share with a design (the Hydra's heads, Ra's flare,
+  the Vampire's thirst, the Banshee's wail, the Hex's hexagon, the Mirage's wavering circle) moved
+  to small files of its own that stay in the first script; the effects that draw a design's own
+  shape read it through the design (the Mirage's copy; the Boomerang in flight, `BallDesign.flying`).
+  index.html preloads nothing (the bundle check).
+- **A failed load** (the network dropped as the page started) shows the one failure notice in every
+  screen's place (`#looks-unloaded`, `data-looks="failed"` hides the arena and the HUD's other
+  parts), with a tab's header and Try again, which asks again and, once they are here, takes the
+  notice away and draws again. The stage is marked `data-looks="coming"` until then, so the
+  first-paint flow checks every first paint showed with its designs; with the designs slowed by
+  2.5 s (`slow-chunk.ts`) Play and a lineup still show once, whole, and without the wait every
+  first paint fails.
+- **Sizes:** the online build's first script 124.9 to 103.2 kB (production's 122.7 to 101.0), the
+  chunk 22.7 kB, all scripts 227.4 to 228.4 kB (the chunk's wrapping). Budgets: the first script 106
+  kB, the scripts 231 kB (`bundle-budget.ts`).
