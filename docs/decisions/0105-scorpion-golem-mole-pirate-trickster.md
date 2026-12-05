@@ -178,3 +178,20 @@ the fingerprint hashes results only, so no ruleset changes.
   the fuse lit when loaded, and the broadside's smoke is on the court (`puffs.ts`).
 - **Style guide**: `?only=court-puffs` shows the broadside with both cannonballs in flight, moving
   and under reduced motion, large and at phone size.
+
+## Addendum (2026-12-06): the Mole under ground is a mound of rubble
+
+- **Rubble, not a sphere.** Under ground the Mole was a clean brown sphere with a few stones. Its
+  body's edge is now its design's outline (`mole-mound.ts`): lumpy and broken, still roughly round
+  (within 0.93 and 1.07 of r), so the fill, the flash and the edge follow it. Stones and clods stick
+  out past it and crumbs lie round it (`over`, inside the 12% an outline may leave the circle), and
+  the earth is darker in clumps where it is freshly turned along the crack (one dark oval read as a
+  mouth). The clods inside still roll; the edge holds its shape. Solid, never see-through.
+- **Nothing pokes out.** The claw tips that showed in the crack are gone in every underground state,
+  at every size: the mound alone says the mole is under there.
+- **Bytes.** Its edge and rubble are generated from a few numbers, not listed: the online build's
+  first script had 361 bytes free under its 125 kB budget, and the listed version and the Pirate's
+  cannonballs needed about 700. Together they now add about 300; no budget moved.
+- **Draw cost** under ground, Chromium, the first version: +17% at full detail, +11% at phone size.
+- **Style guide.** It drew a phased Mole see-through with the Ghost's dashed edge, which the game
+  never does; it now asks the game's rule (`drawnSeeThrough`).

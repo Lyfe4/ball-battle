@@ -7,6 +7,7 @@ import { drawStatuses } from '../render/draw-feel.ts';
 import { drawBall, drawWorld, NO_EFFECTS } from '../render/draw.ts';
 import { drawHealPulse } from '../render/draw-cues.ts';
 import { drawAimLines } from '../render/projectiles.ts';
+import { drawnSeeThrough } from '../render/phased-look.ts';
 import { theme } from '../render/theme.ts';
 import { MINION_RADIUS } from '../sim/balls/necromancer.ts';
 import { BALL_LOOKUP, BALLS } from '../sim/balls/index.ts';
@@ -100,7 +101,8 @@ function drawTile(tile: Tile, radiusPx: number, detail?: 'full' | 'simple'): HTM
     flash: tile.flash ?? 0,
     glance: tile.glance ?? 0,
     duck: tile.duck,
-    phased: definition.phasedOf?.(shown) ?? false,
+    // As the game decides it: a phased ball under ground (the Mole) is drawn solid.
+    phased: drawnSeeThrough(shown, BALL_LOOKUP, BALL_DESIGNS),
     heal: tile.heal ?? 0,
     design: BALL_DESIGNS.get(tile.id),
     cssPixelsPerUnit: radiusPx / ball.radius,
