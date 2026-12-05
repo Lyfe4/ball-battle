@@ -28,9 +28,9 @@ const loadChunk = (): Promise<BallDesigns> =>
   import('../render/ball-designs/index.ts').then(({ BALL_DESIGNS }) => BALL_DESIGNS);
 
 /**
- * `stage` is marked while the notice stands in for every screen (looks.css); the notice goes in its
- * HUD, before the status, with a tab's header (no Back: the tab bar leads away). `landed` draws the
- * arena again once the designs have come.
+ * `stage` is marked while the notice stands in for every screen (looks-unloaded.css); the notice
+ * goes in its HUD, before the status, with a tab's header (no Back: the tab bar leads away).
+ * `landed` draws the arena again once the designs have come.
  */
 export function createLazyLooks(
   stage: HTMLElement,
