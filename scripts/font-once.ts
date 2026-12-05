@@ -79,10 +79,7 @@ async function main(): Promise<void> {
           const context = await browser.newContext({ extraHTTPHeaders: { [VISIT_HEADER]: id } });
           const tab = await context.newPage();
           await tab.goto(new URL(page, base).href);
-          // A string, as it runs in the page (this file has no DOM types).
-          await tab.waitForFunction(
-            "document.getElementById('stage')?.hasAttribute('data-booting') !== true && document.fonts.status === 'loaded'",
-          );
+          await shown(tab);
           await tab.waitForTimeout(500);
           await context.close();
           const problem = fontProblem(counts);
@@ -99,6 +96,25 @@ async function main(): Promise<void> {
   if (failures.length > 0) {
     console.error(`The font did not download exactly once:\n${failures.join('\n')}`);
     process.exitCode = 1;
+  }
+}
+
+/**
+ * Waits for the page's first paint with its font loaded. Asked from here every 100 ms, not with
+ * `waitForFunction`: its poller compiles the check inside the page, which WebKit refuses under
+ * the production CSP's Trusted Types, and the stage can wait a moment for the balls' designs. A
+ * string, as it runs in the page (this file has no DOM types).
+ */
+async function shown(tab: {
+  evaluate(expression: string): Promise<unknown>;
+  waitForTimeout(ms: number): Promise<void>;
+}): Promise<void> {
+  const until = Date.now() + 30_000;
+  const check =
+    "document.getElementById('stage')?.hasAttribute('data-booting') !== true && document.fonts.status === 'loaded'";
+  while ((await tab.evaluate(check)) !== true) {
+    if (Date.now() > until) throw new Error('The page never showed with its font');
+    await tab.waitForTimeout(100);
   }
 }
 
