@@ -94,6 +94,7 @@
 .home-new-series {
   grid-column: 3;
   justify-self: end;
+  white-space: nowrap;
 }
 
 .home-new-series[hidden],
@@ -211,10 +212,13 @@
   display: none;
 }
 
-/* Free play: a quiet link under Play, centred; New series at the row's end while one is held. */
+/*
+ * Free play: a quiet link under Play, centred; New series at the row's end while one is held, its
+ * column never narrower than its words (at 375 px an even third wrapped it onto two lines).
+ */
 .home-more {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
   gap: var(--space-small);
 }
