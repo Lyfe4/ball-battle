@@ -97,6 +97,9 @@ export interface BallDesign {
    * with a short shake and a puff of dust (the Hunter's snares, ADR 0091).
    */
   readonly strike?: 'bolt' | 'shockwave' | 'burn' | 'blast' | 'snap';
-  /** How the ball's shots look in flight: a round head with a streak (the default) or a spear. */
-  readonly shot?: 'dot' | 'spear';
+  /**
+   * How the ball's shots look in flight: a round head with a streak in the ball's colour (the
+   * default), a spear, or an iron cannonball (the Pirate's).
+   */
+  readonly shot?: 'dot' | 'spear' | 'cannonball';
 }

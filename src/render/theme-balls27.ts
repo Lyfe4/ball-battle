@@ -11,6 +11,17 @@ export const BALLS_27 = {
   /** How far the smoke drifts along the shot's way, and how wide each puff grows (world units). */
   cannonSmokeDrift: 70,
   cannonSmokeSize: 26,
+  /**
+   * A cannonball in flight: dark grey iron, lit from the upper left with a small glint, its rim a
+   * lighter iron that keeps 3:1 on the floor (arena-contrast.test.ts); a short grey smoke streak
+   * behind it, never the ship's colour (the hit's sparks keep that).
+   */
+  cannonball: '#555b65',
+  cannonballShade: '#383c44',
+  cannonballRim: '#959ba5',
+  cannonballGlint: '#eef0f3',
+  cannonballRimWidth: 3,
+  cannonballTrailAlpha: 0.45,
   /** A Trickster's swap: a puff of smoke where each ball stood, and a gold arc between them. */
   swapMs: 520,
   swapSmoke: '#ece4f2',

@@ -211,10 +211,12 @@ function pirateA(
  * The Pirate: a two-masted brig from above, bow along its heading, cream sails, a black flag
  * streaming from the main. Two cannons a side straddle midship, where its broadsides leave: run in
  * after a broadside, running out as it reloads, all the way out (a fuse lit) when loaded; on a
- * broadside both sides flash and recoil. Reduced motion: no flash or recoil.
+ * broadside both sides flash and recoil. Reduced motion: no flash or recoil. Its cannonballs fly
+ * as grey iron (projectiles.ts).
  */
 export const pirateDesign: BallDesign = {
   facing: 'velocity',
+  shot: 'cannonball',
   draw(p, { ball, radius: r, tick, simple, still }) {
     const { out, since } = pirateState(ball, tick);
     pirateA(p, r, out, still === true ? undefined : since, simple);

@@ -162,3 +162,19 @@ drawn in every fight, the home screen's included, and the reasons and sounds are
 so the budgets rise by the smallest steps past what was measured: the first script's to 125 kB, the
 scripts' to 228 kB. `BallDefinition` has no `howItWorks` any more; nothing in a fight read it, and
 the fingerprint hashes results only, so no ruleset changes.
+
+## Addendum (2026-12-06): the Pirate's cannonballs are iron
+
+- **Grey iron in flight.** The Pirate's cannonballs were the default shot: a dot and streak in the
+  ship's sea-teal, which read as a magic bolt. They are grey iron now (`shot: 'cannonball'`,
+  `projectiles.ts`): dark grey, lit from the upper left with a small glint, a lighter iron rim that
+  keeps 3:1 on the floor (`arena-contrast.test.ts`), and a short grey smoke streak. Iron whoever
+  fires it, a mirror match too; the hit's sparks keep the ship's colour (hit effects v3).
+- **No reload state in the muzzles.** A loaded ball in each muzzle, an empty smoking bore after a
+  broadside and the bore filling back were tried on paper against the style guide: a muzzle is
+  0.05 of the radius, under a pixel on a 30 px phone ball and about 1.5 px on a desktop court, so
+  it can't read where it matters and only adds four specks to the approved ship. The reload stays
+  as it was: the barrels run in after a broadside and run out as it reloads, all the way out with
+  the fuse lit when loaded, and the broadside's smoke is on the court (`puffs.ts`).
+- **Style guide**: `?only=court-puffs` shows the broadside with both cannonballs in flight, moving
+  and under reduced motion, large and at phone size.

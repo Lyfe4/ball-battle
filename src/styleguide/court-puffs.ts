@@ -1,10 +1,11 @@
 // The style guide's court puffs (ADR 0105, puffs.ts): a Pirate's broadside smoke leaving both
-// sides of the ship, a Trickster's swap from where it stood to where its attacker went, and the
+// sides of the ship and its two iron cannonballs flying out of it (projectiles.ts), a Trickster's swap from where it stood to where its attacker went, and the
 // earth a Mole throws up as it bursts out. Early and late in their lives, large and at phone size,
 // with and without reduced motion. Dev only.
 import { drawWorld, NO_EFFECTS } from '../render/draw.ts';
 import type { PuffFrame } from '../render/puffs.ts';
 import { BALL_LOOKUP } from '../sim/balls/index.ts';
+import { CANNON_RADIUS, CANNON_SPEED } from '../sim/balls/pirate.ts';
 import { getDefinition } from '../sim/definitions.ts';
 import { createWorld } from '../sim/world.ts';
 import { canvasFor } from './canvas.ts';
@@ -38,8 +39,20 @@ function puffFigure(cssSize: number, reducedMotion: boolean, progress: number): 
     { ...trickster, position: { x: 880, y: 560 } },
     { ...mole, position: { x: 330, y: 780 } },
   ];
+  // Both cannonballs out of the broadside, as far along as its smoke.
+  const flown = 70 + 220 * progress;
+  const cannonball = (id: string, way: number) => ({
+    id,
+    ownerId: pirate.id,
+    position: { x: 300, y: 200 + way * flown },
+    velocity: { x: 0, y: way * CANNON_SPEED },
+    radius: CANNON_RADIUS,
+    damage: 0,
+    ticksLeft: 30,
+  });
+  const projectiles = [cannonball('projectile-0', -1), cannonball('projectile-1', 1)];
   const view = { canvasPixels: canvas.width, cssPixels: cssSize };
-  drawWorld(ctx, { ...world, tick: TICK, balls }, BALL_LOOKUP, view, {
+  drawWorld(ctx, { ...world, tick: TICK, balls, projectiles }, BALL_LOOKUP, view, {
     ...NO_EFFECTS,
     puffs: puffs(progress),
     reducedMotion,
@@ -56,7 +69,7 @@ export function courtPuffsSection(): HTMLElement {
   const section = document.createElement('section');
   const heading = document.createElement('h2');
   heading.textContent =
-    'Court puffs (ADR 0105): a Pirate’s broadside, smoke from the exact points both cannonballs left; a Trickster’s swap, a gold arc with smoke at both ends; a Mole bursting up, clods and a ring of dust';
+    'Court puffs (ADR 0105): a Pirate’s broadside, smoke from the exact points both grey iron cannonballs left; a Trickster’s swap, a gold arc with smoke at both ends; a Mole bursting up, clods and a ring of dust';
   const row = document.createElement('div');
   row.className = 'row';
   for (const reduced of [false, true]) {

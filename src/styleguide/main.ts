@@ -258,12 +258,15 @@ const root = document.getElementById('guide');
 // styleguide.html?only=phone-arena shows the phone arena alone, to check designs at phone size and
 // pixel density without scrolling past every tile.
 // styleguide.html?only=ui shows the shared screen components, and ?only=<ball id> that ball's
-// design section and the phone arena, to review one design at every size.
+// design section and the phone arena, to review one design at every size; ?only=court-puffs the
+// broadside, swap and burst on the court.
 const only = new URLSearchParams(window.location.search).get('only');
 const ballSections = SECTIONS.filter(([, tiles]) => tiles.every((tile) => tile.id === only));
 if (root !== null && ballSections.length > 0) {
   renderSections(root, ballSections);
   root.append(phoneArenaSection());
+} else if (root !== null && only === 'court-puffs') {
+  root.append(courtPuffsSection());
 } else if (root !== null && only === 'phone-arena') {
   root.append(phoneArenaSection());
 } else if (root !== null && only === 'ui') {
