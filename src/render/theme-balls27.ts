@@ -21,7 +21,6 @@ export const BALLS_27 = {
   cannonballRim: '#959ba5',
   cannonballGlint: '#eef0f3',
   cannonballRimWidth: 3,
-  cannonballTrailAlpha: 0.45,
   /** A Trickster's swap: a puff of smoke where each ball stood, and a gold arc between them. */
   swapMs: 520,
   swapSmoke: '#ece4f2',

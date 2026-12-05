@@ -40,24 +40,38 @@ export function drawProjectiles(
       drawSpear(ctx, projectile.position, projectile.velocity, projectile.radius);
       continue;
     }
-    if (shot === 'cannonball') {
-      drawCannonball(ctx, projectile.position, projectile.velocity, projectile.radius);
-      continue;
-    }
+    // The Pirate's cannonballs are grey iron (ADR 0105 addendum of 2026-12-06): a grey smoke
+    // streak, a dark body with a lighter rim that keeps 3:1 on the floor, lit from the upper left
+    // with a small glint; the hit's sparks keep the ship's colour.
+    const iron = shot === 'cannonball';
     if (speed > 0) {
       const back = theme.projectileTrail / speed;
       ctx.beginPath();
       ctx.moveTo(x - projectile.velocity.x * back, y - projectile.velocity.y * back);
       ctx.lineTo(x, y);
-      ctx.strokeStyle = color;
+      ctx.strokeStyle = iron ? theme.cannonSmokeShade : color;
       ctx.lineWidth = theme.projectileTrailWidth;
       ctx.lineCap = 'round';
       ctx.stroke();
     }
+    const r = projectile.radius;
     ctx.beginPath();
-    ctx.arc(x, y, projectile.radius, 0, TAU);
-    ctx.fillStyle = color;
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.fillStyle = iron ? theme.cannonballShade : color;
     ctx.fill();
+    if (!iron) continue;
+    ctx.lineWidth = theme.cannonballRimWidth;
+    ctx.strokeStyle = theme.cannonballRim;
+    ctx.stroke();
+    for (const [at, size, fill] of [
+      [0.14, 0.74, theme.cannonball],
+      [0.36, 0.2, theme.cannonballGlint],
+    ] as const) {
+      ctx.beginPath();
+      ctx.arc(x - r * at, y - r * at, r * size, 0, TAU);
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
   }
 }
 
@@ -101,49 +115,6 @@ function drawSpear(
   ctx.strokeStyle = theme.spearOutline;
   ctx.lineWidth = 4;
   ctx.stroke();
-  ctx.fill();
-  ctx.restore();
-}
-
-/**
- * A cannonball in flight (the Pirate): a dark grey iron ball lit from the upper left, a small glint,
- * a lighter rim that holds it on the floor, and a short streak of grey smoke behind. Iron whoever
- * fired it; the hit's sparks are in the ship's colour.
- */
-function drawCannonball(
-  ctx: CanvasRenderingContext2D,
-  { x, y }: { readonly x: number; readonly y: number },
-  velocity: { readonly x: number; readonly y: number },
-  radius: number,
-): void {
-  const speed = Math.hypot(velocity.x, velocity.y);
-  ctx.save();
-  if (speed > 0) {
-    const back = theme.projectileTrail / speed;
-    ctx.globalAlpha *= theme.cannonballTrailAlpha;
-    ctx.beginPath();
-    ctx.moveTo(x - velocity.x * back, y - velocity.y * back);
-    ctx.lineTo(x, y);
-    ctx.strokeStyle = theme.cannonSmokeShade;
-    ctx.lineWidth = theme.projectileTrailWidth;
-    ctx.lineCap = 'round';
-    ctx.stroke();
-    ctx.globalAlpha /= theme.cannonballTrailAlpha;
-  }
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, TAU);
-  ctx.fillStyle = theme.cannonballShade;
-  ctx.fill();
-  ctx.lineWidth = theme.cannonballRimWidth;
-  ctx.strokeStyle = theme.cannonballRim;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(x - radius * 0.14, y - radius * 0.14, radius * 0.74, 0, TAU);
-  ctx.fillStyle = theme.cannonball;
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(x - radius * 0.36, y - radius * 0.36, radius * 0.2, 0, TAU);
-  ctx.fillStyle = theme.cannonballGlint;
   ctx.fill();
   ctx.restore();
 }
