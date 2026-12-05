@@ -3,8 +3,9 @@
 // pitches from one major pentatonic scale on C (voices/scale.ts) so any two sounds that meet still
 // agree. Nothing is harsh: square and sawtooth waves always go through a low-pass, and nothing but
 // the series result lasts over a second. Each ball with an ability has sounds of its own that say
-// what kind of hit it is (voices/shots.ts, zones.ts, body.ts, tricks.ts, hunt-shell.ts, sun-sea-heads.ts, life.ts); the Brawler has
+// what kind of hit it is (voices/shots.ts, zones.ts, body.ts, tricks.ts, hunt-shell.ts, sun-sea-heads.ts, life.ts, balls-27.ts); the Brawler has
 // only the shared bump.
+import { BALLS_27_VOICES } from './voices/balls-27.ts';
 import { BODY_VOICES } from './voices/body.ts';
 import { LIFE_VOICES } from './voices/life.ts';
 import type { FightCue } from './cue-names.ts';
@@ -29,6 +30,7 @@ const FIGHT_VOICES: Readonly<Record<FightCue, Voice>> = {
   ...HUNT_SHELL_VOICES,
   ...SUN_SEA_HEADS_VOICES,
   ...LIFE_VOICES,
+  ...BALLS_27_VOICES,
 } satisfies Record<FightCue, Voice>;
 
 export type { FightCue };
