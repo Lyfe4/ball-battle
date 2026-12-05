@@ -405,21 +405,47 @@
   }
 
   /*
-   * An edge's line is compact here (ADR 0073): its name and mark, its reason the mark's tooltip,
-   * on a line of its own just tall enough for its icon, so the longest columns at 28 balls (the
-   * Archer's Strong vs: five strong counters and six edges; the Necromancer's Weak vs: two and
-   * eleven) still fit 800 high (ADR 0075). A phone shows every reason.
+   * An edge is a chip here (ADR 0073, 0105): its icon and mark, as Even with shows its balls, its
+   * name in its accessible name and its reason the mark's tooltip, so the longest columns at 40
+   * balls (the Archer's Strong vs: six strong counters and nine edges, 107 px over as lines; the
+   * Hydra's and Jouster's) still fit 800 high (ADR 0075). A phone shows every name and reason.
    */
+  .ball-detail-strong-group .ball-detail-matchups,
+  .ball-detail-weak-group .ball-detail-matchups {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .ball-detail-matchups > .ball-detail-row {
+    flex: 1 1 100%;
+  }
+
   .ball-detail-row[data-level='edge'] .ball-detail-reason {
     display: none;
   }
 
   .ball-detail-matchups > .ball-detail-row[data-level='edge'] {
-    padding-block: 0;
+    flex: 0 0 auto;
+    padding: 0 var(--space-small) 0 0;
+  }
+
+  .ball-detail-row[data-level='edge'] .ball-detail-opponent-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .ball-detail-matchups > .ball-detail-row[data-level='edge'] .ball-detail-opponent {
-    min-height: 28px;
+    min-height: 40px;
+  }
+
+  /* Even with's chips at a pointer's size, so the Brawler's 30 take four rows, not five. */
+  .ball-detail-even-button {
+    min-width: 40px;
+    min-height: 40px;
   }
 
   /* A pointer needs no 44 px target: ten rows still fit 800 high. */
