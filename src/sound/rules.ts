@@ -96,4 +96,13 @@ export const FIGHT_RULES: Readonly<Record<FightCue, GateRule>> = {
   curse: { gapMs: 200, runMs: 0 },
   curseBurst: { gapMs: 100, runMs: 0 },
   split: { gapMs: 100, runMs: 0 },
+  sting: { gapMs: 100, runMs: 0 },
+  stone: HIT,
+  dig: MOMENT,
+  burst: { gapMs: 100, runMs: 0 },
+  // Both sides fire on one tick: one broadside, never two.
+  broadside: MOMENT,
+  cannonHit: { gapMs: 100, runMs: 0 },
+  trick: { gapMs: 100, runMs: 0 },
+  trickReady: MOMENT,
 };

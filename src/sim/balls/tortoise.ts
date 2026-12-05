@@ -1,7 +1,5 @@
 import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
-import { ZONE_DAMAGE as SHOCKWAVE_DAMAGE } from './quake.ts';
-import { ZONE_DAMAGE as STRIKE_DAMAGE } from './storm.ts';
 
 export type TortoiseState = Readonly<Record<string, never>>;
 
@@ -30,10 +28,6 @@ export const tortoise = defineBall<TortoiseState>({
   description: `Its shell takes ${String(SHELL)} off every hit, but never over half.`,
   color: '#8a9a3b',
   ability: { name: 'Shell', shownBy: { kind: 'hitReduced' }, tipOn: 'self' },
-  howItWorks: [
-    `Every hit on it loses ${String(SHELL)}, but never more than half: a ${String(SHOCKWAVE_DAMAGE)} shockwave lands at ${String(Math.round(throughShell(SHOCKWAVE_DAMAGE)))}, a ${String(STRIKE_DAMAGE)} strike at ${String(Math.round(throughShell(STRIKE_DAMAGE)))}.`,
-    'Bumps, shots, bites, burns and poison alike. Nothing blocks the wail.',
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: TORTOISE_SPEED,
   maxHealth: 68,

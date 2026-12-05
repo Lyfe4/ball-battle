@@ -45,10 +45,10 @@ export function seriesAgainst(
 }
 
 /**
- * A Blind series whose round 1 goes to sudden death (found by search, ruleset 25): the
- * player's Speedster against the bot's.
+ * A Blind series whose round 1 goes to sudden death (found by search, ruleset 27): the
+ * player's Speedster, Vampire and Archer against the bot's lineup.
  */
-export const SUDDEN_DEATH: SeriesSetup = seriesAgainst('blind', DEFAULT_BOT.id, 41538, [
+export const SUDDEN_DEATH: SeriesSetup = seriesAgainst('blind', DEFAULT_BOT.id, 2243, [
   'speedster',
   'vampire',
   'archer',

@@ -83,6 +83,11 @@ export interface BallDesign {
   readonly over?: (painter: Painter, view: DesignView) => void;
   /** Floats over the court: it casts a shadow on the floor (the Balloon, ADR 0075; shadows.ts). */
   readonly floats?: boolean;
+  /**
+   * Phased means under ground (the Mole, ADR 0104): drawn solid, as earth, never see-through like
+   * the Ghost (phased-look.ts).
+   */
+  readonly underground?: boolean;
   /** Where `heading` comes from: none, the ball's velocity, or its aim at the nearest enemy. */
   readonly facing: 'none' | 'velocity' | 'aim';
   /**

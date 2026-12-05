@@ -1,6 +1,5 @@
 import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
-import { percentOf } from './how-it-works.ts';
 
 export type SlimeState = Readonly<{
   /** True once it has split: both halves carry it, and neither splits again. */
@@ -35,10 +34,6 @@ export const slime = defineBall<SlimeState>({
   description: 'At half health it splits in two; finish both to win.',
   color: '#e8f580',
   ability: { name: 'Split', shownBy: { kind: 'split' }, tipOn: 'self' },
-  howItWorks: [
-    `The first hit that leaves it at ${percentOf(SPLIT_AT)} health or less splits it into two small slimes sharing what is left.`,
-    `Each half is ${percentOf(HALF_SPEED - 1)} faster and bumps for ${percentOf(HALF_BUMP)}. Both must be knocked out.`,
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 760,
   maxHealth: 76,

@@ -11,6 +11,7 @@ import {
   type MatchupLine,
 } from '../balls/matchups.ts';
 import { element, setText, newButton } from '../dom.ts';
+import { howItWorksOf } from '../balls/how-it-works/index.ts';
 import { showReason } from '../balls/reason-slot.ts';
 import { onReasons, reasonOf } from '../balls/reasons.ts';
 import { wholeNumber } from '../whole-number.ts';
@@ -82,7 +83,7 @@ export function createBallDetail(
   });
 
   // How its ability works, with the real numbers: one tap away (ADR 0025, 0049), shown only for a
-  // ball whose definition says (`howItWorks`).
+  // ball that has one (`howItWorksOf`).
   const how = element('details', 'ball-detail-how');
   const howSummary = element('summary', 'ball-detail-how-summary', 'How it works');
   const howRules = element('ul', 'ball-detail-how-rules');
@@ -201,7 +202,7 @@ export function createBallDetail(
         row.fill.style.width = `${String(Math.round(share * 100))}%`;
         setText(row.number, value);
       });
-      const rules = ball.howItWorks ?? [];
+      const rules = howItWorksOf(ball.id);
       howRules.replaceChildren(...rules.map((rule) => element('li', 'ball-detail-how-rule', rule)));
       how.hidden = rules.length === 0;
       how.open = false;

@@ -14,6 +14,8 @@
   (ruleset 19))
 - Amended by: ADR 0071 (the Berserker's cracks, one per stored hit, and the Titan's look)
 - Amended by: ADR 0073 (the shape counts strong counters only; its exceptions named)
+- Amended by: ADR 0104 (the turned hit: bumps never turned, the wail never turned, a turned hit
+  never turned again)
 
 ## Context
 

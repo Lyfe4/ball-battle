@@ -34,6 +34,10 @@ export const FINISHES: Readonly<Record<string, 'ring' | 'seen' | 'none'>> = {
   ghost: 'seen',
   thorns: 'seen',
   hunter: 'seen',
+  scorpion: 'seen',
+  mole: 'seen',
+  pirate: 'seen',
+  trickster: 'seen',
   brawler: 'none',
   vampire: 'none',
   frost: 'none',
@@ -49,6 +53,7 @@ export const FINISHES: Readonly<Record<string, 'ring' | 'seen' | 'none'>> = {
   balloon: 'none',
   mirage: 'none',
   jouster: 'none',
+  golem: 'none',
 };
 
 export interface Finished {

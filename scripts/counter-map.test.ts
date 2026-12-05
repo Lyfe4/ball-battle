@@ -115,8 +115,11 @@ describe('the counter map', () => {
   });
 
   it('names exactly the ruleset 22 roster as added before the floor', () => {
-    // Every ball added since (ADR 0077, 0091, 0096), wherever it sits in the picker.
-    const addedSince = ['mirage', 'jouster', 'hunter', 'tortoise', 'ra', 'poseidon', 'hydra'];
+    // Every ball added since (ADR 0077, 0091, 0096, 0105), wherever it sits in the picker.
+    const addedSince = [
+      ...['mirage', 'jouster', 'hunter', 'tortoise', 'ra', 'poseidon', 'hydra'],
+      ...['scorpion', 'golem', 'mole', 'pirate', 'trickster'],
+    ];
     const roster = BALLS.map((ball) => ball.id);
     expect(addedSince.every((id) => roster.includes(id))).toBe(true);
     expect(BEFORE_THE_FLOOR).toStrictEqual(roster.filter((id) => !addedSince.includes(id)));
@@ -124,7 +127,7 @@ describe('the counter map', () => {
 
   it('keeps each even pick even against everyone but its listed counters (docs/vision.md)', () => {
     expect(Object.keys(EVEN_PICKS)).toStrictEqual(['brawler']);
-    expect(EVEN_PICKS['brawler']?.losesTo).toStrictEqual(['thorns']);
+    expect(EVEN_PICKS['brawler']?.losesTo).toStrictEqual(['thorns', 'golem']);
     for (const [id, { beats, losesTo }] of Object.entries(EVEN_PICKS)) {
       const own = strongCountersOf(id);
       expect([...own.beats].sort(), id).toStrictEqual([...beats].sort());
@@ -189,8 +192,10 @@ describe('shapeWarning', () => {
   });
 
   it('holds an even pick to exactly its listed counters', () => {
-    expect(shapeWarning('brawler', [], ['thorns'])).toBeUndefined();
-    expect(shapeWarning('brawler', ['ghost'], ['thorns'])).toBeDefined();
+    expect(shapeWarning('brawler', [], ['thorns', 'golem'])).toBeUndefined();
+    expect(shapeWarning('brawler', [], ['golem', 'thorns'])).toBeUndefined();
+    expect(shapeWarning('brawler', [], ['thorns'])).toBeDefined();
+    expect(shapeWarning('brawler', ['ghost'], ['thorns', 'golem'])).toBeDefined();
   });
 });
 
@@ -216,7 +221,7 @@ describe('strongCountersIn', () => {
     const counters = strongCountersIn(['thorns', 'brawler'], pairs, false);
     expect(findingsIn(counters, shapeWarning)).toStrictEqual([
       'thorns: 1/0, the shape wants 2-4 strong wins',
-      'brawler: an even pick beats nobody and loses to thorns only',
+      'brawler: an even pick beats nobody and loses to thorns and golem only',
     ]);
     expect(findingsIn(counters, counterProblem)).toStrictEqual([]);
   });

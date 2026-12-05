@@ -9,6 +9,7 @@ import { REFLECT_SHARE } from '../sim/balls/thorns.ts';
 import { POISON_TICKS } from '../sim/balls/venom.ts';
 import { HELD_SHARE, POISON_DAMAGE, POISON_INTERVAL_TICKS, SLOW_FACTOR } from '../sim/status.ts';
 import type { BallDefinition } from '../sim/types.ts';
+import { howItWorksOf } from './balls/how-it-works/index.ts';
 import { HEAD_ON_SENTENCE } from './head-on-sentence.ts';
 
 export interface Term {
@@ -81,7 +82,7 @@ export const TERMS: readonly Term[] = [
 
 /** A ball's own words: its one line and How it works. */
 export function textOf(ball: BallDefinition): string {
-  return [ball.description, ...(ball.howItWorks ?? [])].join(' ');
+  return [ball.description, ...howItWorksOf(ball.id)].join(' ');
 }
 
 /** The terms a ball's own text uses, in the table's order. */

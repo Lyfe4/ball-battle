@@ -30,6 +30,11 @@ import { TORTOISE_ENTRIES } from './counter-map-tortoise.ts';
 import { RA_ENTRIES } from './counter-map-ra.ts';
 import { POSEIDON_ENTRIES } from './counter-map-poseidon.ts';
 import { HYDRA_ENTRIES } from './counter-map-hydra.ts';
+import { SCORPION_ENTRIES } from './counter-map-scorpion.ts';
+import { GOLEM_ENTRIES } from './counter-map-golem.ts';
+import { MOLE_ENTRIES } from './counter-map-mole.ts';
+import { TRICKSTER_ENTRIES } from './counter-map-trickster.ts';
+import { PIRATE_ENTRIES } from './counter-map-pirate.ts';
 
 /** Which side of a pair should win more: the first ball, the second, or neither. */
 export type Intended = 'x' | 'y' | 'even';
@@ -76,6 +81,11 @@ export const COUNTER_MAP: readonly CounterEntry[] = [
   ...RA_ENTRIES,
   ...POSEIDON_ENTRIES,
   ...HYDRA_ENTRIES,
+  ...SCORPION_ENTRIES,
+  ...GOLEM_ENTRIES,
+  ...MOLE_ENTRIES,
+  ...TRICKSTER_ENTRIES,
+  ...PIRATE_ENTRIES,
 ];
 
 /** The map entry for a pair, whichever order the pair comes in. */

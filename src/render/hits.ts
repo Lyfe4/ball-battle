@@ -86,6 +86,12 @@ export function hitsOf(
   const contacts = new Map<string, { point: Vec2; normal: Vec2 }>();
   const struck = new Map<string, SparkStart>();
   const ballAt = (id: string) => previous?.balls.find((ball) => ball.id === id);
+  // A turned hit (ADR 0104) lands on the attacker, now standing where the shot struck: its sparks
+  // leave the attacker, by the same line through the place it struck.
+  const turnedTo = new Map<string, string>();
+  for (const event of events) {
+    if (event.type === 'hitTurned') turnedTo.set(event.ballId, event.attackerId);
+  }
   for (const event of events) {
     if (event.type === 'collision' && event.phased !== true) {
       const [a, b] = event.ballIds;
@@ -99,7 +105,8 @@ export function hitsOf(
         event.type === 'projectileHit'
           ? previous?.projectiles.find((one) => one.id === event.projectileId)
           : previous?.minions.find((one) => one.id === event.minionId);
-      struck.set(event.targetId, throughBall(event.point, shot, ballAt(event.targetId)));
+      const lands = turnedTo.get(event.targetId) ?? event.targetId;
+      struck.set(lands, throughBall(event.point, shot, ballAt(event.targetId)));
     }
   }
   const dealt = new Map<

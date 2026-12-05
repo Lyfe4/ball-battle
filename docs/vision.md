@@ -90,7 +90,7 @@ balls since ruleset 23 (ADR 0077).
 - The **shape** is a warning, not a gate (ADR 0076): ideally two to four strong counters each way,
   the two counts within one (a fifth where one visible mechanic gives it). Players don't feel a
   fifth counter; "no room" in the shape was blocking good new balls. Edges aren't counted: a small
-  lean a player can't plan around. **The even pick has its own shape:** the Brawler (beats nobody, loses only to Thorns: the plain default, ADR 0049) never loses the guess badly and never wins it big. (The Magnet was the other until ruleset
+  lean a player can't plan around. **The even pick has its own shape:** the Brawler (beats nobody, loses only to Thorns and, since ruleset 27, the Golem: the plain default, ADR 0049, 0105) never loses the guess badly and never wins it big. (The Magnet was the other until ruleset
   18, ADR 0058.)
 - **No matchup worse than 22/78.**
 - **Every ball wins 45-55% overall.**
@@ -112,8 +112,14 @@ were off it. Ruleset 25's Ra, Poseidon and Hydra (ADR 0096) gave the Frost a fou
 4/4, on the shape) and the Speedster its boost, but their rows took nineteen balls off it: their
 counters gain wins (the Inferno and Hunter 4/2, the Archer 5/4, the Boomerang 4/6) and their prey
 losses (the Vampire 2/5, the Spider 1/4, the Mirage 2/4, the Tortoise and Bloom at six). A warning
-rather than a failure (ADR 0076). Each waits on an ability tweak or a new ball, since one-number
-changes move a ball's whole row:
+rather than a failure (ADR 0076). Ruleset 27's Scorpion, Golem, Mole, Pirate and Trickster (ADR 0105)
+put the Golem (3/3) and Pirate (2/2) on it and leave the Scorpion (5/4), Mole (4/5) and Trickster
+(5/2) off it; their rows take the Vampire (2/6) and the Kraken (3/6) to six strong losses, and 24
+balls are off it. Each waits on an ability tweak or a new ball, since one-number changes move a
+ball's whole row:
+
+- **Vampire (2/6) and Kraken (3/6): at the hard limit since ruleset 27.** The Pirate's broadside is
+  most of the Vampire's health; the Mole tunnels under the Kraken's tentacles.
 
 - **Tortoise (4/6) and Bloom (5/6): at the hard limit since ruleset 25.** Ra's flare and the
   Hydra's heads both beat the slow, sturdy Tortoise; Ra's flare is most of the Bloom's health. The

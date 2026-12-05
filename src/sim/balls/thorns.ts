@@ -1,6 +1,5 @@
 import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
-import { percentOf } from './how-it-works.ts';
 
 /** Share of the contact damage Thorns takes that it reflects back at the attacker. */
 export const REFLECT_SHARE = 0.37;
@@ -27,10 +26,6 @@ export const thorns = defineBall({
     shownBy: { kind: 'hookDamage', hook: 'onDamageTaken' },
     tipOn: 'self',
   },
-  howItWorks: [
-    `Every bump it takes hurts the attacker back for ${percentOf(REFLECT_SHARE)} of it, rounded.`,
-    'Only bumps meet its spikes: shots, strikes and poison don’t.',
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 727,
   maxHealth: 80,

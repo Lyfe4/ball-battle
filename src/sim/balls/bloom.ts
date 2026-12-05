@@ -1,6 +1,5 @@
 import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
-import { secondsOf } from './how-it-works.ts';
 import type { BallState } from '../types.ts';
 
 export type BloomState = Readonly<{
@@ -35,10 +34,6 @@ export const bloom = defineBall<BloomState>({
   description: 'Regrows once left alone for 2 s; any hit makes it wait again.',
   color: '#f472b6',
   ability: { name: 'Regrowth', shownBy: { kind: 'healed' }, tipOn: 'self' },
-  howItWorks: [
-    `Left alone for ${secondsOf(PAUSE_TICKS)} s, it opens and regrows ${HEAL_AMOUNT} health every ${secondsOf(HEAL_EVERY_TICKS)} s.`,
-    'Every hit it takes, of any kind, closes it into a bud and starts the wait again.',
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 780,
   maxHealth: 52,

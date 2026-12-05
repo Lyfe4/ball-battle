@@ -1,7 +1,6 @@
 import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
 import type { DamageVia } from '../types.ts';
-import { percentOf } from './how-it-works.ts';
 
 /** Share of an area hit (fire, a bomb, a shockwave, lightning) that lands: it floats over them. */
 export const AREA_SHARE = 0.55;
@@ -24,10 +23,6 @@ export const balloon = defineBall({
   description: 'Floats: area hits do half; shots hit it harder.',
   color: '#ff6b6b',
   ability: { name: 'Float', shownBy: { kind: 'hitReduced' }, tipOn: 'self' },
-  howItWorks: [
-    `Lightning, shockwaves, bombs, fire and snares land at ${percentOf(AREA_SHARE)}: they pass under it.`,
-    `Every shot hits it for ${percentOf(SHOT_TIMES)}. Bumps land as they are.`,
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 760,
   maxHealth: 76,
