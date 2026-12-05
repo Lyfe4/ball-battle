@@ -45,7 +45,8 @@ import type {
  *
  * Order within a tick (ADR 0003, 0004, 0005, 0006, 0008, 0009, 0012, 0043); events come out in
  * the same order. Wherever damage is dealt below, the target's `incomingDamageOf` (armor, a fade)
- * takes its share first, and only the rest lands (ADR 0045):
+ * takes its share first, and only the rest lands (ADR 0045); before that, a ball that turns hits
+ * (`turnHitOf`, trick.ts, ADR 0104) may send an ability hit back to its attacker:
  *  1. A finished match is returned as is, with no events.
  *  2. Statuses whose expiry tick is this tick are removed (ADR 0009), so every hook below already
  *     sees them gone.

@@ -6,6 +6,7 @@ import type { MinionState } from '../minions/types.ts';
 import { spawnProjectile } from '../projectiles/spawn.ts';
 import { assertStatusDuration, resistedDuration, withStatus } from '../status.ts';
 import { defendHit } from '../defence.ts';
+import { turnHit } from '../trick.ts';
 import { assertSteerShare, steerToward } from '../steer.ts';
 import { spawnZone } from '../zones/spawn.ts';
 import { rewindBall } from './rewind.ts';
@@ -96,16 +97,38 @@ export function applyActions(
 
   for (const action of actions) {
     switch (action.kind) {
-      case 'damage':
-        update(action.targetId, (target) => {
-          const requested = Math.max(0, action.amount);
+      case 'damage': {
+        const requested = Math.max(0, action.amount);
+        const hitVia = via ?? 'onTick';
+        // A ball that turns hits (the Trickster, trick.ts, ADR 0104) is asked first: when it turns
+        // this one, the two change places and the hit lands on the attacker instead, whole, through
+        // the attacker's own defence. The landed hit is never asked again, and an unblockable hit
+        // (the Banshee's wail) is never asked at all.
+        const turned =
+          action.unblockable === true
+            ? undefined
+            : turnHit(
+                next,
+                action.targetId,
+                ownerId,
+                { tick, via: hitVia, amount: requested },
+                definitions,
+                arenaSize,
+              );
+        if (turned !== undefined) {
+          next.splice(0, next.length, ...turned.balls);
+          events.push(turned.event);
+        }
+        const targetId = turned === undefined ? action.targetId : ownerId;
+        const sourceId = turned === undefined ? ownerId : action.targetId;
+        update(targetId, (target) => {
           // The target's defence (a planted shield, phasing) takes its share first (ADR 0045, 0049),
           // unless nothing can block the hit (ADR 0075). Ability damage always names its source in
           // play; an untagged hit counts as a hook's own.
           const defended =
             action.unblockable === true
               ? { rest: requested, event: undefined, raised: 0 }
-              : defendHit(target, ownerId, requested, definitions, tick, via ?? 'onTick');
+              : defendHit(target, sourceId, requested, definitions, tick, hitVia);
           if (defended.event !== undefined) events.push(defended.event);
           const amount = Math.min(target.health, defended.rest);
           if (amount <= 0) return undefined;
@@ -114,7 +137,7 @@ export function applyActions(
             type: 'damage',
             tick,
             targetId: target.id,
-            sourceId: ownerId,
+            sourceId,
             cause: 'ability',
             amount,
             healthAfter,
@@ -127,6 +150,7 @@ export function applyActions(
           return { ...target, health: healthAfter };
         });
         break;
+      }
       case 'heal':
         update(action.targetId, (target) => {
           const { maxHealth } = getDefinition(definitions, target.definitionId);
