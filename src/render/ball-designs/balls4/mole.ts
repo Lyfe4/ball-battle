@@ -1,11 +1,12 @@
 // The Mole (balls4). Above ground: a velvet-brown mole with big pink
 // digging claws, a tiny pink snout and small eyes. Under ground (`underground`: drawn solid, never
-// see-through): a mound of earth and stones that rolls as it moves, the claw tips just showing.
+// see-through): an uneven mound of rubble (mole-mound.ts), its clods rolling as it moves, the claw tips showing.
 // Bursting up: earth flying out of the hole (and a spray on the court).
 import type { BallDesign, Painter } from '../types.ts';
 import { DIG_EVERY_TICKS as EVERY } from '../../../sim/balls/mole.ts';
 import type { BallState } from '../../../sim/types.ts';
-import { mound, rim, SOIL_LIT, SOIL_MID, thrown } from './mole-earth.ts';
+import { rim, SOIL_LIT, SOIL_MID, thrown } from './mole-earth.ts';
+import { mound, moundEdge, moundRubble } from './mole-mound.ts';
 import { clamp01, disc, fillEllipse, inBall, strokePoly } from './kit.ts';
 
 const BURST_TICKS = 16;
@@ -214,6 +215,14 @@ function peeking(pose: Pose): BallDesign {
   return {
     facing: 'none',
     underground: true,
+    // Under ground its body is the mound's lumpy edge; above it, the plain circle.
+    outline(p, { ball, radius: r, tick, simple }) {
+      if (moleState(ball, tick).digging) moundEdge(p, r, simple);
+      else p.arc(0, 0, r, 0, Math.PI * 2);
+    },
+    over(p, { ball, radius: r, tick, simple }) {
+      if (moleState(ball, tick).digging) moundRubble(p, r, simple);
+    },
     draw(p, { ball, radius: r, tick, simple, still }) {
       const { digging, burst, charge } = moleState(ball, tick);
       if (digging) {
@@ -247,8 +256,9 @@ function peeking(pose: Pose): BallDesign {
 /**
  * The Mole: a velvet-brown mole peeking out of its hole at the bottom of the ball, its broad digging
  * paws on the rim, a tiny pink snout and small eyes. As its next dive nears it kicks up clods; under
- * ground it is a solid mound of earth and stones, its claw tips in the crack; bursting up throws
- * earth out of the hole. Upright, never turning. Reduced motion: the mound and the earth hold still.
+ * ground it is a solid, uneven mound of rubble (mole-mound.ts): a lumpy edge, stones and clods
+ * sticking out, crumbs round it, darker where freshly turned, its claw tips in the crack; bursting
+ * up throws earth out of the hole. Upright, never turning. Reduced motion: the mound and the earth hold still.
  */
 export const moleDesign = peeking({
   rimTop: 0.5,

@@ -66,7 +66,7 @@ export const BATCH_ELEVEN: readonly (readonly [string, readonly Tile[]])[] = [
     ],
   ],
   [
-    'Mole: a velvet-brown mole peeking out of its hole at the bottom of the ball, broad digging paws with pale claws on the rim, a tiny pink snout. As its next dive nears it kicks up clods; under ground it is a solid mound of earth and stones (never see-through like the Ghost), its claw tips in the crack; bursting up throws earth out of the hole',
+    'Mole: a velvet-brown mole peeking out of its hole at the bottom of the ball, broad digging paws with pale claws on the rim, a tiny pink snout. As its next dive nears it kicks up clods; under ground it is a solid, uneven mound of rubble (never see-through like the Ghost): a lumpy edge, stones and clods sticking out, crumbs round it, darker where freshly turned, its claw tips in the crack; bursting up throws earth out of the hole',
     [
       { label: 'just dug', id: 'mole', abilityState: above(0.1) },
       { label: 'dive near', id: 'mole', abilityState: above(0.95) },
