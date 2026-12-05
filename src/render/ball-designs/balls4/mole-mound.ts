@@ -7,7 +7,6 @@ import type { Painter } from '../types.ts';
 import { SOIL_LIT, SOIL_MID, stone } from './mole-earth.ts';
 import { disc, fillEllipse, type Pt, strokePoly, TAU } from './kit.ts';
 
-const CLAW = '#f6efe0';
 const SOIL = '#4a3020';
 /** Freshly turned earth: wet and dark, round the crack. */
 const SOIL_FRESH = '#33200f';
@@ -66,14 +65,7 @@ const FRESH_SIMPLE: readonly (readonly [number, number, number, number, number])
 ];
 
 /** Inside the mound: earth lit at its upper left, fresh dark earth round the crack, rolling clods. */
-export function mound(
-  p: Painter,
-  r: number,
-  tick: number,
-  still: boolean,
-  claws: boolean,
-  simple: boolean,
-): void {
+export function mound(p: Painter, r: number, tick: number, still: boolean, simple: boolean): void {
   p.save();
   p.beginPath();
   moundEdge(p, r, simple);
@@ -82,7 +74,7 @@ export function mound(
   disc(p, r, -0.1, -0.1, 0.8, SOIL_MID);
   disc(p, r, -0.24, -0.26, 0.42, SOIL_LIT, 0.75);
   // Freshly turned: dark, wet clumps heaped along the crack where it pushes up, uneven, never one
-  // shape (one dark oval round the claws read as a mouth).
+  // shape (one dark oval round the crack read as a mouth).
   for (const [x, y, rx, ry, a] of simple ? FRESH_SIMPLE : FRESH) {
     fillEllipse(p, r, x, y, rx, ry, SOIL_FRESH, a, 0.85);
   }
@@ -97,7 +89,7 @@ export function mound(
     fillEllipse(p, r, x + 0.02, y + 0.03, 0.1 * big, 0.075 * big, SOIL, a);
     fillEllipse(p, r, x, y, 0.09 * big, 0.065 * big, i % 3 === 0 ? SOIL_LIT : SOIL_MID, a);
   }
-  // The crack where it pushes up, and the claw tips just showing in it.
+  // The crack where it pushes up. Nothing of the mole shows: the mound alone says it is under there.
   strokePoly(
     p,
     r,
@@ -110,20 +102,6 @@ export function mound(
     CRACK,
     simple ? 0.09 : 0.07,
   );
-  if (claws) {
-    for (const x of simple ? [-0.08, 0.1] : [-0.14, -0.04, 0.06, 0.16]) {
-      strokePoly(
-        p,
-        r,
-        [
-          [x, -0.06],
-          [x + 0.02, -0.18],
-        ],
-        CLAW,
-        simple ? 0.06 : 0.04,
-      );
-    }
-  }
   p.restore();
 }
 

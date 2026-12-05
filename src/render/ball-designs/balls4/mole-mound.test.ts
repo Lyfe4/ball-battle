@@ -1,6 +1,6 @@
 // The Mole under ground (2026-12-06): an uneven mound of rubble, its body's edge lumpy but still
 // roughly round and inside an icon's padding (12% of r), the plain circle above ground; solid,
-// never see-through; and the same drawing, scaled, at every size.
+// never see-through; nothing of the mole poking out; and the same drawing, scaled, at every size.
 import { describe, expect, it } from 'vitest';
 import { mole } from '../../../sim/balls/mole.ts';
 import type { BallState } from '../../../sim/types.ts';
@@ -72,6 +72,15 @@ describe('the Mole under ground is a mound of rubble', () => {
     expect(Math.min(...fills)).toBeGreaterThanOrEqual(0.75);
     // The body of the mound, its first fill, is whole.
     expect(fills[0]).toBe(1);
+  });
+
+  it('shows nothing of the mole: no claw tips in the crack, at either detail, moving or still', () => {
+    for (const simple of [false, true]) {
+      for (const still of [false, true]) {
+        const calls = record(moleDesign, view(40, simple, true, still));
+        expect(calls.filter((call) => call.toLowerCase().includes('#f6efe0'))).toStrictEqual([]);
+      }
+    }
   });
 
   it('draws the same, scaled, at every size, and holds still under reduced motion', () => {

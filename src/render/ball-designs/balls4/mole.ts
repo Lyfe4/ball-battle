@@ -1,6 +1,6 @@
 // The Mole (balls4). Above ground: a velvet-brown mole with big pink
 // digging claws, a tiny pink snout and small eyes. Under ground (`underground`: drawn solid, never
-// see-through): an uneven mound of rubble (mole-mound.ts), its clods rolling as it moves, the claw tips showing.
+// see-through): an uneven mound of rubble (mole-mound.ts), its clods rolling as it moves; nothing of the mole shows.
 // Bursting up: earth flying out of the hole (and a spray on the court).
 import type { BallDesign, Painter } from '../types.ts';
 import { DIG_EVERY_TICKS as EVERY } from '../../../sim/balls/mole.ts';
@@ -226,7 +226,7 @@ function peeking(pose: Pose): BallDesign {
     draw(p, { ball, radius: r, tick, simple, still }) {
       const { digging, burst, charge } = moleState(ball, tick);
       if (digging) {
-        mound(p, r, tick, still === true, true, simple);
+        mound(p, r, tick, still === true, simple);
         return;
       }
       inBall(p, r, () => {
@@ -257,7 +257,7 @@ function peeking(pose: Pose): BallDesign {
  * The Mole: a velvet-brown mole peeking out of its hole at the bottom of the ball, its broad digging
  * paws on the rim, a tiny pink snout and small eyes. As its next dive nears it kicks up clods; under
  * ground it is a solid, uneven mound of rubble (mole-mound.ts): a lumpy edge, stones and clods
- * sticking out, crumbs round it, darker where freshly turned, its claw tips in the crack; bursting
+ * sticking out, crumbs round it, darker where freshly turned, nothing of the mole showing; bursting
  * up throws earth out of the hole. Upright, never turning. Reduced motion: the mound and the earth hold still.
  */
 export const moleDesign = peeking({
