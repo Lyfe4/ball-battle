@@ -76,6 +76,15 @@ export const FIGHT_CUES = [
   'curse',
   'curseBurst',
   'split',
+  // Ruleset 27 (ADR 0105).
+  'sting',
+  'stone',
+  'dig',
+  'burst',
+  'broadside',
+  'cannonHit',
+  'trick',
+  'trickReady',
 ] as const;
 
 export type FightCue = (typeof FIGHT_CUES)[number];
