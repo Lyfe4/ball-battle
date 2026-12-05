@@ -5,6 +5,7 @@ import type { SplitRequest } from './abilities/split.ts';
 import type { SpawnRequest } from './projectiles/spawn.ts';
 import type { ZoneLinger, ZoneTriggerRequest } from './zones/spawn.ts';
 import type { StatusKind, StatusRequest } from './status.ts';
+import type { IncomingHit } from './trick.ts';
 import type { BallState, WorldState } from './types/world.ts';
 
 /** A 2D vector in world units. */
@@ -144,6 +145,14 @@ export interface BallDefinition<S extends AbilityState = AbilityState> extends B
     tick: number,
     via: DamageVia | 'contact',
   ) => number;
+  /**
+   * Whether this ball turns an enemy ability hit about to land on it (the Trickster, `trick.ts`,
+   * ADR 0104): its new ability state if it does, else undefined. A pure query of its own state,
+   * asked on the ability-damage path before its defence; the turned hit lands on the attacker
+   * instead, whole, and the two change places. Bumps, unblockable hits and a hit already turned
+   * are never asked. Defaults to never.
+   */
+  readonly turnHitOf?: (self: BallView<S>, hit: IncomingHit) => AbilityState | undefined;
 }
 
 /** A ball as its own hooks see it: its ability state has the definition's type. */

@@ -12,6 +12,8 @@ export type AbilitySign =
   /** The ball split in two (the Slime, ADR 0060). */
   | { readonly kind: 'split' }
   | { readonly kind: 'hitReduced' }
+  /** The ball turned a hit back on its attacker (the Trickster, ADR 0104). */
+  | { readonly kind: 'hitTurned' }
   | { readonly kind: 'healed' }
   | { readonly kind: 'status'; readonly status: StatusKind }
   | { readonly kind: 'hookDamage'; readonly hook: HookName }

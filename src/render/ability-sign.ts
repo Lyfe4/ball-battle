@@ -12,6 +12,7 @@ export function showsAbility(event: SimEvent, ballId: string, sign: AbilitySign)
     case 'rewound':
     case 'split':
     case 'hitReduced':
+    case 'hitTurned':
     case 'healed':
       return event.type === sign.kind && event.ballId === ballId;
     case 'status':
