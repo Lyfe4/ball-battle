@@ -128,13 +128,14 @@ export function counterProblem(
 /**
  * The even pick (docs/vision.md): even against nearly everyone, with exactly these strong
  * counters, so the shape doesn't warn on it. The Brawler, the plain bump, loses to the Thorns
- * (reflection scales with the hit, ADR 0013) and beats nobody: it is the plain default (ADR 0049).
- * The Magnet was the other until ruleset 18 (ADR 0058). Adding one is a design decision.
+ * (reflection scales with the hit, ADR 0013) and, since ruleset 27, the Golem (its one big bump
+ * breaks on the stone, ADR 0105), and beats nobody: it is the plain default (ADR 0049). The Magnet
+ * was the other until ruleset 18 (ADR 0058). Adding one is a design decision.
  */
 export const EVEN_PICKS: Readonly<
   Record<string, { readonly beats: readonly string[]; readonly losesTo: readonly string[] }>
 > = {
-  brawler: { beats: [], losesTo: ['thorns'] },
+  brawler: { beats: [], losesTo: ['thorns', 'golem'] },
 };
 
 /**
@@ -157,6 +158,13 @@ export const FIFTH_FROM_ONE_MECHANIC: Readonly<
   bloom: { side: 'losses', mechanic: 'any hit shuts the bud' },
 };
 
+/** Names as a reader lists them: "a", "a and b", "a, b and c". */
+export function listOf(names: readonly string[]): string {
+  return names.length < 2
+    ? names.join('')
+    : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1] ?? ''}`;
+}
+
 /**
  * How a ball is off the shape, given the balls it beats and loses to outright, or undefined when
  * it fits: an even pick must have exactly its listed counters, every other ball SHAPE (with its
@@ -173,7 +181,7 @@ export function shapeWarning(
       a.length === b.length && a.every((other) => b.includes(other));
     return same(beats, even.beats) && same(losesTo, even.losesTo)
       ? undefined
-      : `an even pick beats ${even.beats.join(', ') || 'nobody'} and loses to ${even.losesTo.join(', ')} only`;
+      : `an even pick beats ${listOf(even.beats) || 'nobody'} and loses to ${listOf(even.losesTo)} only`;
   }
   const counts = `${String(beats.length)}/${String(losesTo.length)}`;
   const fifth = FIFTH_FROM_ONE_MECHANIC[id]?.side;

@@ -164,10 +164,10 @@ describe('the Best of 3 result screen', () => {
   }, 180_000);
 
   it('says Upset! on a round and a series the less favoured side won (ADR 0024 addendum)', async () => {
-    // Seed 9 (ruleset 25; 43 until 24): the player's Archer is favoured against the bot's Hunter and
-    // loses round 1; round 2 (Ghost against Frost) is even and the bot wins it, so the bot takes a
-    // series the player's picks were favoured in.
-    const seed = 9;
+    // Seed 28 (ruleset 27; 9 until 26, 43 until 24): the player's Archer is favoured against the
+    // bot's Inferno and loses round 1; round 2 (Ghost against Scorpion) is even and the bot wins it,
+    // so the bot takes a series the player's picks were favoured in.
+    const seed = 28;
     const decided = setupWithPicks(
       playLikeTheGame(
         {

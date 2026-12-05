@@ -34,6 +34,11 @@ import { BOOMERANG_DAMAGE, BOOMERANG_SPEED, boomerang } from './boomerang.ts';
 import { FLARE_DAMAGE } from './ra.ts';
 import { CRASH_DAMAGE, poseidon } from './poseidon.ts';
 import { BITE, hydra, MOST_HEADS } from './hydra.ts';
+import { STING } from './scorpion.ts';
+import { golem } from './golem.ts';
+import { BURST } from './mole.ts';
+import { CANNON } from './pirate.ts';
+import { trickster } from './trickster.ts';
 import {
   BLAST_DAMAGE,
   BLAST_RADIUS,
@@ -239,11 +244,23 @@ describe('the ball roster: identity rules', () => {
       poseidon: CRASH_DAMAGE,
       // Its heads bite harder, by contact.
       hydra: 0,
+      // Its sting (ADR 0105).
+      scorpion: STING,
+      // Stone only changes what lands on it.
+      golem: 0,
+      // Its burst from under ground.
+      mole: BURST,
+      // One cannonball; a broadside fires one out of each side, at different balls' places.
+      pirate: CANNON,
+      // A turned hit is its attacker's own, landing on the attacker (ADR 0104).
+      trickster: 0,
     };
     // A shot that hits the Balloon harder (ADR 0075) stays under the strike too: the spear the most.
     expect(Math.round(Math.max(SPEAR_DAMAGE, SHOT_DAMAGE, ARROW_DAMAGE) * SHOT_TIMES)).toBeLessThan(
       ZONE_DAMAGE,
     );
+    // The Pirate's cannonball on the Balloon ties the strike, never passes it (ADR 0105).
+    expect(Math.round(CANNON * SHOT_TIMES)).toBeLessThanOrEqual(ZONE_DAMAGE);
     expect(Object.keys(biggestHit).sort()).toStrictEqual(BALLS.map((ball) => ball.id).sort());
     for (const ball of others(storm.id)) {
       expect(ZONE_DAMAGE).toBeGreaterThan(biggestHit[ball.id] ?? Infinity);
@@ -270,9 +287,14 @@ describe('the ball roster: identity rules', () => {
   });
 
   it('Magnet hits harder than every ball but the Brawler: its pull forces a brawl it can win', () => {
-    for (const ball of others(magnet.id).filter(({ id }) => id !== brawler.id)) {
+    // The Golem and the Trickster bump as hard as it, never harder (ADR 0105): the Golem's stone
+    // and the Trickster's turn give them no pull to force a brawl with.
+    const level = new Set([brawler.id, golem.id, trickster.id]);
+    for (const ball of others(magnet.id).filter(({ id }) => !level.has(id))) {
       expect(magnet.contactDamage).toBeGreaterThan(ball.contactDamage);
     }
+    expect(golem.contactDamage).toBe(magnet.contactDamage);
+    expect(trickster.contactDamage).toBe(magnet.contactDamage);
   });
 
   it('Ghost phases just over a quarter of the time, and its spectral hit is lighter than its bump', () => {

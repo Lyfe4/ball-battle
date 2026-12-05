@@ -25,6 +25,11 @@ import { tortoise } from './tortoise.ts';
 import { ra } from './ra.ts';
 import { poseidon } from './poseidon.ts';
 import { hydra } from './hydra.ts';
+import { scorpion } from './scorpion.ts';
+import { golem } from './golem.ts';
+import { DIG_SPEED_SHARE, mole } from './mole.ts';
+import { pirate } from './pirate.ts';
+import { trickster } from './trickster.ts';
 import { thorns } from './thorns.ts';
 import { THIRST_SPEED, vampire } from './vampire.ts';
 import { venom } from './venom.ts';
@@ -123,6 +128,15 @@ describe('the ball roster', () => {
       poseidon: poseidon.speed,
       // Each head slows it.
       hydra: hydra.speed,
+      // Its sting turns the ball it stings, never speeds it (ADR 0026).
+      scorpion: scorpion.speed,
+      golem: golem.speed,
+      // Quicker under ground, where nothing touches it (phased, ADR 0049).
+      mole: mole.speed * DIG_SPEED_SHARE,
+      // Its cannonballs are projectiles, swept (ADR 0005).
+      pirate: pirate.speed,
+      // A turned hit moves it to the attacker's place at once; its speed never changes (ADR 0104).
+      trickster: trickster.speed,
     };
     // The smallest a ball gets: only the Slime's halves are smaller than it starts.
     const smallest = (ball: BallDefinition) => (ball.id === slime.id ? HALF_RADIUS : ball.radius);
