@@ -227,6 +227,47 @@ describe('a shot, a bite and an area hit', () => {
     expect(hit.spark?.origin.y).toBeCloseTo(target.position.y + target.radius, 9);
   });
 
+  it('throws a turned shot’s sparks off the attacker it lands on, where the shot struck', () => {
+    const before = world();
+    const [shooter, turner] = before.balls;
+    if (shooter === undefined || turner === undefined) throw new Error('expected two balls');
+    const at = { ...turner, position: { x: 500, y: 500 }, velocity: { x: 0, y: 0 } };
+    const shot = {
+      id: 'projectile-0',
+      ownerId: shooter.id,
+      position: { x: 430, y: 500 },
+      velocity: { x: 1200, y: 0 },
+      radius: 6,
+      damage: 11,
+      ticksLeft: 30,
+    };
+    const events: SimEvent[] = [
+      {
+        type: 'hitTurned',
+        tick: 10,
+        ballId: turner.id,
+        attackerId: shooter.id,
+        via: 'projectile',
+        from: { x: 500, y: 500 },
+        to: shooter.position,
+      },
+      damage(turner.id, shooter.id, 11, { cause: 'ability', via: 'projectile', multiplier: 1 }),
+      {
+        type: 'projectileHit',
+        tick: 10,
+        projectileId: 'projectile-0',
+        ownerId: shooter.id,
+        targetId: turner.id,
+        point: { x: 446, y: 500 },
+        amount: 11,
+      },
+    ];
+    const { hits } = hitsOf(events, { ...before, balls: [shooter, at], projectiles: [shot] });
+    expect(hits.map((hit) => hit.targetId)).toStrictEqual([shooter.id]);
+    expect(only(hits, shooter.id).spark?.origin.x).toBeCloseTo(500 + turner.radius, 9);
+    expect(only(hits, shooter.id).spark?.dir).toStrictEqual({ x: 1, y: 0 });
+  });
+
   it('gives an area hit the flash and its chunk only: no squash, sparks or ring', () => {
     const strike = damage('ball-0', 'ball-1', 42, { cause: 'ability', via: 'zone', multiplier: 1 });
     const hit = only(hitsOf([strike]).hits, 'ball-1');

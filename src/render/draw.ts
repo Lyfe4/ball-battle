@@ -24,6 +24,7 @@ import { drawMinions } from './minions.ts';
 import { drawAimLines, drawProjectiles, drawPullLines, drawSparks } from './projectiles.ts';
 import { drawGlance } from './glance-ring.ts';
 import { drawnSeeThrough, seeThroughAlphaOf } from './phased-look.ts';
+import type { PuffFrame } from './puffs.ts';
 import { drawSnared } from './snares.ts';
 import { theme } from './theme.ts';
 import { drawStrikes, drawZones } from './zones.ts';
@@ -90,6 +91,8 @@ export interface FrameEffects {
   readonly lances: readonly LanceMoment[];
   /** Shots ending on a wall and the Sniper's trace (ADR 0100); none if absent. */
   readonly hitMarks?: HitMarkFrame;
+  /** Broadside smoke, a swap's smoke and arc, a Mole's earth (ADR 0105); none if absent. */
+  readonly puffs?: PuffFrame;
   /** How each floating ball drifts (drift.ts): its shadow trails it, its knot swings. */
   readonly drift: (ballId: string) => Vec2;
   /** Slow frames only: each ball's path since the last frame (motion-smear.ts). */
@@ -220,7 +223,7 @@ export function drawWorld(
       drawGlance(ctx, ball, effects.glance(ball.id), effects.reducedMotion);
     }
   });
-  drawCourtOver(ctx, world, effects.reducedMotion);
+  drawCourtOver(ctx, world, effects.reducedMotion, effects.puffs);
   drawTentacles(ctx, world);
   drawSnared(ctx, world, definitions);
   drawCurses(ctx, world, effects.reducedMotion);
