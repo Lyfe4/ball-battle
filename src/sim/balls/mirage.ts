@@ -2,7 +2,6 @@ import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
 import { sideOf } from '../side.ts';
 import type { BallState, Vec2 } from '../types.ts';
-import { secondsOf } from './how-it-works.ts';
 
 export type MirageState = Readonly<{
   /** True while its copy shows: aimed attacks go for the copy. */
@@ -66,11 +65,6 @@ export const mirage = defineBall<MirageState>({
   description: 'Shots and lightning go for its shimmering copy.',
   color: '#fda4af',
   ability: { name: 'Copy', shownBy: { kind: 'hook', hook: 'onTick' }, tipOn: 'copy' },
-  howItWorks: [
-    `Its copy hangs ${String(COPY_OFFSET)} away. Arrows, Sniper shots, spears, boomerangs and lightning aim at the copy while it shows.`,
-    `A shot or a strike reaching the copy pops it; it comes back ${secondsOf(COPY_BACK_TICKS)} s later on another side.`,
-    'Bumps, poison and anything not aimed reach the Mirage as normal.',
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 770,
   maxHealth: 76,

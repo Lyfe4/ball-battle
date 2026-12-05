@@ -34,6 +34,11 @@ import { tortoiseDesign } from './tortoise.ts';
 import { raDesign } from './ra.ts';
 import { poseidonDesign } from './poseidon.ts';
 import { hydraDesign } from './hydra.ts';
+import { scorpionDesign } from './balls4/scorpion.ts';
+import { golemDesign } from './balls4/golem.ts';
+import { moleDesign } from './balls4/mole.ts';
+import { pirateDesign } from './balls4/pirate.ts';
+import { tricksterDesign } from './balls4/trickster.ts';
 
 /**
  * How each kind of ball looks, keyed by definition id. A ball without an entry is drawn as a
@@ -75,4 +80,9 @@ export const BALL_DESIGNS: ReadonlyMap<string, BallDesign> = new Map([
   ['ra', raDesign],
   ['poseidon', poseidonDesign],
   ['hydra', hydraDesign],
+  ['scorpion', scorpionDesign],
+  ['golem', golemDesign],
+  ['mole', moleDesign],
+  ['pirate', pirateDesign],
+  ['trickster', tricksterDesign],
 ]);

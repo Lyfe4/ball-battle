@@ -12,7 +12,7 @@
 // colours) need no bump. After a bump, run `pnpm golden` to record the new known match results
 // (`src/golden/golden-matches.json`, ADR 0023).
 
-export const RULESET_VERSION = 26;
+export const RULESET_VERSION = 27;
 
 /**
  * Older rulesets whose series this build still verifies and replays exactly (ADR 0073): their
@@ -21,10 +21,11 @@ export const RULESET_VERSION = 26;
  * bump that changes anything but a bot empties this list (and its retired bots go): ruleset 25
  * changed fights (Ra, Poseidon and the Hydra, and the Speedster's speed per stack, ADR 0096), so
  * ruleset 24 links show the older-link notice. Ruleset 26 changed nothing a fight, bot or series
- * reads: it freezes a bundle that carries the draft (ADR 0095, 0097), so ruleset 25 replays here
- * with today's bots.
+ * reads: it froze a bundle that carries the draft (ADR 0095, 0097). Ruleset 27 changed fights and
+ * the roster (the Scorpion, Golem, Mole, Pirate and Trickster, ADR 0105), so this list is empty:
+ * ruleset 25 and 26 series are verified by their own frozen bundles, with their own bots.
  */
-export const SAME_FIGHTS_AS: readonly number[] = [25];
+export const SAME_FIGHTS_AS: readonly number[] = [];
 
 /** True when a series or link made under `ruleset` replays exactly in this build. */
 export function replaysHere(ruleset: number): boolean {

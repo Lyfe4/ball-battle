@@ -1,6 +1,5 @@
 import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
-import { secondsOf } from './how-it-works.ts';
 
 export type GhostState = Readonly<{
   /** Where in its rhythm this match started it (seeded on its first tick); -1 before that. */
@@ -33,10 +32,6 @@ export const ghost = defineBall<GhostState>({
   description: 'Phases every 4 s: slips through all, hitting as it goes.',
   color: '#c4b5fd',
   ability: { name: 'Phase', shownBy: { kind: 'hookDamage', hook: 'onHitBall' }, tipOn: 'self' },
-  howItWorks: [
-    `It is phased for ${secondsOf(PHASE_TICKS)} s of every ${secondsOf(PHASE_CYCLE_TICKS)} s. Then nothing touches it: balls, shots, skulls and bombs pass through, and no hit lands but the wail.`,
-    `Passing through a ball while phased hits it for ${SPECTRAL_HIT}, once per pass.`,
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 770,
   maxHealth: 65,

@@ -4,7 +4,8 @@
 // a step, the Berserker's rage building, the Bloom opening or shutting, the Banshee drawing breath
 // and wailing, the Kraken calling its tentacles, the Mirage's copy appearing and popping, the
 // Jouster setting off on a charge, Ra flaring or its charge fizzling, Poseidon's wave and its
-// splash, a Hydra head bursting out. Pure, like cues.ts.
+// splash, a Hydra head bursting out, the Mole diving and bursting up, the Trickster's card filling.
+// Pure, like cues.ts.
 import { nextWailTickOf } from '../sim/balls/banshee.ts';
 import { rageOf } from '../sim/balls/berserker.ts';
 import { jousterStateOf } from '../sim/balls/jouster.ts';
@@ -158,6 +159,27 @@ export function stateCues(
         const next = jousterStateOf(ball)?.nextCharge;
         const wasNext = jousterStateOf(was)?.nextCharge;
         if (next !== undefined && wasNext !== undefined && next !== wasNext) add('charge', 0.6, at);
+        break;
+      }
+      case 'mole':
+        // Diving under; and bursting up, harder when the burst caught someone.
+        if (ball.abilityState['digging'] === true && was.abilityState['digging'] !== true) {
+          add('dig', 0.5, at);
+        } else if (
+          numberIn(ball, 'burstAt') === world.tick &&
+          was.abilityState['digging'] === true
+        ) {
+          const caught = events.some(
+            (event) =>
+              event.type === 'damage' && event.cause === 'ability' && event.sourceId === ball.id,
+          );
+          add('burst', caught ? 1 : 0.5, at);
+        }
+        break;
+      case 'trickster': {
+        // The card fills: its ready tick passed, not moved on by a trick this tick.
+        const readyAt = numberIn(ball, 'readyAt') ?? -1;
+        if (previous.tick < readyAt && world.tick >= readyAt) add('trickReady', 0.6, at);
         break;
       }
       case 'titan':

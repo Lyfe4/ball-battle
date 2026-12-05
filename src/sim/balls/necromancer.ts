@@ -1,6 +1,5 @@
 import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
-import { secondsOf } from './how-it-works.ts';
 import type { BallState, Vec2 } from '../types.ts';
 
 export type NecromancerState = Readonly<{ nextSummonTick: number }>;
@@ -57,11 +56,6 @@ export const necromancer = defineBall<NecromancerState>({
   description: 'Keeps a skull out that bites and draws aimed attacks.',
   color: '#4d7c0f',
   ability: { name: 'Skeletons', shownBy: { kind: 'minionSpawned' }, tipOn: 'minion' },
-  howItWorks: [
-    `Every ${secondsOf(SUMMON_TICKS)} s, if its skull is gone, it raises a new one: one out at a time.`,
-    `A skull bounces around and bites the first enemy it reaches for ${MINION_DAMAGE}.`,
-    `A skull lasts ${secondsOf(MINION_LIFETIME_TICKS)} s. Aimed attacks go for it when it is nearer, and an area hit clears it.`,
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 760,
   maxHealth: 71,

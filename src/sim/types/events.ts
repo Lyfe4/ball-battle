@@ -4,6 +4,7 @@ import type { MinionEvent } from '../minions/types.ts';
 import type { RewoundEvent } from '../abilities/rewind.ts';
 import type { SplitEvent } from '../abilities/split.ts';
 import type { HitReducedEvent } from '../defence.ts';
+import type { HitTurnedEvent } from '../trick.ts';
 import type { StatusAppliedEvent, StatusExpiredEvent } from '../status.ts';
 import type { DamageCause, DamageVia, HookName, Vec2 } from '../types.ts';
 import type { MatchEndReason, MatchResult, WorldState } from './world.ts';
@@ -180,6 +181,7 @@ export type SimEvent =
   | RewoundEvent
   | SplitEvent
   | HitReducedEvent
+  | HitTurnedEvent
   | MinionEvent;
 
 export interface StepResult {

@@ -21,7 +21,7 @@ describe('the bundle budget', () => {
       { name: 'index.html', text: noise(BUDGET.scripts * 2) },
     ]);
     expect(over).toHaveLength(2);
-    expect(over[0]).toMatch(/^scripts are \d+\.\d kB gzipped, over the 212\.0 kB budget$/);
+    expect(over[0]).toMatch(/^scripts are \d+\.\d kB gzipped, over the 228\.0 kB budget$/);
     expect(over[1]).toMatch(/^stylesheets are .* over the 28\.0 kB budget$/);
   });
 
@@ -38,7 +38,7 @@ describe('the bundle budget', () => {
     const big = { name: 'assets/main-Ab1.js', text: noise(BUDGET.firstScript * 1.4) };
     const over = budgetProblems([page, chunk, big]);
     expect(over).toHaveLength(1);
-    expect(over[0]).toMatch(/^the first script is .* over its 120\.0 kB budget$/);
+    expect(over[0]).toMatch(/^the first script is .* over its 125\.0 kB budget$/);
   });
 
   it('fails a page that loads more at start than its own script and stylesheet', () => {

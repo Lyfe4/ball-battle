@@ -56,11 +56,6 @@ export const magnet = defineBall<MagnetState>({
   description: `Pulls every ${secondsOf(PULL_PERIOD_TICKS)} s, and at once when a shot or skull hits it.`,
   color: '#e11d48',
   ability: { name: 'Pull', shownBy: { kind: 'hook', hook: 'onTick' }, tipOn: 'self' },
-  howItWorks: [
-    `Every ${secondsOf(PULL_PERIOD_TICKS)} s it pulls the nearest enemy toward it for ${secondsOf(PULL_TICKS)} s.`,
-    `A shot or a skull that hits it starts a harder pull at once, for ${secondsOf(HIT_PULL_TICKS)} s; the next can start ${secondsOf(HIT_PULL_REST_TICKS)} s after it ends.`,
-    'The pull only turns the other ball; it keeps its own speed.',
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 760,
   maxHealth: 68,

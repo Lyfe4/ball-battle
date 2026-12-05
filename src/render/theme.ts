@@ -8,6 +8,7 @@ import { HUNTER_TORTOISE } from './theme-hunter-tortoise.ts';
 import { HIT_MARKS } from './theme-hit-marks.ts';
 import { RA_POSEIDON_HYDRA } from './theme-ra-poseidon-hydra.ts';
 import { QUAKE } from './theme-quake.ts';
+import { BALLS_27 } from './theme-balls27.ts';
 
 export const theme = {
   /**
@@ -159,6 +160,11 @@ export const theme = {
     ra: '#5a2a00',
     poseidon: '#0b1f4d',
     hydra: '#0d3b25',
+    scorpion: '#2b1a10',
+    golem: '#2a3038',
+    mole: '#3a2a20',
+    pirate: '#3f2513',
+    trickster: '#2a1630',
   } as Readonly<Record<string, string>>,
   /** Accent for a ball without its own entry. */
   defaultAccent: '#111827',
@@ -184,6 +190,7 @@ export const theme = {
   ...HUNTER_TORTOISE,
   ...HIT_MARKS,
   ...QUAKE,
+  ...BALLS_27,
   /** The Battery's stored charge, and how strongly its empty inside is tinted with the casing. */
   batteryCharge: '#fde047',
   batteryWellAlpha: 0.12,

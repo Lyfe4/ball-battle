@@ -1,6 +1,5 @@
 import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
-import { percentOf } from './how-it-works.ts';
 
 export type HydraState = Readonly<{
   /** Heads grown so far (it starts with one, which isn't counted). */
@@ -29,10 +28,6 @@ export const hydra = defineBall<HydraState>({
   description: 'Big hits grow it heads: harder bites, slower.',
   color: '#147a62',
   ability: { name: 'Heads', shownBy: { kind: 'hook', hook: 'onDamageTaken' }, tipOn: 'self' },
-  howItWorks: [
-    `Every hit of ${String(BIG_HIT)} or more it takes grows a head, up to ${String(MOST_HEADS + 1)} in all.`,
-    `Each new head adds ${String(BITE)} to its bump and takes ${percentOf(SLOW_PER_HEAD)} of its speed.`,
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 760,
   maxHealth: 71,

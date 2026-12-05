@@ -1,4 +1,4 @@
-import { DT, STANDARD_BALL_RADIUS, TICK_RATE } from '../constants.ts';
+import { DT, STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
 import type { AbilityAction, BallState } from '../types.ts';
 
@@ -86,11 +86,6 @@ export const spider = defineBall<SpiderState>({
   description: 'Its webs on the walls slow and nip balls that bounce off.',
   color: '#d4d4d8',
   ability: { name: 'Webs', shownBy: { kind: 'hookDamage', hook: 'onTick' }, tipOn: 'struck' },
-  howItWorks: [
-    'Each wall it bounces off gets a web where it touched.',
-    `A ball that bounces off a web takes ${WEB_NIP} damage and is slowed for ${WEB_SLOW_TICKS / TICK_RATE} s, and the web snaps.`,
-    `Up to ${MOST_WEBS} webs at once, each lasting ${WEB_TICKS / TICK_RATE} s.`,
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 770,
   maxHealth: 71,

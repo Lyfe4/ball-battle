@@ -2,7 +2,6 @@ import { STANDARD_BALL_RADIUS, TICK_RATE } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
 import { sideOf } from '../side.ts';
 import type { AbilityAction, BallState, Vec2 } from '../types.ts';
-import { secondsOf } from './how-it-works.ts';
 
 export type PoseidonState = Readonly<{
   /** The tick of its next wave. */
@@ -92,10 +91,6 @@ export const poseidon = defineBall<PoseidonState>({
   description: 'Its waves dash enemies against the wall.',
   color: '#3b6fd8',
   ability: { name: 'Wave', shownBy: { kind: 'hookDamage', hook: 'onTick' }, tipOn: 'struck' },
-  howItWorks: [
-    `Every ${secondsOf(WAVE_EVERY_TICKS)} s a wave sweeps the court toward its nearest enemy and carries it to the far wall; a heavier ball stands firmer.`,
-    `A carried ball that hits that wall takes ${String(CRASH_DAMAGE)}.`,
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 760,
   maxHealth: 61,

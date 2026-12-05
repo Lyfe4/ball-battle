@@ -51,6 +51,7 @@ const SHOTS: Readonly<Record<string, readonly [FightCue, FightCue]>> = {
   boomerang: ['boomThrow', 'boomHit'],
   sniper: ['snipe', 'snipeHit'],
   spartan: ['spear', 'spearHit'],
+  pirate: ['broadside', 'cannonHit'],
 };
 
 /** Ability damage that is a ball's own moment, by its definition and what delivered it. */
@@ -61,6 +62,7 @@ const ABILITY_DAMAGE: Readonly<Record<string, FightCue>> = {
   'inferno/zonePulse': 'burn',
   'thorns/onDamageTaken': 'thorns',
   'kraken/onTick': 'crush',
+  'scorpion/onTick': 'sting',
 };
 
 /** How much harder than plain the Hunter's bump must land to thump (its prey slow, held or planted). */
@@ -193,6 +195,7 @@ export function cuesOf(
         if (kind === 'spartan') add('glance', event.reduced / (event.reduced + event.rest), at);
         if (kind === 'balloon') add('squash', share(event.reduced, 12), at);
         if (kind === 'tortoise') add('knock', share(event.reduced, SHELL), at);
+        if (kind === 'golem') add('stone', share(event.reduced, 18), at);
         break;
       }
       case 'statusApplied': {
@@ -208,6 +211,10 @@ export function cuesOf(
         break;
       case 'split':
         add('split', 1, event.position);
+        break;
+      // A Trickster's trick, heard where the hit lands: on its sender, where it now stands.
+      case 'hitTurned':
+        add('trick', 1, event.from);
         break;
       case 'minionSpawned':
         if (kindOf(event.ownerId) === 'necromancer') add('raise', 0.6, event.position);

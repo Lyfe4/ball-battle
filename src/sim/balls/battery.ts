@@ -1,6 +1,5 @@
 import { STANDARD_BALL_RADIUS } from '../constants.ts';
 import { defineBall } from '../define-ball.ts';
-import { percentOf } from './how-it-works.ts';
 import type { DamageVia } from '../types.ts';
 
 export type BatteryState = Readonly<{
@@ -31,10 +30,6 @@ export const battery = defineBall<BatteryState>({
   description: 'Stores big strikes and blasts; its next bump lets them out.',
   color: '#2563eb',
   ability: { name: 'Store', shownBy: { kind: 'hitReduced' }, tipOn: 'self' },
-  howItWorks: [
-    `Any hit of ${BIG_HIT} or more but a bump or a shot lands at ${percentOf(1 - STORE_SHARE)}: it stores the rest, up to ${CAPACITY}.`,
-    'Its next bump adds everything stored. Bumps and shots are never stored.',
-  ],
   radius: STANDARD_BALL_RADIUS,
   speed: 870,
   maxHealth: 70,

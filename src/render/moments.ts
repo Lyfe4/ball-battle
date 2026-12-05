@@ -8,6 +8,7 @@ import { copyPosition, mirageStateOf } from '../sim/balls/mirage.ts';
 import { WEB_HALF_LENGTH, websOf, type Web } from '../sim/balls/spider.ts';
 import type { SimEvent, Vec2, WorldState } from '../sim/types.ts';
 import { createHitMarks, type HitMarkFrame } from './hit-marks.ts';
+import { createPuffs, type PuffFrame } from './puffs.ts';
 import { theme } from './theme.ts';
 
 /** A split being shown: the two halves, and how far through it is (0 to 1). */
@@ -111,6 +112,8 @@ export interface MomentFrame {
   readonly copyPops: readonly CopyPopMoment[];
   readonly lances: readonly LanceMoment[];
   readonly hitMarks: HitMarkFrame;
+  /** Broadside smoke, a swap, a Mole's earth (puffs.ts, ADR 0105). */
+  readonly puffs: PuffFrame;
 }
 
 export interface Moments {
@@ -164,6 +167,7 @@ export function snappedWebs(
 
 export function createMoments(): Moments {
   const marks = createHitMarks();
+  const puffs = createPuffs();
   let splits: (Omit<SplitMoment, 'progress'> & { readonly startMs: number })[] = [];
   let snaps: (Omit<SnapMoment, 'progress'> & { readonly startMs: number })[] = [];
   let pops: (Omit<PopMoment, 'progress'> & { readonly startMs: number })[] = [];
@@ -180,6 +184,7 @@ export function createMoments(): Moments {
       copyPops: moments.copyPops(nowMs),
       lances: moments.lances(nowMs),
       hitMarks: moments.hitMarks(nowMs),
+      puffs: puffs.frame(nowMs),
     }),
     apply(events, previous, next, nowMs) {
       for (const event of events) {
@@ -192,6 +197,7 @@ export function createMoments(): Moments {
       for (const pop of poppedCopies(previous, next)) copyPops.push({ ...pop, startMs: nowMs });
       for (const hit of lanceHits(events)) lances.push({ ...hit, startMs: nowMs });
       marks.apply(events, previous, nowMs);
+      puffs.apply(events, previous, next, nowMs);
     },
     hitMarks: (nowMs) => marks.frame(nowMs),
     splits(nowMs) {
@@ -238,7 +244,8 @@ export function createMoments(): Moments {
         pops.some(({ startMs }) => progressOf(startMs, nowMs, theme.popMs) < 1) ||
         copyPops.some(({ startMs }) => progressOf(startMs, nowMs, theme.copyPopMs) < 1) ||
         lances.some(({ startMs, headOn }) => progressOf(startMs, nowMs, lanceMs(headOn)) < 1) ||
-        marks.isActive(nowMs)
+        marks.isActive(nowMs) ||
+        puffs.isActive(nowMs)
       );
     },
     reset() {
@@ -248,6 +255,7 @@ export function createMoments(): Moments {
       copyPops = [];
       lances = [];
       marks.reset();
+      puffs.reset();
     },
   };
   return moments;
