@@ -42,7 +42,6 @@ import {
   linkPickLine,
   playingLine,
   pickLine,
-  FAVOURED_LOSS_LINE,
   UPSET,
 } from './series-text.ts';
 import { createSeriesResult } from './series/series-result.ts';
@@ -156,8 +155,6 @@ export function createSeriesPanel(
   // How the round just played was won (ADR 0036, 0037), between rounds and at the end: last, and
   // quiet while a pick is asked for, so it never competes with the choice.
   const story = createMatchStory(definitions);
-  const favouredLine = element('p', 'series-favoured-loss', FAVOURED_LOSS_LINE);
-  favouredLine.hidden = true;
 
   // The next round as the ready card shows it (ADR 0038); the live status says it in words.
   const pairing = createPairing();
@@ -198,7 +195,6 @@ export function createSeriesPanel(
     buttons,
     share.element,
     story.element,
-    favouredLine,
   );
   exit.replaceChildren(leave.element);
 
@@ -289,7 +285,6 @@ export function createSeriesPanel(
             ),
         lastRound !== undefined && roundUpset(state.setup, lastRound) ? UPSET : undefined,
       );
-      setHidden(favouredLine, last === undefined || last.round !== moment.favouredLoss);
       track.update(state, trackOf(state, playing ? current : undefined, seats.you), seats);
 
       const dueNow = moment.due ?? [awaitingPick(state)];
