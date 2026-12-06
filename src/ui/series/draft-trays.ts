@@ -47,7 +47,7 @@ export interface DraftTrays {
   ): void;
 }
 
-interface Mark {
+export interface Mark {
   readonly text: string;
   readonly key: SymbolKey;
   readonly lean: string;
@@ -55,7 +55,7 @@ interface Mark {
 }
 
 /** The chosen ball's mark against one of theirs: the marks every screen uses (marks.ts). */
-const MARK_OF: Readonly<Record<Standing, Mark>> = {
+export const MARK_OF: Readonly<Record<Standing, Mark>> = {
   2: {
     text: STRONG_MARKS.favoured,
     key: 'strongFavoured',

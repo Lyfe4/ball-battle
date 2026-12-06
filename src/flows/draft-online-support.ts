@@ -139,7 +139,7 @@ export async function draftCoachOf(page: Page): Promise<{
 
 /**
  * What of the phone's draft is not wholly in its window as it stands: the main action, the turn
- * banner and, at the top of the page, the pool's first row. Sideways the main action is in the
+ * banner, the chosen ball's comparison and, at the top of the page, the pool's first row. Sideways the main action is in the
  * left column, sticky under the banner (2026-12-07: it was cut off at 812 x 375 and off at 667 x 320).
  */
 export async function draftOutOfView(page: Page): Promise<string[]> {
@@ -151,9 +151,21 @@ export async function draftOutOfView(page: Page): Promise<string[]> {
   const tiles = await boxesOf(page, '.draft-pool .ball-tile');
   const top = Math.min(...tiles.map((tile) => tile.y));
   const atTop = Number(await page.evaluate('scrollY')) === 0;
+  // The chosen ball against theirs (2026-12-06): the strip just above the main action, upright
+  // once they have picked, sideways from the start.
+  const upright = height > (page.viewportSize()?.width ?? 0);
+  const [compare] = await boxesOf(page, '.versus-strip');
+  const theirs = await stepOf(page)
+    .locator('.draft-tray[data-side="b"] .draft-slot:not(.draft-slot-empty)')
+    .count();
+  const compared =
+    compare === undefined
+      ? upright && theirs === 0
+      : seen(compare) && compare.y + compare.height <= (action?.y ?? 0);
   return [
     ...(seen(action) ? [] : ['the main action']),
     ...(seen(turn) ? [] : ['the turn banner']),
+    ...(compared ? [] : ['the versus strip']),
     ...(!atTop || tiles.filter((tile) => tile.y < top + 4).every(seen) ? [] : ["the pool's row"]),
   ];
 }

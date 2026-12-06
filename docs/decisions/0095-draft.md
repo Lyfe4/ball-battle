@@ -367,3 +367,52 @@ coach and a pick (`draftOutOfView`). Both were seen failing on the old styleshee
 action", 335-383 of 320 and 375). The frame check (`frame-anchors-flow.ts`) now reads the leftmost
 part under the header in its flow, not only the next one, so two columns pass where the left one
 starts at the row's edge. Photos: `proposals-design2/built/fixes-7dec/` (git-ignored).
+
+## Addendum: the comparison above Take, and the status bar's strip (2026-12-06)
+
+On a phone held upright the chosen ball's marks against their picks sat in the trays at the top,
+while the eye was on the pool and Take at the bottom: once the pool scrolled, the comparison was
+off screen. Two layouts were tried on a phone (`proposals-phoneux/`, git-ignored: a strip above
+Take, or the trays docked above it); Calvin chose the strip.
+
+- **The versus strip** (`versus-strip.ts`, `versus-strip.css`), in the sticky footer just above
+  Take, bot and live, on a phone held upright or sideways: on the left the chosen ball's drawing
+  and name (or "Tap a ball to compare"), on the right their picks so far in their slots, each with
+  the chosen ball's mark under it (the marks every screen uses) and the "!" with its ring on one
+  that beats a ball of the player's. Upright it comes with their first pick (before it there is
+  nothing to compare), growing the footer up over the pool, so nothing in the page moves; after
+  that its height never changes with a choice or a pick. The turn banner with its clock stays stuck
+  at the top, so whose pick it is, the seconds, the comparison and the main action are all on
+  screen while the pool scrolls between them.
+- **Sideways** the footer sticks under the banner, so the strip keeps its room from the start (Take
+  never moves down as their first pick lands) and is one 22 px row: each of theirs with the mark
+  beside it, no name (Take says it). The footer's top padding goes and, stuck, it sits 4 px under
+  the banner. At 667 x 320 with the live clock Take ends at 317 px (a two-line strip ended it at
+  344).
+- **One place for it.** On a phone their tray keeps only their picks: its marks, "!" and ring go to
+  the strip, and the line in words under the trays is read out (a live region) but not shown. The
+  strip is the eye's copy of what the trays' slots already say in words, so it is hidden from
+  screen readers. The pool's marks are unchanged.
+- **A desktop is exactly as it was** (Calvin: "Keep the PC draft exactly as it is today"): no strip;
+  the cards keep their marks, "!" and the line under theirs. Photos of a draft on a fixed seed (at
+  the start, a ball chosen after two picks each, scrolled) at 1280 x 800 and 1920 x 1080, before and
+  after, are identical pixel for pixel, but for the stuck banner when scrolled (12 px from the top
+  instead of 8, the status bar's fix below).
+
+**The status bar, still pink on an iPhone.** The page-colour strip over the stuck banner (the
+2026-12-01 fix) was the banner's `::before` with `pointer-events: none`. iOS 26 Safari tints its
+bars from what it finds by hit-testing at the top edge; a hit on a pseudo-element reports its
+element (the pink banner), and `pointer-events: none` lets the hit through anyway. The strip is now
+an element of its own, `.draft-top-strip` (fixed, full width, the page colour, hit-testable, over
+the banner's level) and at least 12 px tall (`max(var(--space-gap), safe-area-inset-top)`; the 8 px
+gap was within the depth Safari samples), still no taller than the page's own top padding.
+`draft-banner-flow.ts` checks that the element at the top centre is that strip and that it takes
+hits. Not verifiable off a real iPhone.
+
+Tests: `draft-fit.ts`' `checkVersus` (the bot draft at every project size, after every choice and
+every pick: on a phone the strip in view just above the main action with a mark by each of theirs
+and their "!", no tray marks; on a desktop the cards' marks and line, no strip), `draftOutOfView`
+(live, upright and sideways: the strip in view just above the main action) and
+`live-draft.online.test.ts` (a ball chosen on the second phone shows its mark against the first
+phone's Storm). They were seen failing on the stylesheet before ("the strip: expected null", "the
+trays' marks only in the strip: got 6").

@@ -1,0 +1,258 @@
+/*
+ * The draft's versus strip (versus-strip.ts, ADR 0095 addendum of 2026-12-06): the chosen ball
+ * against each of their picks, just above the main action, in the sticky footer, so it stays in
+ * view wherever the pool has scrolled. Its height never changes with what it shows: the words keep
+ * their line, each slot its room for a ball and the mark under it.
+ *
+ * A phone held upright only. One place for the comparison: there their tray keeps only their picks
+ * (the marks, the "!" and its ring go), and the line in words under the trays is read out but not
+ * shown.
+ */
+.draft-footer {
+  flex-direction: column;
+}
+
+.draft-footer > .versus-strip {
+  flex: none;
+}
+
+.versus-strip {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-small);
+  padding: 6px var(--space-small) 4px;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.versus-strip-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.versus-strip[data-chosen='true'] .versus-strip-head {
+  color: var(--color-text);
+}
+
+.versus-strip-chosen {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.versus-strip[data-chosen='false'] .versus-strip-chosen {
+  display: none;
+}
+
+/* Two lines at most ("Tap a ball to compare"); a name keeps one. */
+.versus-strip-words {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.versus-strip-balls {
+  display: grid;
+  grid-template-columns: repeat(var(--versus-slots, 6), minmax(0, 1fr));
+  gap: 4px;
+}
+
+.versus-strip-ball {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+}
+
+.versus-strip-ball[hidden] {
+  display: none;
+}
+
+.versus-strip-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+}
+
+.versus-strip-empty .versus-strip-icon {
+  background: var(--color-sunken);
+}
+
+.versus-strip-ball[data-danger='true'] .versus-strip-icon {
+  box-shadow: 0 0 0 2px var(--color-unfavoured);
+}
+
+/* The "!" of the trays (draft-step.css), on the ball's top right. */
+.versus-strip-danger {
+  top: -4px;
+  right: calc(50% - 19px);
+}
+
+/* The mark's room is kept, empty or not. */
+.versus-strip-mark {
+  min-height: 14px;
+  font-size: var(--font-size-tiny);
+  font-weight: 700;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.versus-strip-mark[data-lean='favoured'] {
+  color: var(--color-favoured);
+}
+
+.versus-strip-mark[data-lean='unfavoured'] {
+  color: var(--color-unfavoured);
+}
+
+.versus-strip-mark[data-lean='even'] {
+  color: var(--color-text-muted);
+}
+
+/* A strong counter: the pill of every grid's strong mark (ball-grid.css). */
+.versus-strip-mark[data-level='strong'] {
+  padding: 0 3px;
+  border-radius: 999px;
+  color: var(--color-page);
+  letter-spacing: -0.12em;
+}
+
+.versus-strip-mark[data-level='strong'][data-lean='favoured'] {
+  background: var(--color-favoured);
+}
+
+.versus-strip-mark[data-level='strong'][data-lean='unfavoured'] {
+  background: var(--color-unfavoured);
+}
+
+/*
+ * One place for the comparison on a phone: their tray keeps only their picks (the marks, the "!"
+ * and its ring go to the strip), and the line in words under the trays is read out (a live region)
+ * but not shown. A desktop is as it was (below).
+ */
+.draft-trays :is(.draft-slot-mark, .draft-slot-danger) {
+  display: none;
+}
+
+.draft-step .draft-slot[data-danger='true'] {
+  box-shadow: none;
+}
+
+.draft-step .draft-tray[data-side='b'] .draft-tray-slots {
+  padding-bottom: 0;
+}
+
+.draft-step .draft-versus {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  clip-path: inset(50%);
+}
+
+/*
+ * Upright, the strip comes with their first pick (before it there is nothing to compare), growing
+ * the sticky footer up over the pool, so nothing in the page moves.
+ */
+@media not all and (min-aspect-ratio: 5/4) {
+  .versus-strip[data-empty] {
+    display: none;
+  }
+}
+
+/*
+ * A phone turned sideways: the footer sticks under the banner (draft-step.css), so the strip keeps
+ * its room from the start (Take never moves down as their first pick lands), and is one short row:
+ * each of theirs with the mark beside it, no name (Take says it), so Take stays on a 320 px screen
+ * with the live clock.
+ */
+@media (min-aspect-ratio: 5/4) {
+  /* No top padding at rest; stuck, a gap under the banner (draft-step.css' place, plus 4 px). */
+  .draft-step > .draft-footer {
+    top: calc(var(--draft-turn-top) + var(--draft-turn-height) + 4px);
+    gap: 2px;
+    padding-top: 0;
+    /* The gap in the page colour: what scrolls under never shows through it. */
+    box-shadow: 0 -4px 0 var(--color-page);
+  }
+
+  .versus-strip {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1px 6px;
+  }
+
+  .versus-strip-head {
+    display: none;
+  }
+
+  .versus-strip-ball {
+    grid-auto-flow: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Drawn at 26 px (versus-strip.ts): its maximum sets it smaller here. */
+  .versus-strip-icon {
+    max-width: 20px;
+    max-height: 20px;
+  }
+
+  .versus-strip-danger {
+    top: -3px;
+    right: auto;
+    left: calc(50% - 4px);
+  }
+
+  .versus-strip-mark {
+    min-height: 0;
+    font-size: 10px;
+    line-height: 12px;
+  }
+}
+
+/*
+ * A desktop is exactly as before the strip (ADR 0095 addendum of 2026-12-03): each side's picks are
+ * columns of cards beside the pool, the marks, the "!" and the line under theirs in view there.
+ */
+@media (min-width: 64rem) and (min-aspect-ratio: 5/4) {
+  .draft-footer > .versus-strip {
+    display: none;
+  }
+
+  .draft-trays .draft-slot-mark {
+    display: block;
+  }
+
+  .draft-trays .draft-slot-danger:not([hidden]) {
+    display: grid;
+  }
+
+  .draft-step .draft-slot[data-danger='true'] {
+    box-shadow: 0 0 0 2px var(--color-unfavoured);
+  }
+
+  .draft-step .draft-versus {
+    position: static;
+    width: auto;
+    height: auto;
+    min-height: 1.25em;
+    clip-path: none;
+  }
+
+  .draft-step > .draft-footer {
+    gap: var(--stack-gap);
+    padding-top: var(--space-small);
+    box-shadow: none;
+  }
+}

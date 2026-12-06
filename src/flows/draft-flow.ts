@@ -20,7 +20,7 @@ import { FIRST_DRAFT_STEPS, TAKEN_NOTES, TOSS_TURN_LINE } from '../ui/draft-text
 import { check, linesOf, serious } from './a11y-flow.ts';
 import { checkDraftCoach, placesOf } from './coach-support.ts';
 import { controlProblems } from './controls-look-flow.ts';
-import { checkActionSeen, checkFits } from './draft-fit.ts';
+import { checkActionSeen, checkFits, checkVersus } from './draft-fit.ts';
 import { slotProblems } from './draft-slots.ts';
 import { headerAnchors } from './frame-anchors-flow.ts';
 import { button, settle, until, visible } from './page-support.ts';
@@ -130,6 +130,7 @@ async function draft(level: string, teaches: boolean): Promise<void> {
     }
     if (turn() !== 'a') break;
     banners.add(textOf('.draft-turn-text') ?? '');
+    checkVersus(`the ${level} draft, pick ${String(picks + 1)} due`, false);
     expect(visible('.draft-pool')[0]?.dataset['turn'], 'the pool lit on the player’s pick').toBe(
       'a',
     );
@@ -153,13 +154,11 @@ async function draft(level: string, teaches: boolean): Promise<void> {
       if (picks === 0) checkBallLine(`the ${level} draft's first choice`, teaches);
     }
     checkActionSeen(`the ${level} draft, pick ${String(picks + 1)} chosen`);
+    // The chosen ball against each of the bot's, in one place: the strip just above the main
+    // action on a phone held upright, the trays beside and on a desktop (2026-12-06).
+    checkVersus(`the ${level} draft, pick ${String(picks + 1)} chosen`);
     if (theirs.length > 0) {
-      // The chosen ball against each of the bot's: a mark under each, and the line in words.
-      const marks = visible('.draft-tray[data-side="b"] .draft-slot-mark').filter(
-        (mark) => mark.textContent !== '',
-      );
-      expect(marks.length, 'a mark under each of the bot’s balls').toBe(theirs.length);
-      // In the game's words: favoured, never "beats" (ADR 0024).
+      // The line in words (read out upright), in the game's words: favoured, never "beats".
       expect(textOf('.draft-versus')).toMatch(/ (favoured vs|weak vs|is even with) /);
       expect(textOf('.draft-versus')).not.toMatch(/beats|loses/);
     }

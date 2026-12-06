@@ -68,3 +68,51 @@ function checkSides(where: string): void {
     expect(icon.getBoundingClientRect().width, `${where}: a card's ball`).toBe(64);
   }
 }
+
+const drawn = (node: Element | undefined) =>
+  node !== undefined &&
+  node.getClientRects().length > 0 &&
+  getComputedStyle(node).display !== 'none';
+
+/**
+ * The chosen ball against their picks (2026-12-06), in one place: on a phone, upright or sideways,
+ * the strip just above the main action, in view, a mark under (sideways beside) each of theirs and
+ * their "!" there, the trays' marks gone; on a desktop the cards' own marks, no strip. Upright the
+ * strip comes with their first pick; sideways it keeps its room from the start. With `chosen` false
+ * nothing is chosen: no marks.
+ */
+export function checkVersus(where: string, chosen = true): void {
+  const theirs = visible('.draft-tray[data-side="b"] .draft-slot:not(.draft-slot-empty)').length;
+  const strip = visible('.draft-step .versus-strip')[0];
+  const trayMarks = visible('.draft-tray[data-side="b"] .draft-slot-mark').filter(drawn);
+  const dangers = visible('.draft-tray[data-side="b"] .draft-slot[data-danger="true"]').length;
+  const marked = (marks: readonly HTMLElement[]) =>
+    marks.filter((mark) => mark.textContent !== '').length;
+  if (desktop()) {
+    expect(drawn(strip), `${where}: no strip on a desktop`).toBe(false);
+    expect(marked(trayMarks), `${where}: a mark on each of their cards`).toBe(chosen ? theirs : 0);
+    expect(drawn(visible('.draft-versus')[0]), `${where}: the line under their cards`).toBe(true);
+    return;
+  }
+  expect(trayMarks, `${where}: the trays' marks only in the strip`).toHaveLength(0);
+  if (theirs === 0 && upright()) {
+    expect(drawn(strip), `${where}: no strip before they pick`).toBe(false);
+    return;
+  }
+  expect(drawn(strip), `${where}: the strip`).toBe(true);
+  const box = strip?.getBoundingClientRect();
+  const take = visible(
+    '.draft-step .screen-footer .hud-button-primary',
+  )[0]?.getBoundingClientRect();
+  expect(inView(box), `${where}: the strip in view (${span(box)})`).toBe(true);
+  expect(
+    box !== undefined && take !== undefined && box.bottom <= take.top,
+    `${where}: the strip just above the main action`,
+  ).toBe(true);
+  const icons = visible('.versus-strip .versus-strip-ball:not(.versus-strip-empty)');
+  expect(icons, `${where}: each of theirs in the strip`).toHaveLength(theirs);
+  const marks = visible('.versus-strip .versus-strip-mark');
+  expect(marked(marks), `${where}: a mark by each of theirs`).toBe(chosen ? theirs : 0);
+  const shownDangers = visible('.versus-strip .versus-strip-danger').filter(drawn);
+  expect(shownDangers, `${where}: their "!" in the strip`).toHaveLength(dangers);
+}
