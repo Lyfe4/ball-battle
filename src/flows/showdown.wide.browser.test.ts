@@ -41,13 +41,15 @@ describe('a Showdown against the Hard bot', () => {
     await settle();
 
     expect(visible('.answer-step .series-banner')[0]?.textContent).toBe(
-      'Pick your opener. The bot picks at the same time.',
+      'Pick your opener; the bot picks at once. Marked vs the bot’s best answer to each.',
     );
     const rows = visible('.answer-step .pick-row');
     expect(rows).toHaveLength(3);
-    // Every row is marked against each of the bot's three balls, and the key says what marks mean.
-    for (const row of rows) expect(row.querySelectorAll('[data-symbol]')).toHaveLength(3);
-    expect(visible('.answer-step .pick-key')[0]?.textContent).toContain('you’re favoured');
+    // Every row is marked against the bot's best answer to it, in words too (ADR 0106).
+    for (const row of rows) {
+      expect(row.querySelectorAll('.pick-row-badge[data-symbol]')).toHaveLength(1);
+      expect(row.querySelector('.pick-row-lean')?.textContent).toMatch(/favoured|even/);
+    }
     expect(visible('.answer-step .symbol-legend-toggle')).toHaveLength(1);
 
     rows[1]?.querySelector<HTMLButtonElement>('.pick-row-pick')?.click();

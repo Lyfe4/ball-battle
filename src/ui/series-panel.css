@@ -188,7 +188,8 @@
   font-weight: 600;
 }
 
-@media (min-width: 64rem) and (min-aspect-ratio: 5/4) {
+/* Beside and on a desktop: on one line where it fits (a phone turned sideways needs the height). */
+@media (min-aspect-ratio: 5/4) {
   .series-banner {
     flex-direction: row;
     flex-wrap: wrap;

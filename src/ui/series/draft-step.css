@@ -311,15 +311,6 @@
   .draft-tray[data-side='b'] .draft-tray-slots {
     padding-bottom: 11px;
   }
-
-  .draft-slot-mark {
-    top: 100%;
-    font-size: 10px;
-  }
-
-  .draft-versus {
-    font-size: var(--font-size-tiny);
-  }
 }
 
 @media (min-width: 64rem) and (min-aspect-ratio: 5/4) {
@@ -339,14 +330,5 @@
 
   .draft-tray[data-side='b'] .draft-tray-slots {
     padding-bottom: 13px;
-  }
-
-  .draft-slot-mark {
-    top: calc(100% + 1px);
-    font-size: var(--font-size-tiny);
-  }
-
-  .draft-versus {
-    font-size: var(--font-size-small);
   }
 }

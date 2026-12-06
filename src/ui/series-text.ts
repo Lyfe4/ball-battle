@@ -155,12 +155,14 @@ export function bannerText(
     const lead = toss === them ? `${tossLine(them, seats)} ${plays}` : plays;
     return { lead, ask: 'Pick your answer.' };
   }
+  // Nothing shown: each row is marked against their best answer to it (pick-focus.ts, ADR 0106).
+  const marked = `Marked vs ${seats.their} best answer to each.`;
   if (choice.kind === 'open') {
-    return { lead: 'Pick your opener.', ask: `${capital(seats.they)} picks at the same time.` };
+    return { lead: `Pick your opener; ${seats.they} picks at once.`, ask: marked };
   }
   return {
     lead: toss === seats.you ? tossLine(seats.you, seats) : 'You show first.',
-    ask: `Pick a ball; ${seats.they} answers.`,
+    ask: marked,
   };
 }
 

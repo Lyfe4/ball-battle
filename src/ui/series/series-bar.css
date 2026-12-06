@@ -92,6 +92,23 @@
   .answer-step:not([data-track-open]) > .series-track {
     display: none;
   }
+
+  /*
+   * A later round's pick too (ADR 0106): the score line, the track a tap away, so the clock, the
+   * banner, every pick row and Plan ahead fit 390 x 664 with six balls.
+   */
+  .series[data-phase='between']:has(> .pick-rows:not([hidden])) .series-bar-about {
+    display: none;
+  }
+
+  .series[data-phase='between']:has(> .pick-rows:not([hidden])) .series-bar-score:not([hidden]) {
+    display: inline-flex;
+  }
+
+  .series[data-phase='between']:has(> .pick-rows:not([hidden])):not([data-track-open])
+    > .series-track {
+    display: none;
+  }
 }
 
 /*

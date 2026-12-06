@@ -335,9 +335,14 @@ export async function playOut(
 }
 
 /** The sender sends a link from vs Friend; the friend opens it and accepts: both on the lineups. */
-export async function agreed(base: string, sender: Page, friend: Page): Promise<void> {
+export async function agreed(
+  base: string,
+  sender: Page,
+  friend: Page,
+  format = 'Reveal',
+): Promise<void> {
   await sender.goto(`${base}/`);
-  await playAFriend(sender);
+  await playAFriend(sender, format);
   await confirmAge(sender);
   // No lineup and no rules step before the friend accepts: Play sends it.
   await sender.getByRole('heading', { name: 'Waiting for anyone with the link' }).waitFor();

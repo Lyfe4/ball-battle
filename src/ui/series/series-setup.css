@@ -385,14 +385,15 @@
 }
 
 /*
- * Round 1's pick on a phone turned sideways (ADR 0090 addendum, 1c): two columns, so the picks
+ * Round 1's pick on a phone turned sideways (ADR 0090 addendum, 1c; ADR 0106): two columns, so the picks
  * show without a scroll. On the left the bar (the score line, the track a tap away), the banner and
  * any coach, its notch pointing across at the rows; on the right the pick rows. A desktop lays it
  * out again below.
  */
 @media (min-aspect-ratio: 5/4) {
+  /* The left column as wide as the score line with ? and the gear: the rest is the rows' (ADR 0106). */
   .answer-step {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 14.5rem) minmax(0, 1fr);
     grid-template-rows: auto auto auto auto auto auto 1fr;
     column-gap: var(--space-gutter);
     align-items: start;

@@ -113,7 +113,7 @@ describe('the pick asked for', () => {
     const left = ['storm', 'frost'];
     expect(bannerText(choice('show'), nameOf, 'a')).toStrictEqual({
       lead: 'Coin toss: you show first.',
-      ask: 'Pick a ball; the bot answers.',
+      ask: 'Marked vs the bot’s best answer to each.',
     });
     expect(bannerText(choice('answer', 'storm'), nameOf, 'b')).toStrictEqual({
       lead: 'Coin toss: the bot shows first. It plays Storm.',
