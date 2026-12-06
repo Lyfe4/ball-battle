@@ -4,7 +4,7 @@
 // by the controls-look and axe walks.
 import { recordFixture, seriesFixture } from '../api/record-support.ts';
 import type { RecentSeries } from '../api/record.ts';
-import { settle, until, visible } from './page-support.ts';
+import { settle, transitioned, until, visible } from './page-support.ts';
 import { follow, onScreen } from './shell-routes-support.ts';
 
 const NAMES = ['Robin', 'Jo', 'Alex', 'Mina', 'Łukasz', 'Priya', 'Kai', 'Yuki'];
@@ -42,6 +42,7 @@ export async function onStatsSheet(check: () => Promise<void>): Promise<void> {
   visible('button.profile-stats')[0]?.click();
   await until(() => document.querySelector('dialog[open]') !== null, 5_000, 'Your stats', false);
   await settle();
+  await transitioned(document.querySelector('dialog[open]') ?? document.body);
   await check();
   document
     .querySelector('dialog[open]')
@@ -64,6 +65,8 @@ export async function onWhoSheet(check: () => Promise<void>): Promise<void> {
   await until(() => sheet()?.open === true, 5_000, 'Who do you want to play?', false);
   await until(() => visible('.who-sheet .friends-name').length > 0, 5_000, 'the friends', false);
   await settle();
+  // Measured whole: beside, the sheet scales in (sheet.css).
+  await transitioned(sheet() ?? document.body);
   await check();
   sheet()?.querySelector<HTMLButtonElement>('.close-button')?.click();
   await settle();
