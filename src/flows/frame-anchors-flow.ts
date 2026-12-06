@@ -161,7 +161,7 @@ export function headerAnchors(where: string, content: 'check' | 'skip' = 'check'
 const box = (rect: DOMRect): string =>
   `${rect.x.toFixed(1)},${rect.y.toFixed(1)} ${rect.width.toFixed(1)}x${rect.height.toFixed(1)}`;
 
-function expectSameBox(a: DOMRect, b: DOMRect, what: string): void {
+export function expectSameBox(a: DOMRect, b: DOMRect, what: string): void {
   const off = Math.max(
     Math.abs(a.x - b.x),
     Math.abs(a.y - b.y),
@@ -171,7 +171,7 @@ function expectSameBox(a: DOMRect, b: DOMRect, what: string): void {
   expect(off, `${what}: ${box(a)} against ${box(b)}`).toBeLessThanOrEqual(SAME);
 }
 
-const near = (a: number, b: number, what: string): void => {
+export const near = (a: number, b: number, what: string): void => {
   expect(Math.abs(a - b), `${what}: ${a.toFixed(1)} against ${b.toFixed(1)}`).toBeLessThanOrEqual(
     SAME,
   );

@@ -579,3 +579,33 @@ turns with its answer and holds its row to every other screen's pixels.
   order (it failed every run before the change); `frame-account-flow.ts` now answers the list, so
   it measures an account's frame rather than, unknowingly, a failing one (last night's try at
   this moved its gear because that walk had been a failure all along).
+
+## Addendum (2026-12-07): the round screens wear the one frame
+
+An iPhone walk of the draft (#347, #348) found two looks for the same screen. Round 1's pick
+against the bot had Back and "Round 1" on top and the score, the `?` and the gear on a row under
+it; every later round's pick, and every round of a live match, had "Round 2 · You 1–0 caityj" on
+the top row with the `?` and the gear. Every round screen now has one header row
+(`src/ui/series/round-head.ts`): the lead slot (Back to the lineup in round 1 against the bot,
+empty after it: Leave series is at the foot, and the browser's Back holds the series), "Round N",
+the `?` and the gear, last. Under it the series bar is the score line ("You 1–0 caityj ▾", the
+round not said twice) or, on a desktop, what is played.
+
+- **Between rounds only.** The series panel is the fight's screen too. While a round is fought it
+  keeps its one row, the bar's (the score line, `?` and gear), so the court keeps a phone's
+  screen (ADR 0039); the header row shows between rounds, and the bar's `?` and gear are hidden
+  then (`hidden`, so a screen has one of each at any moment). A game by turns between its fights
+  keeps its own frame header (turns-frame.ts), and the round row steps aside there.
+- **Sideways, the score line sits on the header row**, right-aligned before the `?` and gear, so
+  the picks keep the height a second row would take (667 × 320 fits a Best of 5's six balls as
+  before).
+- **Where the pixels match.** Both round screens are the fight's shell (no rail). On a phone held
+  upright their row sits on the pixels of every screen; sideways on each other's (the rail of a
+  task screen moves the lineup's 6 px right); on a desktop round 1 keeps its centred two columns
+  and round 2's row tops the panel beside the court, so there only the row's parts and order are
+  held. Moving round 1 into the task shell would bring the rail in for round 1 and take it away
+  for round 2, a bigger jump than the one it removes.
+
+`round-anchors-flow.ts` (round-anchors.*.browser.test.ts, every size) plays round 1 to round 2's
+pick and checks the row on both, one `?` and one gear each, none in the fight; it failed on round
+1's pick before the change (no gear in its header row).

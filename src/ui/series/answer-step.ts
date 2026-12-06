@@ -2,12 +2,12 @@ import { offlineToss, type TossTimes } from '../../app/coin-toss.ts';
 import { firstToShowOf, formatOf, remainingOf, type SeriesState } from '../../sim/series.ts';
 import type { DefinitionLookup } from '../../sim/types.ts';
 import { element } from '../dom.ts';
-import { createScreenHeader } from '../screen-header.ts';
 import { pickLine } from '../series-text.ts';
 import { createCoach, type CoachTip } from '../coach.ts';
 import { createCoinToss } from './coin-toss.ts';
 import { createPickBanner } from './pick-banner.ts';
 import { createPickRows } from './pick-rows.ts';
+import { createRoundHead } from './round-head.ts';
 import { createSeriesBar } from './series-bar.ts';
 import { createSeriesTrack } from './series-track.ts';
 import { BOT_SEATS } from './seats.ts';
@@ -34,17 +34,16 @@ export interface AnswerActions {
 
 /**
  * Round 1 of Reveal (ADR 0021, 0029) or Showdown (ADR 0035), phone first and visual (ADR 0025):
- * under its heading the series bar every later pick shows (what is played, and the ?; ADR 0038),
+ * under its header row (Back, "Round 1", the ? and the gear) the series bar every later pick shows
+ * (what is played, or the score; ADR 0038),
  * Reveal's coin toss as its own moment (ADR 0061: the pick waits for it), the track (the bot's shown ball in round 1 when it won the toss, else its
  * three waiting), then "Your pick" and one row per ball the player has, each marked against every
  * ball the bot has. A tap picks and the round starts.
  */
 export function createAnswerStep(lookup: DefinitionLookup, actions: AnswerActions): AnswerStep {
   const root = element('section', 'series-step answer-step');
-  // The series bar under the heading holds this screen's gear and ? (ADR 0038, 0040).
-  const header = createScreenHeader('Round 1', 'Change lineup', actions.onBack, {
-    settings: false,
-  });
+  // The round screen's header row (round-head.ts): Back to the lineup, "Round 1", the ? and the gear.
+  const header = createRoundHead({ label: 'Change lineup', onBack: actions.onBack });
   // A phone turned sideways reads the score line here too, the track a tap away (ADR 0067), so the
   // picks show without a scroll; elsewhere the line stays what is played and the track shows.
   const track = createSeriesTrack(lookup);
@@ -56,13 +55,16 @@ export function createAnswerStep(lookup: DefinitionLookup, actions: AnswerAction
     const open = root.hasAttribute('data-track-open');
     bar.show(shownSetup, { round: 0, you: 0, bot: 0, open });
   };
-  const bar = createSeriesBar({
-    id: track.element.id,
-    onToggle: () => {
-      root.toggleAttribute('data-track-open');
-      drawBar();
+  const bar = createSeriesBar(
+    {
+      id: track.element.id,
+      onToggle: () => {
+        root.toggleAttribute('data-track-open');
+        drawBar();
+      },
     },
-  });
+    { tools: false },
+  );
   const banner = createPickBanner(lookup);
   const status = element('p', 'visually-hidden');
   status.setAttribute('aria-live', 'polite');
@@ -73,8 +75,7 @@ export function createAnswerStep(lookup: DefinitionLookup, actions: AnswerAction
   });
   root.append(
     header.element,
-    bar.element,
-    bar.legend,
+    ...bar.parts,
     status,
     toss.element,
     track.element,
