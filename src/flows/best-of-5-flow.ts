@@ -88,18 +88,27 @@ async function buildLineup(framed: Framed, own: readonly string[]): Promise<void
   await settle();
 }
 
-/** The pick chart: every ball left against every one of the bot's, readable and tappable. */
-function checkChart(framed: Framed, where: string): void {
-  const rows = shown(framed, '.pick-row');
-  const heads = shown(framed, '.pick-head-ball');
-  const badges = shown(framed, '.pick-row-badge');
-  expect(badges.length).toBe(rows.length * heads.length);
+/**
+ * The pick (ADR 0106): every ball left with one mark against the ball that matters, and under
+ * them Plan ahead's chart, every ball against every one of the bot's; readable and tappable.
+ */
+function checkChart(framed: Framed, where: string, scope: string): void {
+  const rows = shown(framed, `${scope} .pick-row`);
+  expect(rows.length, `${where}: the pick rows`).toBeGreaterThan(0);
+  expect(shown(framed, `${scope} .pick-row .pick-row-badge`)).toHaveLength(rows.length);
+  const plan = shown(framed, `${scope} .pick-plan`)[0];
+  const heads = plan?.querySelectorAll('.pick-plan-face').length ?? 0;
+  const charted = plan?.querySelectorAll('.pick-plan-row .pick-row-badge').length ?? 0;
+  expect(charted, `${where}: Plan ahead's chart`).toBe(heads < 2 ? charted : rows.length * heads);
+  const badges = shown(framed, `${scope} .pick-row-badge`).filter(
+    (node) => node.getClientRects().length > 0,
+  );
   for (const badge of badges) {
     const box = badge.getBoundingClientRect();
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
   }
   // Every name whole on its line: none cut short or wrapped mid-word.
-  const cut = shown(framed, '.pick-row-name').filter(
+  const cut = shown(framed, `${scope} .pick-row-name`).filter(
     (name) => name.scrollWidth > name.clientWidth + 1 || name.getClientRects().length > 1,
   );
   expect({ where, cut: cut.map((name) => name.textContent) }).toStrictEqual({ where, cut: [] });
@@ -130,8 +139,9 @@ async function checkFight(framed: Framed, round: number): Promise<void> {
 async function playOut(framed: Framed, format: Format): Promise<void> {
   if (format !== 'blind') {
     expect(paramOf(framed, 'step')).toBe('answer');
-    checkChart(framed, `${format} round 1 pick`);
+    // The rows come with the toss's result (who shows first).
     await tossedIn(framed);
+    checkChart(framed, `${format} round 1 pick`, '.answer-step');
     shown(framed, '.answer-step .pick-row-pick')[0]?.click();
     await settle();
   }
@@ -163,7 +173,7 @@ async function playOut(framed: Framed, format: Format): Promise<void> {
     }
     const pick = shown(framed, '#series .pick-row-pick')[0];
     if (pick !== undefined) {
-      checkChart(framed, `${where} next pick`);
+      checkChart(framed, `${where} next pick`, '#series');
       pick.click();
     } else {
       shown(framed, '#series .hud-button-primary')[0]?.click();

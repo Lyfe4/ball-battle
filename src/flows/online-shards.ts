@@ -17,8 +17,9 @@ export const ONLINE_SHARDS: readonly (readonly (readonly [file: string, seconds:
     // Measured locally (2026-11-28): three two-phone flows, two waiting out a minute and 30 s.
     ['pair-invite.online.test.ts', 160],
     // Estimated (2026-11-30): three Best of 5 drafts to round 1, one waiting out the last pick,
-    // and a toss or two tried again for the other player to pick last.
-    ['live-draft-end.online.test.ts', 150],
+    // and a toss or two tried again for the other player to pick last; and a Showdown to its
+    // opening picks (2026-12-06, estimated a minute more).
+    ['live-draft-end.online.test.ts', 210],
     // Estimated (2026-11-27): six two-phone flows with sign-ins, about a minute each. Moved here
     // (2026-12-02) to make room for friend-presence's four minutes.
     ['friend-states.online.test.ts', 120],

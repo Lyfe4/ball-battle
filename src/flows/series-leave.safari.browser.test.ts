@@ -1,8 +1,10 @@
 // The way out between rounds (feedback 1, 3B) at 390 x 664, an iPhone in Safari: a Best of 5 in
-// Reveal, round 1 played, the next pick's rows run past the fold, and Leave series is still in view
+// Reveal, round 1 played, the next pick with Plan ahead open runs past the fold (closed it fits,
+// ADR 0106), and Leave series is still in view
 // without a scroll, at the foot of the screen. At the end of the page it rests in its own place
 // and covers nothing; asked, it says what leaving does and Stay keeps the series.
 import { describe, expect, it } from 'vitest';
+import { PLAN_AHEAD_STORAGE_KEY } from '../app/plan-ahead.ts';
 import { SPEED_STORAGE_KEY } from '../app/speed.ts';
 import { button, settle, tossed, until, visible } from './page-support.ts';
 import { openAs } from './shell-routes-support.ts';
@@ -14,6 +16,7 @@ const leave = () =>
 describe('Leave series between rounds on a small phone', () => {
   it('is in view without a scroll, and covers nothing at the end of the page', async () => {
     localStorage.setItem(SPEED_STORAGE_KEY, '2');
+    localStorage.setItem(PLAN_AHEAD_STORAGE_KEY, 'open');
     await openAs(
       { online: false, accounts: false },
       '?mode=bo5&fmt=reveal&step=lineup&la=storm,frost,titan,vampire,archer',
@@ -46,5 +49,6 @@ describe('Leave series between rounds on a small phone', () => {
     await settle();
     expect(phase()).toBe('between');
     expect(leave()).toBeDefined();
+    localStorage.removeItem(PLAN_AHEAD_STORAGE_KEY);
   }, 120_000);
 });

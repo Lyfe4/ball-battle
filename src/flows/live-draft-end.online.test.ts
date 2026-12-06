@@ -9,7 +9,7 @@
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DRAFT_LEAD_MS, DRAFT_PICK_MS } from '../api/start.ts';
-import { draftTogether, draftTurnOf, takeOne } from './draft-online-support.ts';
+import { draftTogether, draftTurnOf, pickOutOfView, takeOne } from './draft-online-support.ts';
 import { agreed, closePhones, openPhones, panelOf, phone, type Phones } from './live-support.ts';
 
 const BASE = process.env['ONLINE_BASE_URL'] ?? 'http://localhost:8888';
@@ -40,11 +40,11 @@ type Role = 'sender' | 'friend';
  * Two phones on a Best of 5 draft whose last pick is `last`'s (whoever drafts first: the toss).
  * A draft the toss gave the other way is left to the server, and two new phones try again.
  */
-async function draftWithLast(last: Role | 'either') {
+async function draftWithLast(last: Role | 'either', format = 'Reveal') {
   for (let tries = 0; tries < 8; tries += 1) {
     const sender = await bestOf5Phone();
     const friend = await bestOf5Phone();
-    await agreed(BASE, sender, friend);
+    await agreed(BASE, sender, friend, format);
     // The coin lands, then the banner says whose pick it is on both.
     await expect
       .poll(async () => [await draftTurnOf(sender), await draftTurnOf(friend)].toSorted(), {
@@ -72,6 +72,34 @@ async function round1On(pages: readonly Page[]): Promise<void> {
   }
 }
 
+const ROWS = '#online-series .pick-rows-list:not([aria-busy="true"]) .pick-row-pick';
+const kindOf = async (page: Page): Promise<string> => {
+  const name = (await page.locator(ROWS).first().getAttribute('aria-label')) ?? '';
+  return name.startsWith('Show ') ? 'show' : name.startsWith('Open with ') ? 'open' : 'answer';
+};
+
+/**
+ * Round 1's picks as they come due, on whichever phone: each wholly in view with Plan ahead closed
+ * (`pickOutOfView`), six rows, of the `kinds` expected in turn; each then taken.
+ */
+async function roundPicksFit(sender: Page, friend: Page, kinds: readonly string[]): Promise<void> {
+  const seen: string[] = [];
+  const done = new Set<Page>();
+  const until = Date.now() + 60_000;
+  while (seen.length < kinds.length && Date.now() < until) {
+    for (const page of [sender, friend]) {
+      if (done.has(page) || !(await page.locator(ROWS).first().isVisible())) continue;
+      expect(await page.locator(ROWS).count(), 'one row for each of six balls').toBe(6);
+      seen.push(await kindOf(page));
+      expect(await pickOutOfView(page)).toStrictEqual([]);
+      await page.locator(ROWS).first().click();
+      done.add(page);
+    }
+    await new Promise((settle) => setTimeout(settle, 250));
+  }
+  expect(seen).toStrictEqual(kinds);
+}
+
 describe('a Best of 5 live draft to its end', () => {
   let lastFirst: Role | undefined;
 
@@ -95,6 +123,9 @@ describe('a Best of 5 live draft to its end', () => {
       expect(await stepOf(first).locator('.draft-turn-text').innerText()).toMatch(/ picking…$/);
       await draftTogether([{ page: sender }, { page: friend }]);
       await round1On([sender, friend]);
+      // Reveal's round 1 (ADR 0106): the one who shows first, six balls each marked against their
+      // best answer, and, once it is shown, the other answering it; each fits 390 x 664 unscrolled.
+      await roundPicksFit(sender, friend, ['show', 'answer']);
       expect(phones.errors).toStrictEqual([]);
     },
   );
@@ -123,4 +154,16 @@ describe('a Best of 5 live draft to its end', () => {
     await round1On([sender, friend]);
     expect(phones.errors).toStrictEqual([]);
   });
+
+  it(
+    'opens a Showdown with both picking at once, each pick fitting the phone',
+    { timeout: 240_000 },
+    async () => {
+      const { sender, friend } = await draftWithLast('either', 'Showdown');
+      await draftTogether([{ page: sender }, { page: friend }]);
+      await round1On([sender, friend]);
+      await roundPicksFit(sender, friend, ['open', 'open']);
+      expect(phones.errors).toStrictEqual([]);
+    },
+  );
 });

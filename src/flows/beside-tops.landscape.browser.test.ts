@@ -12,11 +12,16 @@ import { button, frames, settle, tossed, until, visible } from './page-support.t
 
 const click = (target: Element) => userEvent.click(target, { timeout: 10_000 });
 
-/** The parts of the panel a player sees: drawn, not hidden. */
+/**
+ * The parts of the panel a player sees: drawn, not hidden, and not inside a closed fold (Chromium
+ * still gives a closed <details>' content boxes, laid out below it).
+ */
 function shownParts(): Element[] {
   const hud = document.querySelector('.hud');
   return [...(hud?.querySelectorAll('*') ?? [])].filter(
-    (part) => part.getClientRects().length > 0 && part.closest('[hidden]') === null,
+    (part) =>
+      part.getClientRects().length > 0 &&
+      part.closest('[hidden], details:not([open]) > :not(summary)') === null,
   );
 }
 

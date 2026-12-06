@@ -169,3 +169,33 @@ export async function draftOutOfView(page: Page): Promise<string[]> {
     ...(!atTop || tiles.filter((tile) => tile.y < top + 4).every(seen) ? [] : ["the pool's row"]),
   ];
 }
+
+/**
+ * What of a round's pick (ADR 0106) is not wholly in the phone's window at the page's top, with
+ * Plan ahead closed: the banner, the pick clock, every ball's row and the Plan ahead row; and any
+ * row without exactly one mark and its words. Empty when it all fits.
+ */
+export async function pickOutOfView(page: Page): Promise<string[]> {
+  const height = page.viewportSize()?.height ?? 0;
+  await page.evaluate('scrollTo(0, 0)');
+  const panel = page.locator('#online-series');
+  const parts = await panel
+    .locator(':is(.series-banner, .pick-clock, .pick-row, .pick-plan-summary):visible')
+    .all();
+  const out: string[] = [];
+  for (const part of parts) {
+    const box = await part.boundingBox();
+    if (box === null || box.width === 0) continue;
+    if (box.y < 0 || Math.round(box.y + box.height) > height) {
+      const name = (await part.getAttribute('class')) ?? '';
+      out.push(`${name} at ${box.y.toFixed(0)}-${(box.y + box.height).toFixed(0)}`);
+    }
+  }
+  const rows = await panel.locator('.pick-row:visible').all();
+  if (rows.length === 0) out.push('no pick rows');
+  for (const row of rows) {
+    if ((await row.locator('.pick-row-badge').count()) !== 1) out.push('a row without one mark');
+    if ((await row.locator('.pick-row-lean').count()) !== 1) out.push('a row without its words');
+  }
+  return out;
+}
