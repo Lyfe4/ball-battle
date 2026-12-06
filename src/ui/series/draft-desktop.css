@@ -48,6 +48,7 @@
   .draft-step:not(:has(> .resume-card:not([hidden]))) > .screen-footer {
     grid-area: 8 / 2;
     position: sticky;
+    top: auto;
     bottom: var(--space-small);
     z-index: 3;
     justify-self: center;

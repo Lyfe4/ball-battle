@@ -3,14 +3,24 @@
 // never tosses again. Both phones see the draft's coin toss land together, from the server's clock
 // (2026-11-30): "You pick first" on one, "… picks first, so you show first in round 1" on the
 // other, then "You won the toss" on the first drafter; round 1's first pick opens on both with no
-// coin, the side that drafted second showing first. (Reveal's
+// coin, the side that drafted second showing first. The phones are held sideways, the smallest
+// (667 x 320) and the common (812 x 375): the main action, the turn banner and the pool's first row
+// stay in view through the toss, the first draft's coach and a pick (2026-12-07). (Reveal's
 // live coin itself, timed by the server for both phones, belongs to a start made before the draft:
 // ADR 0061's flows ran here until ruleset 26 drafted every live match.) Chromium only, against
 // `netlify dev` (`pnpm test:online`).
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { draftTogether, draftTurnOf } from './draft-online-support.ts';
-import { agreed, closePhones, openPhones, phone, type Phones } from './live-support.ts';
+import { draftOutOfView, draftTogether, draftTurnOf, takeOne } from './draft-online-support.ts';
+import {
+  agreed,
+  closePhones,
+  openPhones,
+  phone,
+  SIDEWAYS,
+  SIDEWAYS_LARGE,
+  type Phones,
+} from './live-support.ts';
 
 const BASE = process.env['ONLINE_BASE_URL'] ?? 'http://localhost:8888';
 let phones: Phones;
@@ -28,11 +38,20 @@ describe('a live Reveal match after its draft', () => {
     'never tosses again: the side that drafted second shows first',
     { timeout: 180_000 },
     async () => {
-      const sender = await phone(phones);
-      const friend = await phone(phones);
+      const sender = await phone(phones, SIDEWAYS);
+      const friend = await phone(phones, SIDEWAYS_LARGE);
       await agreed(BASE, sender, friend);
       await sender.locator('#online-lineup .draft-step:visible').waitFor();
       await friend.locator('#online-lineup .draft-step:visible').waitFor();
+      const inView = async (when: string) => {
+        for (const page of [sender, friend]) {
+          expect(
+            await draftOutOfView(page),
+            `${when}, ${String(page.viewportSize()?.width)}`,
+          ).toStrictEqual([]);
+        }
+      };
+      await inView('the toss');
       // One coin toss on both phones, landing together on the server's clock.
       const landed = async (page: Page): Promise<{ at: number; words: string }> => {
         const words = page.locator('#online-lineup .draft-pool .coin-toss-words:visible', {
@@ -58,6 +77,10 @@ describe('a live Reveal match after its draft', () => {
       expect(first === sender ? senderToss.words : friendToss.words).toBe('You pick first');
       // The banner says whose pick it is: the winner's, in their pick colour (2026-11-30).
       expect(await first.locator('.draft-turn-text:visible').innerText()).toBe('Your pick');
+      await inView('the first pick due, the coach up');
+      await takeOne(first);
+      await second.locator('.draft-turn[data-turn="a"]:visible').waitFor({ timeout: 10_000 });
+      await inView('a pick made');
       await draftTogether([{ page: sender }, { page: friend }]);
       for (const page of [sender, friend]) await page.locator(CARD).waitFor({ timeout: 20_000 });
       // No coin on either phone: the draft's toss stands.

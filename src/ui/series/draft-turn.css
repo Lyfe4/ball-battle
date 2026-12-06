@@ -10,13 +10,27 @@
  * strip is the safe-area inset (or a small gap without one), never more than the page's own top
  * padding (layout.css), so before the page scrolls it covers nothing.
  */
-.draft-turn {
+/* Set on the step: beside, the main action sticks under the banner (draft-step.css). */
+.draft-step {
   --draft-turn-top: max(var(--space-small), env(safe-area-inset-top, 0px));
   /* Pick for me, compact and inside the banner with even room above and below its slab. */
   --pick-for-me-height: 32px;
   --pick-for-me-room: 4px;
   --pick-for-me-reach: max(48px, var(--tap-target));
+  /* The banner's height: Pick for me's room, and live the seconds' line (line height 1) under it. */
+  --draft-turn-height: calc(
+    2 * var(--pick-for-me-room) + var(--pick-for-me-height) + var(--press-depth)
+  );
+}
 
+.draft-step:has(> .draft-turn[data-clock='true']) {
+  --draft-turn-height: calc(
+    2 * var(--pick-for-me-room) + var(--pick-for-me-height) + var(--press-depth) +
+      var(--font-size-small)
+  );
+}
+
+.draft-turn {
   position: sticky;
   top: var(--draft-turn-top);
   z-index: 2;
@@ -159,10 +173,25 @@
   filter: saturate(0.3) brightness(0.7);
 }
 
-/* Beside and on a desktop the banner is the left column's width: the words a size down, on one line. */
+/*
+ * Beside and on a desktop the banner is the left column's width: the words a size down, on one line.
+ * Beside, its height is exactly the one the main action sticks under (draft-step.css); a desktop
+ * keeps its own.
+ */
 @media (min-aspect-ratio: 5/4) {
   .draft-turn-text {
     font-size: 1rem;
+  }
+
+  .draft-turn {
+    height: var(--draft-turn-height);
+    align-content: center;
+  }
+}
+
+@media (min-width: 64rem) and (min-aspect-ratio: 5/4) {
+  .draft-turn {
+    height: auto;
   }
 }
 

@@ -333,3 +333,37 @@ gone for you"), so they are the same.
   clock, the pool's first row and the main action in view (the live-draft online flow checks all
   four, and that nothing moves as it settles). Sideways it sits under the main action, a scroll
   away, as the bot draft's does: the left column is already taller than the screen there.
+
+## Addendum: the draft on a phone held sideways (2026-12-07)
+
+Sideways (the beside layout, ADR 0067) the left column was taller than the screen: the rules line
+and the bot's level (73 px), the trays, the turn banner and the main action ended at 383 px of 375
+at 812 x 375, and the main action was wholly off screen at 667 x 320; scrolling the pool to a ball
+at its foot also scrolled Take away. Two layouts were mocked up in the real styles: the rules
+line over the pool, and under the main action; a sticky action alone was ruled out by measure (stuck
+at the foot of a 320 px screen it covers the banner). The first is built, with the action sticky
+under the banner; a desktop and a phone held upright are unchanged.
+
+- **The rules line over the pool** (`draft-step.css`): "Best of 5 · Reveal · Draft" and the bot's
+  level sit at the top of the right column, on one line where it fits, as a desktop has them
+  across the top. The left column is the player's: the trays (from the top, across the rules
+  line's row and the next, so the pool's top follows the rules line alone), the turn banner, the
+  main action, then any coach, Leave match and the chosen ball's line. At scroll 0 the main action
+  is at 250-298 px at both sizes, bot or live (the live banner's clock adds 14 px), and the pool's
+  first row stays whole (136-224 at 812 x 375, 161-249 at 667 x 320). Putting the line under the
+  main action showed more of the pool but hid the level choice below the fold.
+- **The main action sticks under the banner** as the pool scrolls: the banner already sticks at
+  the top; beside, its height is fixed (`--draft-turn-height`, from Pick for me's room, plus the
+  seconds' line live) and the action sticks right under it, so a ball chosen at the foot of the
+  pool is taken without scrolling back. Nothing moves when a ball is chosen or a pick lands: the
+  level keeps its button's room as it turns to words, the coach keeps its room as it settles.
+
+Tests: `draft-fit.ts` (the draft flow at 812 x 375 and 667 x 320, the landscape projects) checks
+the main action in view at the coin toss and the start (the first draft's coach up), and the main
+action and the banner wholly in view after every choice and every pick, wherever the page has
+scrolled; `coin-toss.online.test.ts` holds its two phones sideways (667 x 320 and 812 x 375) and
+checks the main action, the banner and the pool's first row in view through the live toss, the
+coach and a pick (`draftOutOfView`). Both were seen failing on the old stylesheet ("the main
+action", 335-383 of 320 and 375). The frame check (`frame-anchors-flow.ts`) now reads the leftmost
+part under the header in its flow, not only the next one, so two columns pass where the left one
+starts at the row's edge. Photos: `proposals-design2/built/fixes-7dec/` (git-ignored).

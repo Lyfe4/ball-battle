@@ -81,6 +81,20 @@ function shownHeader(where: string): HTMLElement {
 const laidOut = (node: Element): node is HTMLElement =>
   node instanceof HTMLElement && node.getClientRects().length > 0 && !node.hidden;
 
+/**
+ * The parts laid out after `node` in its parent and in its flow (not an overlay): the content under
+ * the row. Two columns start at the leftmost (the draft beside: its rules line over the pool).
+ */
+function laidOutAfter(node: Element): HTMLElement[] {
+  const parts: HTMLElement[] = [];
+  for (let next = node.nextElementSibling; next !== null; next = next.nextElementSibling) {
+    if (laidOut(next) && !['absolute', 'fixed'].includes(getComputedStyle(next).position)) {
+      parts.push(next);
+    }
+  }
+  return parts;
+}
+
 /** The first part laid out after `node` in its parent (the legend's panel is under the row). */
 function nextLaidOut(node: Element): HTMLElement | undefined {
   for (let next = node.nextElementSibling; next !== null; next = next.nextElementSibling) {
@@ -126,9 +140,9 @@ export function headerAnchors(where: string, content: 'check' | 'skip' = 'check'
   // The content starts where the row does: at the frame's left edge, never a column centred. On
   // Play that is the court where it stands left of the panel (a desktop).
   const court = document.querySelector('.stage[data-home] .arena-container');
-  const lefts = [nextLaidOut(head), court !== null && laidOut(court) ? court : undefined]
-    .filter((node) => node !== undefined)
-    .map((node) => node.getBoundingClientRect().left);
+  const lefts = [...laidOutAfter(head), ...(court !== null && laidOut(court) ? [court] : [])].map(
+    (node) => node.getBoundingClientRect().left,
+  );
   if (content === 'check' && lefts.length > 0) {
     expect(
       Math.abs(Math.min(...lefts) - headBox.left),
