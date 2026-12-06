@@ -83,9 +83,10 @@ export interface FirstSeries extends FactHolder {
   takeFormatBox(format: Format): boolean;
   /**
    * True the first time any device past its first series drafts (ADR 0095): the draft's coach.
-   * The draft is new to every player, not only to a device that just graduated.
+   * The draft is new to every player, not only to a device that just graduated. `live`: a friend's
+   * live draft, which teaches even before the guided first series (a challenge can come first).
    */
-  takeDraftBox(): boolean;
+  takeDraftBox(live?: boolean): boolean;
   /** Calls `listener` whenever the state changes on this page (home redraws Play, ADR 0090). */
   listen(listener: () => void): void;
 }
@@ -220,8 +221,8 @@ export function createFirstSeries(
           : undefined;
       if (first !== undefined && RANK[first] > RANK[state()]) become(first);
     },
-    takeDraftBox() {
-      if (state() === 'guided' || taught.has('draft')) return false;
+    takeDraftBox(live = false) {
+      if ((!live && state() === 'guided') || taught.has('draft')) return false;
       taught.add('draft');
       write(storage, FORMATS_TAUGHT_STORAGE_KEY, [...taught].join(','));
       return true;

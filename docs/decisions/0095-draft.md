@@ -316,3 +316,20 @@ phone and a phone turned sideways keep their layouts unchanged.
   ring around the card. The side due to pick is outlined in the pick colour.
 - `draft-flow.ts` checks on a desktop that your column is left of the pool, theirs right of it,
   both start level and each card's ball is 64 px.
+
+## Addendum: the first draft's coach in a live draft too (2026-12-06)
+
+"How a draft goes" showed only in a draft against the bot, so a player whose first draft was a
+friend's live draft never saw it. It now shows on a device's first draft, bot or live (one
+`takeDraftBox` per device; a live draft takes it even before the guided first series, since a
+friend's challenge can come first). The words already name nobody's seat ("A ball they take is
+gone for you"), so they are the same.
+
+- **When:** from the moment the live draft opens, which is the coin toss's lead (about 6.5 s before
+  the first pick's clock runs), so it is read before any pick is due; it settles at the player's
+  first pick, as the bot draft's, keeping its room, so nothing moves.
+- **Where:** its place in the bot draft, between the rules line and the trays, its notch at the
+  trays. On a phone held upright (390 x 664) it covers nothing and leaves the turn banner with its
+  clock, the pool's first row and the main action in view (the live-draft online flow checks all
+  four, and that nothing moves as it settles). Sideways it sits under the main action, a scroll
+  away, as the bot draft's does: the left column is already taller than the screen there.
