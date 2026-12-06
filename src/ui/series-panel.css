@@ -217,9 +217,11 @@
 
 /*
  * A series by turns between its fights (turns-frame.ts): the page frame's header row tops it, with
- * the ? and the gear, so its own bar and heading step aside (one ?, one gear, one heading).
+ * the ? and the gear, so its own bar, round header row and heading step aside (one ?, one gear, one
+ * heading).
  */
 .series[data-framed] > .series-bar,
+.series[data-framed] > .round-head,
 .series[data-framed] > h1 {
   display: none;
 }

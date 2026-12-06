@@ -3,7 +3,7 @@
 // is fought on a phone it is the score line instead (ADR 0039): "Round 2 · You 1–0 Bot ▾", which
 // opens the full track, so the court keeps the screen.
 import type { SeriesSetup } from '../../sim/series.ts';
-import { element, setText, newButton } from '../dom.ts';
+import { element, newButton, setHidden, setText } from '../dom.ts';
 import { aboutLine, aboutParts } from '../series-text.ts';
 import { BOT_SEATS, type Seats } from './seats.ts';
 import { createSettingsToggle } from '../settings-menu.ts';
@@ -17,13 +17,23 @@ export interface TrackControl {
   readonly onToggle: () => void;
 }
 
+export interface SeriesBarOptions {
+  /**
+   * The ? and the gear at the end of the line, on by default: the fight's one row (ADR 0039). Off
+   * where the screen's header row holds them (round 1's pick, ADR 0087 addendum of 2026-12-07).
+   */
+  readonly tools?: boolean;
+}
+
 export interface SeriesBar {
-  /** The line itself: "Best of 3 · Reveal · Hard" (or the score line) and the ?. */
+  /** The line itself: "Best of 3 · Reveal · Hard" (or the score line), and the ? and gear. */
   readonly element: HTMLElement;
-  /** The legend the ? opens, to place right after the bar. */
-  readonly legend: HTMLElement;
+  /** The bar, then the legend its ? opens (none without the tools), to place in that order. */
+  readonly parts: readonly HTMLElement[];
   /** `score` while a round is fought; the phone shows it in place of what is played. */
   show(setup: SeriesSetup, score?: ScoreLine, seats?: Seats): void;
+  /** Shows or hides the ? and the gear: hidden where a header row above holds them. */
+  setTools(shown: boolean): void;
 }
 
 /**
@@ -52,13 +62,13 @@ function setAttribute(node: HTMLElement, name: string, value: string): void {
   if (node.getAttribute(name) !== value) node.setAttribute(name, value);
 }
 
-export function createSeriesBar(track?: TrackControl): SeriesBar {
+export function createSeriesBar(track?: TrackControl, options: SeriesBarOptions = {}): SeriesBar {
   const bar = element('div', 'series-bar');
   const about = element('p', 'series-bar-about');
-  const legend = createSymbolLegend();
+  const legend = options.tools === false ? undefined : createSymbolLegend();
   const tools = element('div', 'series-bar-tools');
   // The gear last, after the ? (ADR 0087), as in every header row.
-  tools.append(legend.toggle, createSettingsToggle());
+  if (legend !== undefined) tools.append(legend.toggle, createSettingsToggle());
   bar.append(about);
 
   // The score line: a disclosure for the full track. Only a series panel with a track has one.
@@ -78,11 +88,14 @@ export function createSeriesBar(track?: TrackControl): SeriesBar {
     score.addEventListener('click', track.onToggle);
     bar.append(score);
   }
-  bar.append(tools);
+  if (legend !== undefined) bar.append(tools);
 
   return {
     element: bar,
-    legend: legend.panel,
+    parts: legend === undefined ? [bar] : [bar, legend.panel],
+    setTools(shown) {
+      setHidden(tools, !shown);
+    },
     show(setup, line, seats = BOT_SEATS) {
       showAbout(about, setup);
       score.hidden = line === undefined;

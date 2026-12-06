@@ -23,6 +23,7 @@ import { createSeriesToss } from './series/coin-toss.ts';
 import { createPickBanner } from './series/pick-banner.ts';
 import { createPickRows } from './series/pick-rows.ts';
 import { createSeriesBar } from './series/series-bar.ts';
+import { createRoundHead } from './series/round-head.ts';
 import { createSeriesTrack } from './series/series-track.ts';
 import { createMatchStory } from './match-story.ts';
 import { createFirstSeriesParts } from './series/first-series-parts.ts';
@@ -111,11 +112,10 @@ export function createSeriesPanel(
   root.className = 'series';
   const nameOf = (id: string) => definitions.get(id)?.name ?? id;
 
-  const headingId = 'series-heading';
-  root.setAttribute('aria-labelledby', headingId);
   // The fight's screen has no header row (ADR 0087): this is its one level-one heading.
   const heading = element('h1', 'visually-hidden', 'Best of 3');
-  heading.id = headingId;
+  heading.id = 'series-heading';
+  root.setAttribute('aria-labelledby', heading.id);
   // Announced when it changes: the round starting, a result, a pick due, the series result.
   const status = element('p', 'visually-hidden');
   status.setAttribute('aria-live', 'polite');
@@ -140,6 +140,10 @@ export function createSeriesPanel(
 
   // What is being played, and the legend's ? for every symbol the series shows (ADR 0035).
   const bar = createSeriesBar({ id: track.element.id, onToggle: toggleTrack });
+  // Between rounds it is a round screen, with the header row of every round screen (round-head.ts),
+  // which holds the ? and the gear then; no Back: Leave series is at the foot, and the browser's Back
+  // holds the series. A fight and the series' end keep the bar's one row with them.
+  const head = createRoundHead(undefined, bar);
 
   // The result as a sticker (ADR 0055): who won, and the score from the player's side.
   const result = createSeriesResult();
@@ -179,8 +183,8 @@ export function createSeriesPanel(
   const leave = createLeaveConfirm(actions.onLeave, !online);
   root.append(
     heading,
-    bar.element,
-    bar.legend,
+    head.element,
+    ...bar.parts,
     status,
     result.element,
     firstSeries.newWays,
@@ -266,6 +270,7 @@ export function createSeriesPanel(
         );
       };
       drawBar();
+      head.show(fought ?? 0, phase === 'between');
       // A result reached on this page (not a series already over when opened): the player's
       // progress is written now (ADR 0102, progress-sync.ts).
       if (finished && phaseBefore !== undefined && phaseBefore !== 'finished') seriesOver();

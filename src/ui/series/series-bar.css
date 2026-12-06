@@ -172,3 +172,50 @@
 .series-bar-score[data-pressed] {
   background: var(--color-raised);
 }
+
+/*
+ * Between rounds the series panel is a round screen (ADR 0087 addendum of 2026-12-07): its header
+ * row says the round ("Round 2", round-head.ts), so the score line under it doesn't say it again.
+ */
+.series[data-phase='between'] .series-bar-score-round {
+  display: none;
+}
+
+/*
+ * Held upright, the score line sits right under the header row as its second line, no gap between
+ * (the button's own height spaces it): round 1's picks of a live Best of 5 fit 390 x 664 with it.
+ */
+@media not all and (min-aspect-ratio: 5/4) {
+  :is(.series[data-phase='between'], .answer-step) > .round-head + .series-bar {
+    margin-top: calc(-1 * var(--space-gap));
+  }
+}
+
+/*
+ * A phone turned sideways: the score line sits on the round screen's header row, before its ? and
+ * gear (two tap targets and their gaps), so the picks keep the height a second row would take.
+ */
+@media (min-aspect-ratio: 5/4) {
+  :is(.series[data-phase='between'], .answer-step) {
+    position: relative;
+  }
+
+  :is(.series[data-phase='between'], .answer-step) > .series-bar {
+    position: absolute;
+    top: 0;
+    right: calc(2 * var(--tap-target) + 2 * var(--space-gap));
+    grid-area: auto;
+    max-width: calc(100% - 2 * var(--tap-target) - 2 * var(--space-gap) - 10rem);
+  }
+}
+
+@media (min-width: 64rem) and (min-aspect-ratio: 5/4) {
+  :is(.series[data-phase='between'], .answer-step) > .series-bar {
+    position: static;
+    max-width: none;
+  }
+
+  .answer-step > .series-bar {
+    grid-area: 2 / 1;
+  }
+}
