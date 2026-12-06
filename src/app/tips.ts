@@ -14,15 +14,13 @@ export const READY_SEEN_STORAGE_KEY = 'ballbattle.readySeen';
 export const READY_CARD_STORAGE_KEY = 'ballbattle.readyCard';
 /** 'seen' once the slow-frames line has shown (frame-tip.ts, ADR 0063 addendum). */
 export const FRAME_TIP_STORAGE_KEY = 'ballbattle.frameTipSeen';
-/**
- * Where a favoured ball's loss said favoured is never certain (feedback 1, 8A): the series and
- * round it was said under, so a reload shows it there again and nowhere else.
- */
-export const FAVOURED_LOSS_STORAGE_KEY = 'ballbattle.favouredLossSeen';
-/** Where the favoured-loss line was said when another device said it: no round of this one. */
-export const FAVOURED_LOSS_ELSEWHERE = 'elsewhere';
 /** ADR 0036's count of versus cards seen; cleared by a reset, never read. */
 const OLD_VERSUS_STORAGE_KEY = 'ballbattle.versusSeen';
+/**
+ * Where "Favoured is never certain" was said (feedback 1, 8A), a line taken out on 2026-12-07 (ADR
+ * 0090 addendum of that day); cleared by a reset, never read.
+ */
+export const OLD_FAVOURED_LOSS_STORAGE_KEY = 'ballbattle.favouredLossSeen';
 
 export type TipStorage = () => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -51,12 +49,6 @@ export interface Tips extends FactHolder {
    * seen. Not a teaching tip, so the hints switch leaves it alone.
    */
   takeFrameTip(): boolean;
-  /**
-   * True the first time this device sees its favoured ball (▲ or ▲▲) lose a round, `where` naming
-   * it (its series and round), and again for that same round (a reload puts it back as it was);
-   * false for any other. Once ever, whatever the hints switch says: a line on the result, not a tip.
-   */
-  takeFavouredLoss(where: string): boolean;
   /** "Show all tips again": both switches on, and every hint, card and line unseen. */
   reset(): void;
 }
@@ -93,7 +85,6 @@ export function createTips(storage: TipStorage): Tips {
   const seen = new Set(listOf(read(storage, HINTS_SEEN_STORAGE_KEY)));
   const pairs = new Set(listOf(read(storage, READY_SEEN_STORAGE_KEY)));
   let frameTipSeen = read(storage, FRAME_TIP_STORAGE_KEY) !== null;
-  let favouredLossAt = read(storage, FAVOURED_LOSS_STORAGE_KEY);
   return {
     enabled: () => on,
     setEnabled(next) {
@@ -128,16 +119,9 @@ export function createTips(storage: TipStorage): Tips {
       write(storage, FRAME_TIP_STORAGE_KEY, 'seen');
       return true;
     },
-    takeFavouredLoss(where) {
-      if (favouredLossAt !== null) return favouredLossAt === where;
-      favouredLossAt = where;
-      write(storage, FAVOURED_LOSS_STORAGE_KEY, where);
-      return true;
-    },
     facts: () => [
       ...[...seen].map((id) => `hint:${id}`),
       ...[...pairs].map((pair) => `ready:${pair}`),
-      ...(favouredLossAt === null ? [] : ['line:favoured']),
     ],
     absorb(facts) {
       const hintsBefore = seen.size;
@@ -146,20 +130,15 @@ export function createTips(storage: TipStorage): Tips {
       const pairsBefore = pairs.size;
       for (const pair of valuesOf(facts, 'ready')) pairs.add(pair);
       if (pairs.size !== pairsBefore) write(storage, READY_SEEN_STORAGE_KEY, [...pairs].join(','));
-      // Said on another device: under no round of this one, so it is never said here.
-      if (facts.includes('line:favoured') && favouredLossAt === null) {
-        favouredLossAt = FAVOURED_LOSS_ELSEWHERE;
-        write(storage, FAVOURED_LOSS_STORAGE_KEY, FAVOURED_LOSS_ELSEWHERE);
-      }
+      // `line:favoured`, kept on an account from before the line went (2026-12-07): nothing.
     },
     forget() {
-      favouredLossAt = null;
       seen.clear();
       pairs.clear();
       for (const key of [
         HINTS_SEEN_STORAGE_KEY,
         READY_SEEN_STORAGE_KEY,
-        FAVOURED_LOSS_STORAGE_KEY,
+        OLD_FAVOURED_LOSS_STORAGE_KEY,
         OLD_VERSUS_STORAGE_KEY,
       ]) {
         write(storage, key, undefined);
@@ -167,7 +146,6 @@ export function createTips(storage: TipStorage): Tips {
     },
     reset() {
       frameTipSeen = false;
-      favouredLossAt = null;
       seen.clear();
       pairs.clear();
       on = true;
@@ -178,7 +156,7 @@ export function createTips(storage: TipStorage): Tips {
         READY_CARD_STORAGE_KEY,
         TIPS_STORAGE_KEY,
         FRAME_TIP_STORAGE_KEY,
-        FAVOURED_LOSS_STORAGE_KEY,
+        OLD_FAVOURED_LOSS_STORAGE_KEY,
         OLD_VERSUS_STORAGE_KEY,
       ]) {
         write(storage, key, undefined);

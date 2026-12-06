@@ -348,3 +348,17 @@ squeezed onto two lines beside the skip.
   words now (`home.css`); Free play moves a few pixels off centre at 375 px.
 - **Checked** by `home-held-flow.ts` at 375 × 812, 390 × 664, 812 × 375 and 1280 × 800: a draft
   held, then Show all tips again, then a reload, then New series into the guided first series.
+
+## Addendum (2026-12-07): "Favoured is never certain" taken out
+
+Calvin, on his iPhone (7 December): the line isn't needed. The marks already say "favoured", never
+"wins" (ADR 0024), the legend's `?` says what a mark's odds are, and Upset! marks the round itself
+(ADR 0024 addendum of 2026-11-29). Point 2 of the addendum of 2026-12-03 is undone:
+
+- The line, its place under the round's story and `Tips.takeFavouredLoss` are gone, with
+  `favouredLost` (upsets.ts), which only it used.
+- Its storage: `ballbattle.favouredLossSeen` is never read again; "Show all tips again" (and a
+  reset from another device, ADR 0102) still clears it, as the old versus count's key.
+- Its progress fact (ADR 0102): a device no longer holds or sends `line:favoured`. An account that
+  already holds it keeps it harmlessly: the server still accepts the fact (an older page may send
+  it), and a device learning it does nothing.

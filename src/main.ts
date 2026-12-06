@@ -148,7 +148,6 @@ const seriesScreens = createLazySeriesScreens(seriesRoots(), BALLS, BALL_LOOKUP,
     showWorld(world, seed, true);
   },
   storage,
-  tips,
   worldsShown: () => worldsShown,
   started: () => {
     arena.focus();
