@@ -25,7 +25,6 @@ import { matchWorld, playToEnd } from '../sim/series-verify.ts';
 import type { DefinitionLookup, WorldState } from '../sim/types.ts';
 import { createSeriesPanel, type SeriesPanelRoots, type SeriesPhase } from '../ui/series-panel.ts';
 import { lastPlayOf } from '../ui/series/series-view.ts';
-import { favouredLost } from '../ui/series/upsets.ts';
 import { seriesPace } from '../app/tutorial-pace.ts';
 
 /** What the series needs from the page around it. */
@@ -62,11 +61,6 @@ export interface SeriesHost {
    * (bot-picks.ts, ADR 0102).
    */
   decided?(state: SeriesState): void;
-  /**
-   * True the first time this device sees its favoured ball lose a round, `where` naming it, and for
-   * that round again (tips.ts): once ever.
-   */
-  takeFavouredLoss(where: string): boolean;
 }
 
 export interface SeriesController {
@@ -318,26 +312,12 @@ export function createSeriesController(
     update(world, celebrated) {
       if (session === undefined || !onScreen) return;
       const settled = ours() ? world.match.status === 'finished' && celebrated : session.recorded;
-      // A round's result is up: the first the player's favoured ball lost says so, once ever, and
-      // under that round again after a reload (its series, round and balls name it).
-      const last = session.state.rounds.at(-1);
-      const round = session.state.rounds.length - 1;
-      const favouredLoss =
-        (session.current === undefined || settled) &&
-        last !== undefined &&
-        favouredLost(session.state.setup, last) &&
-        host.takeFavouredLoss(
-          `${String(session.state.setup.seed)}:${String(round)}:${last.a}:${last.b}`,
-        )
-          ? round
-          : undefined;
       const shown = panel.update({
         state: session.state,
         current: session.current,
         settled,
         linkState: withLinkPicks(session),
         guided,
-        favouredLoss,
       });
       if (shown === phase) return;
       phase = shown;

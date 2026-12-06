@@ -11,7 +11,8 @@
 //   ready:<a>|<b>     that pairing's What to watch card has shown (ids sorted)
 //   chose:<way>       that way's "New" tag is gone
 //   coach:<way>       that way's first-time "How it goes" coach has shown
-//   line:favoured     "Favoured is never certain" has been said
+//   line:favoured     "Favoured is never certain" had been said (a line taken out on 2026-12-07:
+//                     an account may still hold it; nothing reads it)
 
 /** What the facts of one kind name: `valuesOf(['hint:archer'], 'hint')` is `['archer']`. */
 export const valuesOf = (facts: readonly string[], kind: string): string[] =>
