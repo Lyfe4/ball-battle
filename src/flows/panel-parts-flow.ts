@@ -6,6 +6,7 @@
 import { expect } from 'vitest';
 import page from '../../index.html?raw';
 import { button, pressFight, settle, tossed, until, visible } from './page-support.ts';
+import { PICK, pickBall } from './pick-support.ts';
 
 const NEAR = 1;
 
@@ -108,7 +109,7 @@ export async function runPanelPartsFlow(desktop: boolean): Promise<void> {
   await settle();
   checkSeriesBar(desktop);
   await tossed();
-  visible('.answer-step .pick-row-pick')[0]?.click();
+  pickBall(visible(`.answer-step ${PICK}`)[0]);
   await until(() => visible('.hud-health-track').length === 2, 15_000, 'both health bars', false);
   pressFight();
   // A second or two of fighting, so the ghost has health just lost to show.
@@ -135,7 +136,7 @@ export async function runPanelPartsFlow(desktop: boolean): Promise<void> {
   await settle();
   checkSeriesBar(desktop, longest);
   await tossed();
-  visible('.answer-step .pick-row-pick')[0]?.click();
+  pickBall(visible(`.answer-step ${PICK}`)[0]);
   await until(() => visible('.hud-health-track').length === 2, 15_000, 'both health bars', false);
   pressFight();
   await new Promise((resolve) => setTimeout(resolve, 1000));

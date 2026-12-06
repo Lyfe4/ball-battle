@@ -16,6 +16,7 @@ import { PLAY_FORMAT_STORAGE_KEY } from '../app/modes.ts';
 import { SERIES_LENGTH_STORAGE_KEY } from '../app/series-length.ts';
 import { back, button, settle, tossed, until, visible } from './page-support.ts';
 import { closeSheet, openSheet, playMeta, sheetChoice, sheetOrder } from './play-sheet-support.ts';
+import { PICK, pickWith } from './pick-support.ts';
 
 const search = () => location.search;
 const click = (target: Element) => userEvent.click(target, { timeout: 10_000 });
@@ -326,9 +327,9 @@ async function resume(): Promise<void> {
   await click(button('Reveal lineups'));
   await settle();
   await tossed();
-  const pick = visible('.answer-step .pick-row-pick')[0];
+  const pick = visible(`.answer-step ${PICK}`)[0];
   if (pick === undefined) throw new Error('No round-1 pick');
-  await click(pick);
+  await pickWith(click, pick);
   await settle();
   expect(new URL(location.href).searchParams.get('step')).toBe('play');
   await back();

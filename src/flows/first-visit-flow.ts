@@ -32,6 +32,7 @@ import { back, button, settle, tossed, until, visible } from './page-support.ts'
 import { settingsLoaded } from '../ui/settings-menu.ts';
 import { closeSheet, openSheet, playMeta } from './play-sheet-support.ts';
 import { follow, onScreen, openAs } from './shell-routes-support.ts';
+import { PICK, PICK_ROW, pickWith } from './pick-support.ts';
 
 const click = (target: Element) => userEvent.click(target, { timeout: 10_000 });
 const textOf = (selector: string) => visible(selector)[0]?.textContent.trim();
@@ -119,7 +120,7 @@ async function playFirstSeries(): Promise<void> {
   checkPickCoach('the first pick', '.answer-guide', '.answer-step');
   if (upright()) {
     // A phone: the banner, the coach and every pick row show without a scroll (1c).
-    const parts = ['.answer-step .series-banner', '.answer-guide', '.answer-step .pick-row'];
+    const parts = ['.answer-step .series-banner', '.answer-guide', `.answer-step ${PICK_ROW}`];
     for (const node of parts.flatMap((selector) => visible(selector))) {
       const box = node.getBoundingClientRect();
       expect(box.top >= 0 && Math.round(box.bottom) <= window.innerHeight, node.className).toBe(
@@ -134,7 +135,7 @@ async function playFirstSeries(): Promise<void> {
   for (;;) {
     await until(() => phase() !== 'playing', 90_000, 'the round to end');
     if (phase() === 'finished') break;
-    const picks = visible('#series .pick-row-pick');
+    const picks = visible(`#series ${PICK}`);
     if (picks.length > 0) {
       // Round 2: the player shows first, and the line says what that means.
       expect(textOf('#series .series-coach .coach-note')).toBe(
@@ -144,7 +145,7 @@ async function playFirstSeries(): Promise<void> {
       coached += 1;
       checkPickCoach('round 2', '#series .series-coach', '#series');
       await checkState('the first series’ round 2 pick');
-      await click(picks[0] ?? document.body);
+      await pickWith(click, picks[0] ?? document.body);
     } else await click(button(textOf('#series .hud-actions .hud-button-primary') ?? 'Play round'));
     await until(() => phase() === 'playing', 5_000, 'the next round');
   }
@@ -290,7 +291,7 @@ export async function runFirstVisitFlow(): Promise<void> {
   await click(button('Reveal lineups'));
   await until(() => location.search.includes('step=answer'), 10_000, 'round 1’s pick');
   await tossed();
-  await click(visible('.answer-step .pick-row-pick')[0] ?? document.body);
+  await pickWith(click, visible(`.answer-step ${PICK}`)[0] ?? document.body);
   await click(button('Leave series'));
   await click(button('Leave'));
   await settle();

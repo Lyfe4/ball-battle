@@ -7,7 +7,7 @@ import { holdBusy } from '../busy-button.ts';
 import { element } from '../dom.ts';
 import { markSymbol } from '../symbol-tooltip.ts';
 import { createPickPlan } from './pick-plan.ts';
-import { mattersOf } from './pick-focus.ts';
+import { createPickTable } from './pick-table.ts';
 import { BOT_SEATS, type Seats } from './seats.ts';
 import type { PickChoice } from './series-view.ts';
 
@@ -23,7 +23,6 @@ export interface PickRows {
 }
 
 const OWN_PX = 32;
-const VS_PX = 22;
 
 /** Line words for a mark: "strongly favoured", "favoured", "even", "unfavoured" (no "against"). */
 export const markWordsOf = (ball: string, face: string): string =>
@@ -32,26 +31,28 @@ export const markWordsOf = (ball: string, face: string): string =>
     .replace('slightly ', '');
 
 /**
- * A round's pick (ADR 0106, after ADR 0025, 0035, 0037): one row per ball of the player's, each
- * marked against the one ball of theirs that matters now (pick-focus.ts): the ball they show when
- * answering, else their best answer to it, drawn beside the mark. The mark has its words on the
- * row, so no key is needed; the mark itself is its own 44 px tap target that explains (both balls,
- * who has the edge, why) and never picks; a tap anywhere else on the row picks it. Under the rows,
- * "Plan ahead: vs all theirs" folds the full chart (pick-plan.ts). Nothing says which ball they
- * will play: the player makes their own read.
+ * A round's pick (ADR 0106, after ADR 0025, 0035, 0037). Answering their shown ball: one row per
+ * ball of the player's, each marked against that ball, the mark's words on the row, so no key is
+ * needed; the mark itself is its own 44 px tap target that explains (both balls, who has the edge,
+ * why) and never picks; a tap anywhere else on the row picks it. Under the rows, "Plan ahead: vs
+ * all theirs" folds the full chart (pick-plan.ts). With nothing of theirs shown (showing first,
+ * Showdown's opener) there is no one ball to mark against: the whole table takes the rows' place
+ * (pick-table.ts, ADR 0106 addendum of 2026-12-07). Nothing says which ball they will play.
  */
 export function createPickRows(
   lookup: DefinitionLookup,
   onPick: (ball: string) => unknown,
 ): PickRows {
   const root = element('div', 'pick-rows');
+  // Nothing of theirs shown (showing first, Showdown's opener): the table in the rows' place.
+  const table = createPickTable(lookup, onPick);
   const rows = element('div', 'pick-rows-list');
   rows.setAttribute('role', 'group');
   rows.setAttribute('aria-label', 'Your pick');
   const plan = createPickPlan(lookup, () =>
     typeof matchMedia === 'function' ? matchMedia(DESKTOP_LAYOUT).matches : false,
   );
-  root.append(rows, plan.element);
+  root.append(rows, table.element, plan.element);
   const nameOf = (id: string) => lookup.get(id)?.name ?? id;
   let shown = '';
 
@@ -63,7 +64,7 @@ export function createPickRows(
     return canvas;
   }
 
-  function row(choice: PickChoice, ball: string, seats: Seats): HTMLElement {
+  function row(choice: PickChoice, ball: string): HTMLElement {
     const holder = element('div', 'pick-row');
     holder.dataset['symbolScope'] = '';
     holder.dataset['ball'] = ball;
@@ -71,12 +72,11 @@ export function createPickRows(
     // Its sound is the lock, once the pick is taken (sound.ts): never a tap before it as well.
     pick.dataset['sound'] = 'own';
     pick.type = 'button';
-    const face = mattersOf(choice, ball);
+    const face = choice.facing;
     const own = element('span', 'pick-row-own');
     own.setAttribute('aria-hidden', 'true');
     own.append(icon(ball, OWN_PX, 'pick-row-icon'), element('span', 'pick-row-name', nameOf(ball)));
     pick.append(own);
-    const verb = choice.kind === 'show' ? 'Show' : choice.kind === 'open' ? 'Open with' : 'Play';
     holder.append(pick);
     // Online a pick is a request: the ball tapped shows it is working and the others wait, so a
     // second tap (on it or another ball) never sends a second pick (busy-button.ts).
@@ -100,20 +100,16 @@ export function createPickRows(
       });
     });
     if (face === undefined) {
-      pick.setAttribute('aria-label', `${verb} ${nameOf(ball)}`);
+      pick.setAttribute('aria-label', `Play ${nameOf(ball)}`);
       return holder;
     }
     const words = element('span', 'pick-row-lean', markWordsOf(ball, face));
     words.setAttribute('aria-hidden', 'true');
     pick.append(words);
-    const answering = choice.kind === 'answer';
-    const best = answering ? '' : `, ${seats.their} best answer`;
     pick.setAttribute(
       'aria-label',
-      `${verb} ${nameOf(ball)}: ${leanWordsOf(ball, face)} ${nameOf(face)}${best}`,
+      `Play ${nameOf(ball)}: ${leanWordsOf(ball, face)} ${nameOf(face)}`,
     );
-    // Nothing shown: the ball it is against, beside the mark.
-    if (!answering) holder.append(icon(face, VS_PX, 'pick-row-vs'));
     // The mark beside the pick button, never inside it: a tap on it explains, never picks.
     const badge = element('button', 'pick-row-badge');
     setMark(badge, ball, face);
@@ -121,7 +117,7 @@ export function createPickRows(
     // Words for the eyes only: the pick button's name already says them.
     badge.tabIndex = -1;
     badge.setAttribute('aria-hidden', 'true');
-    if (answering) badge.dataset['facing'] = 'true';
+    badge.dataset['facing'] = 'true';
     markSymbol(badge, symbolOf(ball, face), {
       tip: matchupTip(ball, face, nameOf, 'yours'),
       tap: true,
@@ -136,9 +132,18 @@ export function createPickRows(
       const next = JSON.stringify([choice, seats, coached]);
       if (next === shown) return;
       shown = next;
+      const answering = choice.kind === 'answer';
+      rows.hidden = !answering;
+      table.element.hidden = answering;
+      if (!answering) {
+        rows.replaceChildren();
+        table.show(choice, seats, coached);
+        plan.element.hidden = true;
+        return;
+      }
       rows.replaceChildren(
         ...choice.options.map((ball) => {
-          const holder = row(choice, ball, seats);
+          const holder = row(choice, ball);
           if (ball === coached) holder.dataset['coached'] = '';
           return holder;
         }),
@@ -146,6 +151,10 @@ export function createPickRows(
       plan.show(choice, seats);
     },
     focus(options) {
+      if (!table.element.hidden) {
+        table.focus(options);
+        return;
+      }
       rows.querySelector<HTMLButtonElement>('.pick-row-pick')?.focus(options);
     },
   };

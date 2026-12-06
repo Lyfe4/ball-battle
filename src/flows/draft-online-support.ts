@@ -172,15 +172,19 @@ export async function draftOutOfView(page: Page): Promise<string[]> {
 
 /**
  * What of a round's pick (ADR 0106) is not wholly in the phone's window at the page's top, with
- * Plan ahead closed: the banner, the pick clock, every ball's row and the Plan ahead row; and any
- * row without exactly one mark and its words. Empty when it all fits.
+ * Plan ahead closed: the banner, the pick clock, every ball's row and the Plan ahead row, or with
+ * nothing shown the table, its key and its action (the addendum of 2026-12-07); and any answer row
+ * without exactly one mark and its words, or table row without a mark for each of theirs. Empty
+ * when it all fits.
  */
 export async function pickOutOfView(page: Page): Promise<string[]> {
   const height = page.viewportSize()?.height ?? 0;
   await page.evaluate('scrollTo(0, 0)');
   const panel = page.locator('#online-series');
   const parts = await panel
-    .locator(':is(.series-banner, .pick-clock, .pick-row, .pick-plan-summary):visible')
+    .locator(
+      ':is(.series-banner, .pick-clock, .pick-row, .pick-plan-summary, .pick-table-row, .pick-table-go, .pick-table .quick-legend):visible',
+    )
     .all();
   const out: string[] = [];
   for (const part of parts) {
@@ -191,8 +195,18 @@ export async function pickOutOfView(page: Page): Promise<string[]> {
       out.push(`${name} at ${box.y.toFixed(0)}-${(box.y + box.height).toFixed(0)}`);
     }
   }
+  const table = await panel.locator('.pick-table-row:visible').all();
+  const columns = await panel
+    .locator('.pick-table-head:visible')
+    .first()
+    .locator('.pick-table-face')
+    .count();
+  for (const row of table) {
+    if ((await row.locator('.pick-table-mark').count()) !== columns)
+      out.push('a row of the table short');
+  }
   const rows = await panel.locator('.pick-row:visible').all();
-  if (rows.length === 0) out.push('no pick rows');
+  if (rows.length === 0 && table.length === 0) out.push('no pick rows');
   for (const row of rows) {
     if ((await row.locator('.pick-row-badge').count()) !== 1) out.push('a row without one mark');
     if ((await row.locator('.pick-row-lean').count()) !== 1) out.push('a row without its words');

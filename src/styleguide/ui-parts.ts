@@ -97,13 +97,14 @@ export function uiPartsSection(): HTMLElement {
   }
   const waiting = createPickRows(BALL_LOOKUP, () => never);
   if (choice !== undefined) waiting.show(choice);
-  waiting.element.querySelector<HTMLButtonElement>('.pick-row-pick')?.click();
+  waiting.element.querySelector<HTMLButtonElement>('.pick-table-row')?.click();
+  waiting.element.querySelector<HTMLButtonElement>('.pick-table-go')?.click();
 
   row.append(
     example('Series track, Reveal after round 1', track.element),
-    example('Pick rows: show first, with the bot’s possible answers', rows.element),
+    example('Pick table: show first, every ball against every one of theirs', rows.element),
     example('Buttons waiting on the server', footer),
-    example('Pick rows: a pick on its way, the rest waiting', waiting.element),
+    example('Pick table: a pick on its way, the rows waiting', waiting.element),
     example('Symbol legend, open', legend.panel),
     example('Ball grid, one chosen', plain.element),
     example('Ball grid, marked against Storm (quick match)', marked.element),

@@ -19,6 +19,7 @@ import {
   waitFor,
 } from './reload-support.ts';
 import { settle } from './page-support.ts';
+import { PICK, pickBall } from './pick-support.ts';
 
 const search = (framed: Framed) => framed.win().location.search;
 const step = (framed: Framed) => new URLSearchParams(search(framed)).get('step');
@@ -72,7 +73,7 @@ async function holdAfterRound1(framed: Framed): Promise<string> {
   }
   await press(framed, '.lineup-step .screen-footer .hud-button-primary');
   await tossedIn(framed);
-  shown(framed, '.answer-step .pick-row-pick')[0]?.click();
+  pickBall(shown(framed, `.answer-step ${PICK}`)[0]);
   await settle();
   expect(step(framed)).toBe('play');
   // Round 1, played out: a draw is replayed (its own button, then a new Fight!), so wait until a

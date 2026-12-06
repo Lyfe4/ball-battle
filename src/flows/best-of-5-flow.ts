@@ -28,6 +28,7 @@ import {
   visit,
   waitFor,
 } from './reload-support.ts';
+import { PICK, pickBall } from './pick-support.ts';
 
 const NAMES: Readonly<Record<Format, string>> = {
   blind: 'Blind',
@@ -89,10 +90,29 @@ async function buildLineup(framed: Framed, own: readonly string[]): Promise<void
 }
 
 /**
- * The pick (ADR 0106): every ball left with one mark against the ball that matters, and under
- * them Plan ahead's chart, every ball against every one of the bot's; readable and tappable.
+ * The pick (ADR 0106): answering, every ball left with one mark against the ball shown, and under
+ * them Plan ahead's chart, every ball against every one of the bot's; readable and tappable. With
+ * nothing shown (its addendum of 2026-12-07), the table: every ball against every one of theirs.
  */
 function checkChart(framed: Framed, where: string, scope: string): void {
+  const table = shown(framed, `${scope} .pick-table-row`);
+  if (table.length > 0) {
+    const heads = shown(framed, `${scope} .pick-table-head:not(.pick-table-head-second)`)[0];
+    const columns = heads?.querySelectorAll('.pick-table-face').length ?? 0;
+    expect(columns, `${where}: the table's columns`).toBeGreaterThan(0);
+    for (const row of table) {
+      expect(row.querySelectorAll('.pick-table-mark[data-symbol]'), where).toHaveLength(columns);
+    }
+    const cutNames = shown(framed, `${scope} .pick-table-row .pick-row-name`).filter(
+      (name) => name.scrollWidth > name.clientWidth + 1 || name.getClientRects().length > 1,
+    );
+    expect({ where, cut: cutNames.map((name) => name.textContent) }).toStrictEqual({
+      where,
+      cut: [],
+    });
+    fitsWidth(framed, where);
+    return;
+  }
   const rows = shown(framed, `${scope} .pick-row`);
   expect(rows.length, `${where}: the pick rows`).toBeGreaterThan(0);
   expect(shown(framed, `${scope} .pick-row .pick-row-badge`)).toHaveLength(rows.length);
@@ -142,7 +162,7 @@ async function playOut(framed: Framed, format: Format): Promise<void> {
     // The rows come with the toss's result (who shows first).
     await tossedIn(framed);
     checkChart(framed, `${format} round 1 pick`, '.answer-step');
-    shown(framed, '.answer-step .pick-row-pick')[0]?.click();
+    pickBall(shown(framed, `.answer-step ${PICK}`)[0]);
     await settle();
   }
   for (let round = 1; ; round += 1) {
@@ -171,10 +191,10 @@ async function playOut(framed: Framed, format: Format): Promise<void> {
       await settle();
       await comesBackTo(framed, `${where} resumed`, false, between);
     }
-    const pick = shown(framed, '#series .pick-row-pick')[0];
+    const pick = shown(framed, `#series ${PICK}`)[0];
     if (pick !== undefined) {
       checkChart(framed, `${where} next pick`, '#series');
-      pick.click();
+      pickBall(pick);
     } else {
       shown(framed, '#series .hud-button-primary')[0]?.click();
     }

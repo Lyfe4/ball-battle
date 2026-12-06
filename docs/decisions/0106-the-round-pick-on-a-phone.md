@@ -79,3 +79,29 @@ ahead row did not exist).
 - A test or tool that reads the chart reads it inside `.pick-plan`; a pick row has one
   `.pick-row-badge`.
 - The stylesheets lost the key and the wide chart's rules, which pays for the fold.
+
+## Addendum (2026-12-07): showing first and the opener pick from the whole table
+
+An iPhone walk found the show-first screen made no sense: one mark per ball, against their best
+answer, doesn't say why. Showing first and Showdown's opener (against the bot and live) now pick
+from a compact matchup table (`src/ui/series/pick-table.ts`): the player's remaining balls down the
+side, theirs across the top, each cell the mark every screen uses (`setMark`, marks only, no
+words), the legend once under it. A tap on a row chooses that ball (the chosen look, `choice.css`);
+the one main action under the table plays it ("Show Storm", "Open with Storm"), busy while a live
+pick is sent, with the clock above as before. Answering a shown ball is unchanged: one row a ball,
+one tap, and the "Plan ahead" fold.
+
+- **Choose, then play here.** An answer is one tap because its mark already says the whole
+  question. Showing first is a choice across every column, so a stray tap must cost nothing: the
+  table chooses, its action plays.
+- **No ask line.** The banner says who shows ("You show first.", "Pick your opener; the bot picks
+  at once."); the action names what to do, so the banner's second line went.
+- **Fit.** A live Best of 5 draft (six a side) fits 390 × 664 with the clock, the banner, the
+  table, its legend and the action, no scroll. Sideways the rows split into two halves side by side
+  with the legend and action on one line (667 × 320 fits); a desktop keeps one column. The fit flow
+  (`pick-fit-flow.ts`) failed on the one-mark rows before ("every kind of pick seen: expected
+  [ 'answer' ] to strictly equal [ 'answer', 'open', 'show' ]": the table is what it now finds).
+- **Live.** `live-draft-end.online.test.ts` plays Reveal (showing first on one phone, the answer on
+  the other) and Showdown (both openers) through the table at 390 × 664.
+- `pick-focus.ts` (the single mark against their best answer) is gone; flows pick through
+  `pick-support.ts` (`pickBall`, `pickWith`), which taps the row and, on a table, its action.

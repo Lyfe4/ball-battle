@@ -72,10 +72,13 @@ async function round1On(pages: readonly Page[]): Promise<void> {
   }
 }
 
-const ROWS = '#online-series .pick-rows-list:not([aria-busy="true"]) .pick-row-pick';
+const ROWS =
+  '#online-series :is(.pick-rows-list, .pick-table-grid):not([aria-busy="true"]) :is(.pick-row-pick, .pick-table-row)';
 const kindOf = async (page: Page): Promise<string> => {
-  const name = (await page.locator(ROWS).first().getAttribute('aria-label')) ?? '';
-  return name.startsWith('Show ') ? 'show' : name.startsWith('Open with ') ? 'open' : 'answer';
+  const go = page.locator('#online-series .pick-table-go:visible');
+  if ((await go.count()) === 0) return 'answer';
+  const text = await go.innerText();
+  return text.includes('to show') ? 'show' : 'open';
 };
 
 /**
@@ -93,6 +96,8 @@ async function roundPicksFit(sender: Page, friend: Page, kinds: readonly string[
       seen.push(await kindOf(page));
       expect(await pickOutOfView(page)).toStrictEqual([]);
       await page.locator(ROWS).first().click();
+      if ((await kindOf(page)) !== 'answer')
+        await page.locator('#online-series .pick-table-go').click();
       done.add(page);
     }
     await new Promise((settle) => setTimeout(settle, 250));
@@ -123,8 +128,9 @@ describe('a Best of 5 live draft to its end', () => {
       expect(await stepOf(first).locator('.draft-turn-text').innerText()).toMatch(/ picking…$/);
       await draftTogether([{ page: sender }, { page: friend }]);
       await round1On([sender, friend]);
-      // Reveal's round 1 (ADR 0106): the one who shows first, six balls each marked against their
-      // best answer, and, once it is shown, the other answering it; each fits 390 x 664 unscrolled.
+      // Reveal's round 1 (ADR 0106 and its addendum of 2026-12-07): the one who shows first, the
+      // table of six balls against six, and, once it is shown, the other answering it; each fits
+      // 390 x 664 unscrolled.
       await roundPicksFit(sender, friend, ['show', 'answer']);
       expect(phones.errors).toStrictEqual([]);
     },
