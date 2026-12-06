@@ -136,3 +136,24 @@ export async function draftCoachOf(page: Page): Promise<{
     places,
   };
 }
+
+/**
+ * What of the phone's draft is not wholly in its window as it stands: the main action, the turn
+ * banner and, at the top of the page, the pool's first row. Sideways the main action is in the
+ * left column, sticky under the banner (2026-12-07: it was cut off at 812 x 375 and off at 667 x 320).
+ */
+export async function draftOutOfView(page: Page): Promise<string[]> {
+  const height = page.viewportSize()?.height ?? 0;
+  const seen = (box: Box | undefined) =>
+    box !== undefined && box.y >= 0 && Math.round(box.y + box.height) <= height;
+  const [action] = await boxesOf(page, '.screen-footer .hud-button-primary');
+  const [turn] = await boxesOf(page, '.draft-turn');
+  const tiles = await boxesOf(page, '.draft-pool .ball-tile');
+  const top = Math.min(...tiles.map((tile) => tile.y));
+  const atTop = Number(await page.evaluate('scrollY')) === 0;
+  return [
+    ...(seen(action) ? [] : ['the main action']),
+    ...(seen(turn) ? [] : ['the turn banner']),
+    ...(!atTop || tiles.filter((tile) => tile.y < top + 4).every(seen) ? [] : ["the pool's row"]),
+  ];
+}

@@ -211,8 +211,11 @@
 }
 
 /*
- * Beside and on a desktop (ADR 0031, 0067): the picker layout of the lineup step. The mode line,
- * the trays, whose turn and the main action on the left; the pool on the right, from the top.
+ * Beside and on a desktop (ADR 0031, 0067): the picker layout of the lineup step. The left column
+ * is the player's: the trays, whose turn and the main action, then any coach and the chosen ball's
+ * line; on the right what the draft is (the rules line and the bot's level) over the pool. At
+ * 667 x 320 there is no room for the rules line in the left column too: with it there the main
+ * action ended at 383 px of 375 at 812 x 375 and off screen at 320 (2026-12-07).
  */
 @media (min-aspect-ratio: 5/4) {
   .draft-step {
@@ -226,34 +229,39 @@
     grid-area: 1 / 1 / 2 / -1;
   }
 
-  /* The column is narrow: the level always on a line of its own, button or words alike. */
+  /* Over the pool, on one line where it fits; the level's button keeps its room as it turns words. */
   .draft-step > .lineup-mode {
-    grid-area: 2 / 1;
-    flex-direction: column;
-    align-items: flex-start;
+    grid-area: 2 / 2;
+    flex-flow: row wrap;
+    align-items: center;
+    column-gap: var(--space-gap);
   }
 
   .draft-step > .resume-card {
-    grid-area: 3 / 1;
+    grid-area: 2 / 1;
   }
 
   .draft-step > .draft-trays {
-    grid-area: 4 / 1;
+    grid-area: 3 / 1;
   }
 
   .draft-step > .draft-turn {
-    grid-area: 5 / 1;
+    grid-area: 4 / 1;
   }
 
-  /* In its own column the action follows whose turn it is; sticky, it would cover the turn. */
+  /*
+   * The main action follows whose turn it is, and sticks under the banner (draft-turn.css) as the
+   * pool scrolls, so a ball chosen at the foot of the pool is taken without scrolling back.
+   */
   .draft-step > .screen-footer {
-    grid-area: 6 / 1;
-    position: static;
+    grid-area: 5 / 1;
+    top: calc(var(--draft-turn-top) + var(--draft-turn-height));
+    bottom: auto;
   }
 
   /* Under the main action in the left column, its notch across at the pool it talks about. */
   .draft-step > .draft-guide {
-    grid-area: 7 / 1;
+    grid-area: 6 / 1;
   }
 
   .draft-step > .draft-guide::after {
@@ -264,24 +272,20 @@
     rotate: -45deg;
   }
 
+  .draft-step > .leave-confirm {
+    grid-area: 7 / 1;
+  }
+
   .draft-step > .draft-pool {
-    grid-area: 2 / 2 / -1 / 3;
+    grid-area: 3 / 2 / -1 / 3;
   }
 
+  /*
+   * With no series held, the trays start level with the rules line, across its row and the next,
+   * so the pool's top follows the rules line alone; the rest of the column moves up with them.
+   */
   .draft-step:not(:has(> .resume-card:not([hidden]))) > .draft-trays {
-    grid-row: 3;
-  }
-
-  .draft-step:not(:has(> .resume-card:not([hidden]))) > .draft-turn {
-    grid-row: 4;
-  }
-
-  .draft-step:not(:has(> .resume-card:not([hidden]))) > .screen-footer {
-    grid-row: 5;
-  }
-
-  .draft-step:not(:has(> .resume-card:not([hidden]))) > .draft-guide {
-    grid-row: 6;
+    grid-area: 2 / 1 / 4 / 2;
   }
 }
 

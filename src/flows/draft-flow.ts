@@ -20,6 +20,7 @@ import { FIRST_DRAFT_STEPS, TAKEN_NOTES, TOSS_TURN_LINE } from '../ui/draft-text
 import { check, linesOf, serious } from './a11y-flow.ts';
 import { checkDraftCoach, placesOf } from './coach-support.ts';
 import { controlProblems } from './controls-look-flow.ts';
+import { checkActionSeen, checkFits } from './draft-fit.ts';
 import { slotProblems } from './draft-slots.ts';
 import { headerAnchors } from './frame-anchors-flow.ts';
 import { button, settle, until, visible } from './page-support.ts';
@@ -51,42 +52,6 @@ async function checkState(where: string): Promise<void> {
   found.push(...controlProblems(where, document.getElementById('stage') ?? document));
   const a11y = serious(await check(where));
   if (a11y.length > 0) found.push(`${where}: ${linesOf(a11y)}`);
-}
-
-/** No sideways scroll, and on a phone the trays, the turn and the pool's top above the action. */
-function checkFits(where: string): void {
-  const doc = document.documentElement;
-  expect(doc.scrollWidth > doc.clientWidth, `${where}: no sideways scroll`).toBe(false);
-  const action = visible('.draft-step .screen-footer')[0]?.getBoundingClientRect();
-  // Each side's row (on a desktop a column of cards, its box the only one: the trays' steps aside).
-  const parts = [...visible('.draft-tray'), visible('.draft-turn')[0], visible('.ball-tile')[0]];
-  for (const part of parts) {
-    const box = part?.getBoundingClientRect();
-    // On a phone held upright the action is under the pool; beside, it has a column of its own.
-    const floor = upright() ? (action?.top ?? window.innerHeight) : window.innerHeight;
-    expect(
-      box !== undefined && box.top >= 0 && Math.round(box.bottom) <= Math.round(floor),
-      `${where}: ${part?.className ?? 'a part'} in view above the main action (${String(box?.top)}-${String(box?.bottom)} of ${String(floor)})`,
-    ).toBe(true);
-  }
-  if (desktop()) checkSides(where);
-  found.push(...slotProblems(document, where));
-}
-
-/** On a desktop (2026-12-03): your picks a column of cards left of the pool, theirs right of it. */
-function checkSides(where: string): void {
-  const pool = visible('.draft-pool')[0]?.getBoundingClientRect();
-  const [a, b] = ['a', 'b'].map((side) =>
-    visible(`.draft-tray[data-side='${side}']`)[0]?.getBoundingClientRect(),
-  );
-  if (pool === undefined || a === undefined || b === undefined)
-    throw new Error(`${where}: no sides`);
-  expect(a.right, `${where}: your picks left of the pool`).toBeLessThanOrEqual(pool.left);
-  expect(b.left, `${where}: their picks right of the pool`).toBeGreaterThanOrEqual(pool.right);
-  expect(Math.abs(a.top - b.top), `${where}: both columns start level`).toBeLessThanOrEqual(0.5);
-  for (const icon of visible('.draft-slot-icon')) {
-    expect(icon.getBoundingClientRect().width, `${where}: a card's ball`).toBe(64);
-  }
 }
 
 /**
@@ -133,6 +98,7 @@ async function draft(level: string, teaches: boolean): Promise<void> {
       'Wait for the toss',
     );
     tossesSeen += 1;
+    checkFits(`the ${level} draft's coin toss`, found);
     const before = poolTop();
     await until(
       () => /picks? first/.test(textOf('.draft-pool .coin-toss-words') ?? ''),
@@ -149,7 +115,7 @@ async function draft(level: string, teaches: boolean): Promise<void> {
   // The banner (2026-11-30): whose pick, the pool lit on the player's and dimmed on the bot's.
   expect(textOf('.draft-turn-text')).toMatch(/^(Your pick|Bot picking…)$/);
   expect(visible('.draft-pool')[0]?.dataset['turn']).toBe(turn());
-  checkFits(`the ${level} draft's start`);
+  checkFits(`the ${level} draft's start`, found);
   if (teaches) checkDraftCoach(`the ${level} draft's coach`);
   await checkState(`the ${level} draft's start`);
   let picks = 0;
@@ -186,6 +152,7 @@ async function draft(level: string, teaches: boolean): Promise<void> {
       expect(poolTop(), 'a choice moves nothing').toBe(before);
       if (picks === 0) checkBallLine(`the ${level} draft's first choice`, teaches);
     }
+    checkActionSeen(`the ${level} draft, pick ${String(picks + 1)} chosen`);
     if (theirs.length > 0) {
       // The chosen ball against each of the bot's: a mark under each, and the line in words.
       const marks = visible('.draft-tray[data-side="b"] .draft-slot-mark').filter(
@@ -215,6 +182,7 @@ async function draft(level: string, teaches: boolean): Promise<void> {
       expect(placesOf(AROUND_COACH), 'the coach settles; nothing moves').toStrictEqual(around);
     }
     expect(taken().length, 'the ball taken out of the pool').toBe(before + 1);
+    if (picks < 6) checkActionSeen(`the ${level} draft, pick ${String(picks)} taken`);
     if (turn() === 'b' && picks >= 3) {
       // Mid-draft: the bot is picking, its waiting ball shows, the taken balls say whose.
       const notes = taken().map((tile) => tile.querySelector('.ball-tile-note')?.textContent);
