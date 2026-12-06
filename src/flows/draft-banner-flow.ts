@@ -25,8 +25,6 @@ import { follow, onScreen, openAs } from './shell-routes-support.ts';
 const SAME = 0.5;
 /** Pick for me's tap target, however compact it is drawn. */
 const REACH = 48;
-/** The step's gap (tokens.css' --space-gap): between the stuck trays and the banner, sideways. */
-const GAP = 12;
 
 const banner = () => visible('.draft-turn')[0];
 const turn = () => banner()?.dataset['turn'];
@@ -125,17 +123,7 @@ export async function checkScrolled(where: string): Promise<boolean> {
   const height = checkStrip(where);
   const box = banner()?.getBoundingClientRect();
   if (window.scrollY === 0) return false;
-  // A phone turned sideways sticks the trays under the strip and the banner under them, a gap
-  // apart (2026-12-06): the comparison stays in view there.
-  const sideways =
-    matchMedia('(min-aspect-ratio: 5/4)').matches &&
-    !matchMedia('(min-width: 64rem) and (min-aspect-ratio: 5/4)').matches;
-  const trays = visible('.draft-trays')[0]?.getBoundingClientRect();
-  if (sideways) {
-    expect(trays?.top, `${where}: the trays stuck just under the strip`).toBeCloseTo(height, 0);
-  }
-  const under = sideways ? (trays?.bottom ?? 0) + GAP : height;
-  expect(box?.top, `${where}: the banner stuck just under the strip`).toBeCloseTo(under, 0);
+  expect(box?.top, `${where}: the banner stuck just under the strip`).toBeCloseTo(height, 0);
   // Every scrolled thing under the strip is drawn under it: the strip paints above the pool.
   const grid = visible('.draft-pool')[0]?.getBoundingClientRect();
   expect((grid?.top ?? 0) < 0, `${where}: the pool scrolled under the strip`).toBe(true);

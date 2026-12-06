@@ -137,43 +137,122 @@
 }
 
 /*
- * A phone held upright: the strip comes with their first pick (before it there is nothing to
- * compare), growing the sticky footer up over the pool, so nothing in the page moves; their tray
- * keeps only their picks.
+ * One place for the comparison on a phone: their tray keeps only their picks (the marks, the "!"
+ * and its ring go to the strip), and the line in words under the trays is read out (a live region)
+ * but not shown. A desktop is as it was (below).
+ */
+.draft-trays :is(.draft-slot-mark, .draft-slot-danger) {
+  display: none;
+}
+
+.draft-step .draft-slot[data-danger='true'] {
+  box-shadow: none;
+}
+
+.draft-step .draft-tray[data-side='b'] .draft-tray-slots {
+  padding-bottom: 0;
+}
+
+.draft-step .draft-versus {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  clip-path: inset(50%);
+}
+
+/*
+ * Upright, the strip comes with their first pick (before it there is nothing to compare), growing
+ * the sticky footer up over the pool, so nothing in the page moves.
  */
 @media not all and (min-aspect-ratio: 5/4) {
   .versus-strip[data-empty] {
     display: none;
   }
+}
 
-  .draft-trays :is(.draft-slot-mark, .draft-slot-danger) {
+/*
+ * A phone turned sideways: the footer sticks under the banner (draft-step.css), so the strip keeps
+ * its room from the start (Take never moves down as their first pick lands), and is one short row:
+ * each of theirs with the mark beside it, no name (Take says it), so Take stays on a 320 px screen
+ * with the live clock.
+ */
+@media (min-aspect-ratio: 5/4) {
+  /* No top padding at rest; stuck, a gap under the banner (draft-step.css' place, plus 4 px). */
+  .draft-step > .draft-footer {
+    top: calc(var(--draft-turn-top) + var(--draft-turn-height) + 4px);
+    gap: 2px;
+    padding-top: 0;
+    /* The gap in the page colour: what scrolls under never shows through it. */
+    box-shadow: 0 -4px 0 var(--color-page);
+  }
+
+  .versus-strip {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1px 6px;
+  }
+
+  .versus-strip-head {
     display: none;
   }
 
-  .draft-step .draft-slot[data-danger='true'] {
-    box-shadow: none;
+  .versus-strip-ball {
+    grid-auto-flow: column;
+    align-items: center;
+    justify-content: center;
   }
 
-  .draft-step .draft-tray[data-side='b'] .draft-tray-slots {
-    padding-bottom: 0;
+  /* Drawn at 26 px (versus-strip.ts): its maximum sets it smaller here. */
+  .versus-strip-icon {
+    max-width: 20px;
+    max-height: 20px;
   }
 
-  /* Still read out as it changes (a live region), never shown twice. */
-  .draft-step .draft-versus {
-    position: absolute;
-    width: 1px;
-    height: 1px;
+  .versus-strip-danger {
+    top: -3px;
+    right: auto;
+    left: calc(50% - 4px);
+  }
+
+  .versus-strip-mark {
     min-height: 0;
-    clip-path: inset(50%);
+    font-size: 10px;
+    line-height: 12px;
   }
 }
 
 /*
- * Beside and on a desktop there is no strip: the trays keep their marks, the "!" and the line, in
- * view beside the pool (a phone turned sideways sticks them above the banner, draft-step.css).
+ * A desktop is exactly as before the strip (ADR 0095 addendum of 2026-12-03): each side's picks are
+ * columns of cards beside the pool, the marks, the "!" and the line under theirs in view there.
  */
-@media (min-aspect-ratio: 5/4) {
+@media (min-width: 64rem) and (min-aspect-ratio: 5/4) {
   .draft-footer > .versus-strip {
     display: none;
+  }
+
+  .draft-trays .draft-slot-mark {
+    display: block;
+  }
+
+  .draft-trays .draft-slot-danger:not([hidden]) {
+    display: grid;
+  }
+
+  .draft-step .draft-slot[data-danger='true'] {
+    box-shadow: 0 0 0 2px var(--color-unfavoured);
+  }
+
+  .draft-step .draft-versus {
+    position: static;
+    width: auto;
+    height: auto;
+    min-height: 1.25em;
+    clip-path: none;
+  }
+
+  .draft-step > .draft-footer {
+    gap: var(--stack-gap);
+    padding-top: var(--space-small);
+    box-shadow: none;
   }
 }

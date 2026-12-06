@@ -151,22 +151,21 @@ export async function draftOutOfView(page: Page): Promise<string[]> {
   const tiles = await boxesOf(page, '.draft-pool .ball-tile');
   const top = Math.min(...tiles.map((tile) => tile.y));
   const atTop = Number(await page.evaluate('scrollY')) === 0;
-  // The chosen ball against theirs (2026-12-06): upright the strip just above the main action once
-  // they have picked; sideways the trays, stuck over the banner.
+  // The chosen ball against theirs (2026-12-06): the strip just above the main action, upright
+  // once they have picked, sideways from the start.
   const upright = height > (page.viewportSize()?.width ?? 0);
-  const [compare] = await boxesOf(page, upright ? '.versus-strip' : '.draft-trays');
+  const [compare] = await boxesOf(page, '.versus-strip');
   const theirs = await stepOf(page)
     .locator('.draft-tray[data-side="b"] .draft-slot:not(.draft-slot-empty)')
     .count();
-  // Upright, no strip before their first pick: nothing to compare yet.
   const compared =
     compare === undefined
       ? upright && theirs === 0
-      : seen(compare) && (!upright || compare.y + compare.height <= (action?.y ?? 0));
+      : seen(compare) && compare.y + compare.height <= (action?.y ?? 0);
   return [
     ...(seen(action) ? [] : ['the main action']),
     ...(seen(turn) ? [] : ['the turn banner']),
-    ...(compared ? [] : [upright ? 'the versus strip' : 'the trays']),
+    ...(compared ? [] : ['the versus strip']),
     ...(!atTop || tiles.filter((tile) => tile.y < top + 4).every(seen) ? [] : ["the pool's row"]),
   ];
 }
