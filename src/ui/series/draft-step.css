@@ -255,8 +255,30 @@
    */
   .draft-step > .screen-footer {
     grid-area: 5 / 1;
-    top: calc(var(--draft-turn-top) + var(--draft-turn-height));
+    top: calc(
+      var(--draft-turn-top) + var(--draft-trays-height) + var(--space-gap) +
+        var(--draft-turn-height)
+    );
     bottom: auto;
+  }
+
+  /*
+   * The trays stick too, over the banner (2026-12-06): their marks are the chosen ball's
+   * comparison here (a phone held upright has the strip above the main action instead,
+   * versus-strip.css), kept in view as the pool scrolls. Their height is fixed, so the banner and
+   * the action can stick right under them; the page colour fills the gap between.
+   */
+  .draft-step > .draft-trays {
+    position: sticky;
+    top: var(--draft-turn-top);
+    z-index: 2;
+    align-content: center;
+    height: var(--draft-trays-height);
+  }
+
+  .draft-step > .draft-turn {
+    top: calc(var(--draft-turn-top) + var(--draft-trays-height) + var(--space-gap));
+    box-shadow: 0 calc(-1 * var(--space-gap)) 0 var(--color-page);
   }
 
   /* Under the main action in the left column, its notch across at the pool it talks about. */
@@ -294,6 +316,13 @@
  * (the beside layout refined) has the room for the phone's size again.
  */
 @media (min-aspect-ratio: 5/4) {
+  .draft-step {
+    /* Two rows of slots, their marks' room, the line in words and the padding (below). */
+    --draft-trays-height: calc(
+      2 * 1.75rem + 2px + 11px + 2px + 1.25 * var(--font-size-tiny) + 12px
+    );
+  }
+
   .draft-slot {
     max-width: 1.75rem;
   }
@@ -323,6 +352,11 @@
 }
 
 @media (min-width: 64rem) and (min-aspect-ratio: 5/4) {
+  .draft-step > .draft-turn {
+    top: var(--draft-turn-top);
+    box-shadow: none;
+  }
+
   .draft-slot {
     max-width: 2.5rem;
   }

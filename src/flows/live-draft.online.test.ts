@@ -9,7 +9,13 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DRAFT_LEAD_MS, DRAFT_PICK_MS } from '../api/start.ts';
 import { FIRST_DRAFT_STEPS } from '../ui/draft-text.ts';
-import { draftCoachOf, draftTogether, draftTurnOf, takeOne } from './draft-online-support.ts';
+import {
+  draftCoachOf,
+  draftOutOfView,
+  draftTogether,
+  draftTurnOf,
+  takeOne,
+} from './draft-online-support.ts';
 import { agreed, closePhones, openPhones, panelOf, phone, type Phones } from './live-support.ts';
 import { quietFor, readsBetween, readTimesFrom, socketOf, waitsOver } from './realtime-support.ts';
 
@@ -83,6 +89,13 @@ describe.each(SOCKETS)('the live draft, $socket', ({ blocked }) => {
         .first()
         .waitFor({ timeout: blocked ? 5_000 : 3_000 });
       expect(await trayOf(other, 'b').first().getAttribute('aria-label')).toBe('Storm');
+      // The other phone's pick: a ball chosen shows its mark against the Storm in the strip just
+      // above the main action, the clock and the banner in view (2026-12-06).
+      await stepOf(other).locator('.ball-grid button[data-ball-id="frost"]').click();
+      const strip = stepOf(other).locator('.versus-strip:visible');
+      expect(await strip.locator('.versus-strip-ball:not(.versus-strip-empty)').count()).toBe(1);
+      expect(await strip.locator('.versus-strip-mark').first().textContent()).toMatch(/^[▲▼=]+$/);
+      expect(await draftOutOfView(other)).toStrictEqual([]);
       expect(socketOf(friend).up()).toBe(!blocked);
       // Back holds the draft: home leads back to it, its picks kept.
       await stepOf(other).getByRole('button', { name: 'Back' }).click();

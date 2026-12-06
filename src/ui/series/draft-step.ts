@@ -46,6 +46,7 @@ import type { BallInfoLink } from '../balls/ball-link.ts';
 import { createBallLine } from './ball-line.ts';
 import { createLevelChoice } from './level-choice.ts';
 import { BOT_SEATS, playerSeats } from './seats.ts';
+import { createVersusStrip } from './versus-strip.ts';
 
 export type { DraftStepView } from './draft-step-view.ts';
 
@@ -156,8 +157,10 @@ export function createDraftStep(
       ? undefined
       : createLeaveConfirm(actions.onLeave, true, 'Leave the draft and forfeit?');
   leave?.setLive(true);
-  const footer = element('div', 'screen-footer');
-  footer.append(take);
+  // The chosen ball against their picks, just above the main action (versus-strip.ts).
+  const versus = createVersusStrip();
+  const footer = element('div', 'screen-footer draft-footer');
+  footer.append(versus.element, take);
   // The pool, with the coin toss over it while it plays (it covers, never pushes, the balls).
   const pool = element('div', 'draft-pool');
   const toss = createCoinToss(() => {
@@ -166,7 +169,10 @@ export function createDraftStep(
   pool.append(grid.element, toss.element);
   root.append(header.element, mode, teach.element, trays.element);
   if (ballLine !== undefined) root.append(ballLine.element);
-  root.append(turn.element, pool);
+  // The page-colour strip over the stuck banner, so Safari's bars stay dark (draft-turn.css).
+  const topStrip = element('div', 'draft-top-strip');
+  topStrip.setAttribute('aria-hidden', 'true');
+  root.append(topStrip, turn.element, pool);
   if (leave !== undefined) root.append(leave.element);
   root.append(footer);
 
@@ -203,6 +209,13 @@ export function createDraftStep(
     if (chosen !== undefined && taken.has(chosen)) chosen = undefined;
     const hints = draftHintsOf(byId, draft, taken, chosen, them);
     trays.update({ a: draft.a, b: draft.b }, draft.size, side, trayNamesOf(them), hints.trays);
+    const theirs = draft.b.map((id) => byId.get(id));
+    versus.show(
+      chosen === undefined ? undefined : byId.get(chosen),
+      theirs,
+      draft.size,
+      hints.trays,
+    );
     // After a reload nothing was just chosen: the line tells the player's last pick.
     ballLine?.show(byId.get(told ?? draft.a.at(-1) ?? ''));
     // The first draft's coach fills a phone held upright and keeps its room once settled: there

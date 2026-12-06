@@ -25,6 +25,8 @@ import { follow, onScreen, openAs } from './shell-routes-support.ts';
 const SAME = 0.5;
 /** Pick for me's tap target, however compact it is drawn. */
 const REACH = 48;
+/** The step's gap (tokens.css' --space-gap): between the stuck trays and the banner, sideways. */
+const GAP = 12;
 
 const banner = () => visible('.draft-turn')[0];
 const turn = () => banner()?.dataset['turn'];
@@ -71,7 +73,14 @@ function checkStrip(where: string): number {
   const root = banner();
   expect(root, `${where}: the banner`).toBeDefined();
   if (root === undefined) return 0;
-  const strip = getComputedStyle(root, '::before');
+  // Its own element (a hit on the banner's ::before was the pink banner to Safari, 2026-12-06).
+  const node = document.querySelector<HTMLElement>('.draft-step .draft-top-strip');
+  expect(node, `${where}: the strip`).not.toBeNull();
+  if (node === null) return 0;
+  const strip = getComputedStyle(node);
+  expect(strip.pointerEvents, `${where}: Safari's hit test finds the strip`).not.toBe('none');
+  const hit = document.elementFromPoint(window.innerWidth / 2, 1);
+  expect(hit, `${where}: the top edge is the strip`).toBe(node);
   expect(strip.position, `${where}: the strip is fixed`).toBe('fixed');
   expect(strip.top, `${where}: the strip at the top edge`).toBe('0px');
   const height = Number.parseFloat(strip.height);
@@ -84,15 +93,15 @@ function checkStrip(where: string): number {
   expect(theme, `${where}: the page names a theme colour`).toBeDefined();
   expect(computed(theme ?? ''), `${where}: the theme colour is the page's`).toBe(page);
   // Fixed to the window: no ancestor makes a box for it (a transform, a filter, a containment).
-  for (let node = root.parentElement; node !== null; node = node.parentElement) {
-    const style = getComputedStyle(node);
+  for (let up = node.parentElement; up !== null; up = up.parentElement) {
+    const style = getComputedStyle(up);
     const boxes =
       style.transform !== 'none' ||
       style.filter !== 'none' ||
       style.perspective !== 'none' ||
       /paint|layout|strict|content/.test(style.contain) ||
       /transform|filter/.test(style.willChange);
-    expect(boxes, `${where}: ${node.className || node.tagName} holds the strip`).toBe(false);
+    expect(boxes, `${where}: ${up.className || up.tagName} holds the strip`).toBe(false);
   }
   return height;
 }
@@ -116,7 +125,17 @@ export async function checkScrolled(where: string): Promise<boolean> {
   const height = checkStrip(where);
   const box = banner()?.getBoundingClientRect();
   if (window.scrollY === 0) return false;
-  expect(box?.top, `${where}: the banner stuck just under the strip`).toBeCloseTo(height, 0);
+  // A phone turned sideways sticks the trays under the strip and the banner under them, a gap
+  // apart (2026-12-06): the comparison stays in view there.
+  const sideways =
+    matchMedia('(min-aspect-ratio: 5/4)').matches &&
+    !matchMedia('(min-width: 64rem) and (min-aspect-ratio: 5/4)').matches;
+  const trays = visible('.draft-trays')[0]?.getBoundingClientRect();
+  if (sideways) {
+    expect(trays?.top, `${where}: the trays stuck just under the strip`).toBeCloseTo(height, 0);
+  }
+  const under = sideways ? (trays?.bottom ?? 0) + GAP : height;
+  expect(box?.top, `${where}: the banner stuck just under the strip`).toBeCloseTo(under, 0);
   // Every scrolled thing under the strip is drawn under it: the strip paints above the pool.
   const grid = visible('.draft-pool')[0]?.getBoundingClientRect();
   expect((grid?.top ?? 0) < 0, `${where}: the pool scrolled under the strip`).toBe(true);

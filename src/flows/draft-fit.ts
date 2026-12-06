@@ -17,10 +17,14 @@ const inView = (box: DOMRect | undefined, floor = window.innerHeight): boolean =
 
 /**
  * The main action and whose pick it is, wholly in the window wherever the page has scrolled: the
- * banner sticks at the top and the action at the bottom (upright) or under the banner (beside).
+ * banner sticks at the top and the action at the bottom (upright) or under the banner (beside,
+ * where the trays stick over the banner too, 2026-12-06).
  */
 export function checkActionSeen(where: string): void {
-  for (const selector of ['.draft-step .screen-footer .hud-button-primary', '.draft-turn']) {
+  const parts = ['.draft-step .screen-footer .hud-button-primary', '.draft-turn'];
+  // A phone turned sideways sticks the trays over the banner: their marks are the comparison there.
+  if (!upright() && !desktop()) parts.push('.draft-trays');
+  for (const selector of parts) {
     const box = visible(selector)[0]?.getBoundingClientRect();
     expect(
       inView(box),
@@ -67,4 +71,50 @@ function checkSides(where: string): void {
   for (const icon of visible('.draft-slot-icon')) {
     expect(icon.getBoundingClientRect().width, `${where}: a card's ball`).toBe(64);
   }
+}
+
+const drawn = (node: Element | undefined) =>
+  node !== undefined &&
+  node.getClientRects().length > 0 &&
+  getComputedStyle(node).display !== 'none';
+
+/**
+ * The chosen ball against their picks (2026-12-06), in one place: on a phone held upright the
+ * strip just above the main action, a mark under each of theirs and their "!" there, the trays'
+ * marks gone; beside and on a desktop the trays' own marks, no strip. With `chosen` false nothing is
+ * chosen: no marks, the strip still in view once they have picked.
+ */
+export function checkVersus(where: string, chosen = true): void {
+  const theirs = visible('.draft-tray[data-side="b"] .draft-slot:not(.draft-slot-empty)').length;
+  const strip = visible('.draft-step .versus-strip')[0];
+  const trayMarks = visible('.draft-tray[data-side="b"] .draft-slot-mark').filter(drawn);
+  const dangers = visible('.draft-tray[data-side="b"] .draft-slot[data-danger="true"]').length;
+  const marked = (marks: readonly HTMLElement[]) =>
+    marks.filter((mark) => mark.textContent !== '').length;
+  if (!upright()) {
+    expect(drawn(strip), `${where}: no strip beside`).toBe(false);
+    expect(marked(trayMarks), `${where}: a mark under each of theirs`).toBe(chosen ? theirs : 0);
+    return;
+  }
+  expect(trayMarks, `${where}: the trays' marks only in the strip`).toHaveLength(0);
+  if (theirs === 0) {
+    expect(drawn(strip), `${where}: no strip before they pick`).toBe(false);
+    return;
+  }
+  expect(drawn(strip), `${where}: the strip`).toBe(true);
+  const box = strip?.getBoundingClientRect();
+  const take = visible(
+    '.draft-step .screen-footer .hud-button-primary',
+  )[0]?.getBoundingClientRect();
+  expect(inView(box), `${where}: the strip in view (${span(box)})`).toBe(true);
+  expect(
+    box !== undefined && take !== undefined && box.bottom <= take.top,
+    `${where}: the strip just above the main action`,
+  ).toBe(true);
+  const icons = visible('.versus-strip .versus-strip-ball:not(.versus-strip-empty)');
+  expect(icons, `${where}: each of theirs in the strip`).toHaveLength(theirs);
+  const marks = visible('.versus-strip .versus-strip-mark');
+  expect(marked(marks), `${where}: a mark under each of theirs`).toBe(chosen ? theirs : 0);
+  const shownDangers = visible('.versus-strip .versus-strip-danger').filter(drawn);
+  expect(shownDangers, `${where}: their "!" in the strip`).toHaveLength(dangers);
 }

@@ -9,10 +9,17 @@
  * toolbar from what touches the top edge, and the pink banner there turned the whole top pink. The
  * strip is the safe-area inset (or a small gap without one), never more than the page's own top
  * padding (layout.css), so before the page scrolls it covers nothing.
+ *
+ * The strip is an element of its own (2026-12-06, the bar still pink on an iPhone after the first
+ * fix): it was the banner's ::before, with pointer-events: none. Safari finds what touches the top
+ * edge by hit-testing there; a hit on a pseudo-element is its element, the pink banner, and with
+ * pointer-events: none the hit went through the strip altogether. Now it is a real, hit-testable
+ * element of the page colour (draft-step.ts), outside the banner, across the whole width, and at
+ * least 12 px tall: the 8 px gap above the banner was within the depth Safari samples.
  */
 /* Set on the step: beside, the main action sticks under the banner (draft-step.css). */
 .draft-step {
-  --draft-turn-top: max(var(--space-small), env(safe-area-inset-top, 0px));
+  --draft-turn-top: max(var(--space-gap), env(safe-area-inset-top, 0px));
   /* Pick for me, compact and inside the banner with even room above and below its slab. */
   --pick-for-me-height: 32px;
   --pick-for-me-room: 4px;
@@ -71,14 +78,16 @@
   line-height: 1;
 }
 
-/* The page-colour strip over the banner, at the very top of the window (never in the flow). */
-.draft-turn::before {
+/*
+ * The page-colour strip over the banner, at the very top of the window (never in the flow), over
+ * everything that scrolls under it: the banner's level and above.
+ */
+.draft-top-strip {
   position: fixed;
   inset: 0 0 auto;
+  z-index: 3;
   height: var(--draft-turn-top);
   background: var(--color-page);
-  content: '';
-  pointer-events: none;
 }
 
 /* Pick for me's room (the button and its press depth), shown or not: nothing moves. */
