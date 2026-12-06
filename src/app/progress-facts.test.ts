@@ -5,9 +5,8 @@ import { absorbFacts, deviceFacts, factsMissing, normalFacts } from './holder-fa
 import { valuesOf } from './progress-facts.ts';
 import {
   createTips,
-  FAVOURED_LOSS_ELSEWHERE,
-  FAVOURED_LOSS_STORAGE_KEY,
   HINTS_SEEN_STORAGE_KEY,
+  OLD_FAVOURED_LOSS_STORAGE_KEY,
   READY_SEEN_STORAGE_KEY,
 } from './tips.ts';
 
@@ -39,6 +38,9 @@ const EVERY_KIND = [
   'ready:archer|brawler',
 ];
 
+/** What a device holds of them: `line:favoured` only stays on an account (2026-12-07). */
+const DEVICE_KINDS = EVERY_KIND.filter((fact) => fact !== 'line:favoured');
+
 describe('the facts of what a player has seen (ADR 0102)', () => {
   it('is every kind the server keeps (FACT), and no other', () => {
     for (const fact of EVERY_KIND) expect(FACT.test(fact), fact).toBe(true);
@@ -64,7 +66,7 @@ describe('the facts of what a player has seen (ADR 0102)', () => {
       'line:other',
       'rank:gold',
     ]);
-    expect(deviceFacts(holders)).toEqual(EVERY_KIND);
+    expect(deviceFacts(holders)).toEqual(DEVICE_KINDS);
   });
 
   it('takes the highest rung of the first series: done beats graduated', () => {
@@ -96,10 +98,10 @@ describe('the device holds its facts in its own keys', () => {
       'ballbattle.formatsTaught': 'draft',
       [HINTS_SEEN_STORAGE_KEY]: 'archer,headOn',
       [READY_SEEN_STORAGE_KEY]: 'archer|brawler',
-      [FAVOURED_LOSS_STORAGE_KEY]: '42:0:archer:venom',
+      [OLD_FAVOURED_LOSS_STORAGE_KEY]: '42:0:archer:venom',
     });
     const holders = [createTips(storage), createFirstSeries(storage)];
-    expect(deviceFacts(holders)).toEqual(EVERY_KIND);
+    expect(deviceFacts(holders)).toEqual(DEVICE_KINDS);
   });
 
   it('holds no facts on a brand-new device, and reading writes nothing', () => {
@@ -126,23 +128,15 @@ describe('the device holds its facts in its own keys', () => {
     expect(tips.takeHint('archer')).toBe(false);
     expect(tips.takeReady('brawler', 'archer')).toBe(false);
     const again = [createTips(storage), createFirstSeries(storage)];
-    expect(deviceFacts(again)).toEqual(normalFacts([...EVERY_KIND, 'hint:venom']));
+    expect(deviceFacts(again)).toEqual(normalFacts([...DEVICE_KINDS, 'hint:venom']));
   });
 
-  it('never says the favoured-loss line on a device that learnt it was said elsewhere', () => {
+  it('learns nothing from the old favoured-loss line, kept on an account from before it went', () => {
     const { storage, store } = memory();
     const tips = createTips(storage);
     absorbFacts([tips], ['line:favoured']);
-    expect(store.get(FAVOURED_LOSS_STORAGE_KEY)).toBe(FAVOURED_LOSS_ELSEWHERE);
-    expect(tips.takeFavouredLoss('7:1:archer:venom')).toBe(false);
-    expect(createTips(storage).takeFavouredLoss('7:1:archer:venom')).toBe(false);
-  });
-
-  it('keeps the round a line was said under when it learns the line again', () => {
-    const { storage } = memory({ [FAVOURED_LOSS_STORAGE_KEY]: '7:1:archer:venom' });
-    const tips = createTips(storage);
-    absorbFacts([tips], ['line:favoured']);
-    expect(tips.takeFavouredLoss('7:1:archer:venom')).toBe(true);
+    expect(store.size).toBe(0);
+    expect(deviceFacts([tips])).toEqual([]);
   });
 
   it('ends the guided series when it learns one further on, telling home once', () => {

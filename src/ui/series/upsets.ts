@@ -54,12 +54,3 @@ export function seriesUpset(state: SeriesState): boolean {
 export function picksWereRight(state: SeriesState, you: Side): boolean {
   return seriesUpset(state) && state.winner !== you;
 }
-
-/** The player's ball (`you`), favoured by the map, lost the round: an upset against them (8A). */
-export function favouredLost(
-  setup: Pick<SeriesSetup, 'ruleset'>,
-  round: RoundRecord,
-  you: Side = 'a',
-): boolean {
-  return roundUpset(setup, round) && favouredSideOf(round) === you;
-}

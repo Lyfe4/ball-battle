@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createTips, READY_CARD_STORAGE_KEY, TIPS_STORAGE_KEY, type TipStorage } from './tips.ts';
+import {
+  createTips,
+  OLD_FAVOURED_LOSS_STORAGE_KEY,
+  READY_CARD_STORAGE_KEY,
+  TIPS_STORAGE_KEY,
+  type TipStorage,
+} from './tips.ts';
 
 function memory(): { storage: TipStorage; store: Map<string, string> } {
   const store = new Map<string, string>();
@@ -127,19 +133,14 @@ describe('tips', () => {
     expect(createTips(storage).takeFrameTip()).toBe(false);
   });
 
-  it('says favoured is never certain once ever, under one round, hints on or off, until a reset', () => {
-    const { storage } = memory();
+  it('clears where the old favoured-loss line was said on a reset, and never says a fact of it', () => {
+    const { storage, store } = memory();
+    store.set(OLD_FAVOURED_LOSS_STORAGE_KEY, '7:0:archer:venom');
     const tips = createTips(storage);
-    tips.setEnabled(false);
-    expect(tips.takeFavouredLoss('7:0')).toBe(true);
-    // The same round again (a reload, a redraw) keeps it; any other round never shows it.
-    expect(tips.takeFavouredLoss('7:0')).toBe(true);
-    expect(tips.takeFavouredLoss('7:2')).toBe(false);
-    const later = createTips(storage);
-    expect(later.takeFavouredLoss('7:0')).toBe(true);
-    expect(later.takeFavouredLoss('9:1')).toBe(false);
-    later.reset();
-    expect(later.takeFavouredLoss('9:1')).toBe(true);
-    expect(createTips(storage).takeFavouredLoss('7:0')).toBe(false);
+    expect(tips.facts()).toStrictEqual([]);
+    tips.absorb(['line:favoured']);
+    expect(tips.facts()).toStrictEqual([]);
+    tips.reset();
+    expect(store.has(OLD_FAVOURED_LOSS_STORAGE_KEY)).toBe(false);
   });
 });
