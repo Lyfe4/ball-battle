@@ -1,6 +1,6 @@
 // The way out between rounds (feedback 1, 3B) at 390 x 664, an iPhone in Safari: a Best of 5 in
-// Reveal, round 1 played, the next pick with Plan ahead open runs past the fold (closed it fits,
-// ADR 0106), and Leave series is still in view
+// Reveal, round 1 played, the next pick (with Plan ahead open, were it an answer; showing first,
+// the table fits the screen whole, ADR 0106 addendum of 2026-12-07), and Leave series is in view
 // without a scroll, at the foot of the screen. At the end of the page it rests in its own place
 // and covers nothing; asked, it says what leaving does and Stay keeps the series.
 import { describe, expect, it } from 'vitest';
@@ -30,9 +30,8 @@ describe('Leave series between rounds on a small phone', () => {
     await until(() => phase() === 'between', 90_000, 'round 1 to end');
     await settle();
 
-    // More than a screen between rounds, and the way out in view at the top of the page.
+    // The way out in view at the top of the page.
     expect(window.scrollY).toBe(0);
-    expect(document.documentElement.scrollHeight).toBeGreaterThan(window.innerHeight);
     const box = leave()?.getBoundingClientRect();
     expect(box !== undefined && box.top >= 0 && box.bottom <= window.innerHeight).toBe(true);
 

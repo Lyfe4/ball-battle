@@ -36,7 +36,7 @@ async function checkPicks(step: string, round: string): Promise<void> {
     lineShown: onScreen(line),
     track: track === null ? 'none' : getComputedStyle(track).display,
     banner: onScreen(visible(`${step} .series-banner`)[0]),
-    firstPick: onScreen(visible(`${step} .pick-row`)[0]),
+    firstPick: onScreen(visible(`${step} ${PICK_ROW}`)[0]),
   }).toStrictEqual({
     line: expect.stringMatching(new RegExp(`^${round} · You [0-9]–[0-9] Bot$`)) as string,
     lineShown: true,
