@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUDGET, budgetProblems, firstScriptOf } from './bundle-budget.ts';
+import { BUDGET, budgetProblems, firstScriptOf, firstStylesOf } from './bundle-budget.ts';
 
 /** Text that gzips to about `bytes`: random letters barely compress. */
 function noise(bytes: number): string {
@@ -22,7 +22,7 @@ describe('the bundle budget', () => {
     ]);
     expect(over).toHaveLength(2);
     expect(over[0]).toMatch(/^scripts are \d+\.\d kB gzipped, over the 231\.0 kB budget$/);
-    expect(over[1]).toMatch(/^stylesheets are .* over the 28\.0 kB budget$/);
+    expect(over[1]).toMatch(/^stylesheets are .* over the 30\.0 kB budget$/);
   });
 
   it('holds the first script, the one index.html loads, to a budget of its own', () => {
@@ -39,6 +39,21 @@ describe('the bundle budget', () => {
     const over = budgetProblems([page, chunk, big]);
     expect(over).toHaveLength(1);
     expect(over[0]).toMatch(/^the first script is .* over its 106\.0 kB budget$/);
+  });
+
+  it('holds the stylesheet index.html links to a budget of its own', () => {
+    const page = {
+      name: 'index.html',
+      text: '<link rel="stylesheet" crossorigin href="/assets/main-Ab1.css">',
+    };
+    const chunk = { name: 'assets/series-Cd2.css', text: noise(5_000) };
+    const small = { name: 'assets\\main-Ab1.css', text: noise(BUDGET.firstStyles * 0.5) };
+    expect(firstStylesOf([page, chunk, small])).toBe(small);
+    expect(budgetProblems([page, chunk, small])).toStrictEqual([]);
+    const big = { name: 'assets/main-Ab1.css', text: noise(BUDGET.firstStyles * 1.4) };
+    const over = budgetProblems([page, chunk, big]);
+    expect(over).toHaveLength(1);
+    expect(over[0]).toMatch(/^the first stylesheet is .* over its 19\.5 kB budget$/);
   });
 
   it('fails a page that loads more at start than its own script and stylesheet', () => {

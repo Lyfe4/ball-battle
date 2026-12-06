@@ -3,6 +3,7 @@
 // lineup, and the choice reaches the setup's host.
 import { describe, expect, it } from 'vitest';
 import '../../style.css';
+import '../../series.css';
 import { createRulesStep, type SetupChoices } from './rules-step.ts';
 
 function setup(turns: boolean) {

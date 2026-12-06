@@ -5,6 +5,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { commands } from 'vitest/browser';
 import '../style.css';
+import '../series.css';
 import { installPressFeedback, PRESS_SHOWN_MS } from './press.ts';
 
 declare module 'vitest/browser' {

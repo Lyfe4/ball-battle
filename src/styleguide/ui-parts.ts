@@ -2,6 +2,7 @@
 // with the game's own code and stylesheet (styleguide.html?only=ui). It plays the part a component
 // catalogue would, without a new dependency.
 import '../style.css';
+import '../series.css';
 import { BALL_LOOKUP, BALLS } from '../sim/balls/index.ts';
 import { createBallGrid } from '../ui/balls/ball-grid.ts';
 import { holdBusy } from '../ui/busy-button.ts';

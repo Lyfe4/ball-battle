@@ -3,6 +3,7 @@
 // with online play, in a chunk of its own that `lazyOnline` (online-lazy.ts) loads and stands in
 // for until it comes; `offlineMount` (online-off.ts) stands in without it, sending any online URL
 // home. main.ts holds one or the other, so it never asks which build it is in again.
+import '../series.css';
 import { askMe } from './who-ask.ts';
 import { mountProgress } from './progress-mount.ts';
 import { firstSeries } from '../app/first-series-device.ts';

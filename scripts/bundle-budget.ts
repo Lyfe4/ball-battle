@@ -74,13 +74,28 @@
 // the effects' shared helpers stay in the first script, in files of their own). The first script's
 // budget down to 106 kB, room for small looks without the designs creeping back; the scripts' up
 // to 231 kB, about 3 kB over, as the first script's: a visual change adds to both.
+// The series' stylesheets (2026-12-07): the stylesheets were 27.9 of their 28 kB, all in the one
+// index.html loads before the first paint. The series' screens and the live match's (src/series.css)
+// moved to the series chunk, which loads them with its code (screens/series.ts, and online play's
+// chunk, which loads it): no series screen shows before the chunk, so none shows before its styles.
+// The stylesheet index.html loads 25.2 to 18.3 kB; all stylesheets 27.9 to 28.9 kB (the series'
+// rules gzip less well apart). The first stylesheet gets a budget of its own, as the first script
+// has; the total keeps its own, both a little over what they hold.
 import { gzipSync } from 'node:zlib';
+
+const STYLES_TOTAL_KB = 30;
+const FIRST_STYLES_KB = 19.5;
 
 /**
  * Gzipped bytes allowed for all of a build's scripts, for its first script alone, and for all of
- * its stylesheets.
+ * its stylesheets, and for the stylesheet index.html loads alone.
  */
-export const BUDGET = { scripts: 231 * 1024, firstScript: 106 * 1024, styles: 28 * 1024 } as const;
+export const BUDGET = {
+  scripts: 231 * 1024,
+  firstScript: 106 * 1024,
+  styles: STYLES_TOTAL_KB * 1024,
+  firstStyles: FIRST_STYLES_KB * 1024,
+} as const;
 
 export interface BundledFile {
   readonly name: string;
@@ -97,6 +112,20 @@ export function firstScriptOf(files: readonly BundledFile[]): BundledFile | unde
   const src = page?.text.match(/<script type="module"[^>]*\ssrc="\/([^"]+)"/)?.[1];
   if (src === undefined) return undefined;
   return files.find((file) => file.name.replaceAll('\\', '/') === src);
+}
+
+/** The stylesheet index.html links itself (`/assets/main-….css`), if the build has a page. */
+export function firstStylesOf(files: readonly BundledFile[]): BundledFile | undefined {
+  const page = files.find((file) => file.name === 'index.html');
+  const href = page?.text.match(/<link rel="stylesheet"[^>]*\shref="\/([^"]+)"/)?.[1];
+  if (href === undefined) return undefined;
+  return files.find((file) => file.name.replaceAll('\\', '/') === href);
+}
+
+/** The first stylesheet's gzipped size (0 where the build has no page). */
+function firstStylesSize(files: readonly BundledFile[]): number {
+  const first = firstStylesOf(files);
+  return first === undefined ? 0 : gzipped(first.text);
 }
 
 /** The first script's gzipped size (0 where the build has no page). */
@@ -126,6 +155,12 @@ export function budgetProblems(files: readonly BundledFile[]): string[] {
   if (styles > BUDGET.styles) {
     problems.push(`stylesheets are ${kb(styles)} gzipped, over the ${kb(BUDGET.styles)} budget`);
   }
+  const firstStyles = firstStylesSize(files);
+  if (firstStyles > BUDGET.firstStyles) {
+    problems.push(
+      `the first stylesheet is ${kb(firstStyles)} gzipped, over its ${kb(BUDGET.firstStyles)} budget`,
+    );
+  }
   return [...problems, ...pageProblems(files)];
 }
 
@@ -148,5 +183,5 @@ export function budgetLine(files: readonly BundledFile[]): string {
     files
       .filter((file) => pattern.test(file.name))
       .reduce((total, file) => total + gzipped(file.text), 0);
-  return `scripts ${kb(sum(/\.js$/))} of ${kb(BUDGET.scripts)} (the first ${kb(firstScriptSize(files))} of ${kb(BUDGET.firstScript)}), stylesheets ${kb(sum(/\.css$/))} of ${kb(BUDGET.styles)} (gzipped)`;
+  return `scripts ${kb(sum(/\.js$/))} of ${kb(BUDGET.scripts)} (the first ${kb(firstScriptSize(files))} of ${kb(BUDGET.firstScript)}), stylesheets ${kb(sum(/\.css$/))} of ${kb(BUDGET.styles)} (the first ${kb(firstStylesSize(files))} of ${kb(BUDGET.firstStyles)}), all gzipped`;
 }

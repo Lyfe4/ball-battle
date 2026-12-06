@@ -1,0 +1,23 @@
+/*
+ * The series' stylesheets, in cascade order: the bot series' screens (its rules, draft, lineup,
+ * round panel and result) and the live match's, which only show once the series chunk is here
+ * (series-lazy.ts, route-gate.ts). Imported by that chunk (screens/series.ts) and by online play's,
+ * which loads it, so they load with the code that draws them, after style.css: nothing in style.css
+ * after them in its old place matches the same parts at the same specificity (checked by comparing
+ * every element's computed style on each series screen before and after the move).
+ */
+@import './ui/series/series-setup.css';
+@import './ui/series/draft-step.css';
+@import './ui/series/ball-line.css';
+@import './ui/series/draft-turn.css';
+@import './ui/series/versus-strip.css';
+@import './ui/series/draft-desktop.css';
+@import './ui/series/series-bar.css';
+@import './ui/series-panel.css';
+@import './ui/series/leave-confirm.css';
+@import './ui/series/pick-rows.css';
+@import './ui/coach.css';
+@import './ui/series/unlock-card.css';
+@import './ui/series/coin-toss.css';
+@import './ui/series/pick-clock.css';
+@import './ui/series/fair-play.css';

@@ -105,3 +105,29 @@ run beside the font's.
 - **Sizes:** the online build's first script 124.9 to 103.2 kB (production's 122.7 to 101.0), the
   chunk 22.7 kB, all scripts 227.4 to 228.4 kB (the chunk's wrapping). Budgets: the first script 106
   kB, the scripts 231 kB (`bundle-budget.ts`).
+
+## Addendum: the series' stylesheets load with the series (2026-12-07)
+
+The stylesheets were 27.9 of their 28 kB, all in the one stylesheet index.html loads before the
+first paint, so the round pick's and the draft's changes of that night did not fit. The series'
+screens (its rules, draft, lineup, round panel and result, src/ui/series/, series-panel.css and the
+coach) are drawn only by the series chunk (series-lazy.ts) and online play's chunk, which loads it.
+
+- **Their stylesheets moved out of style.css into src/series.css**, imported by the series chunk
+  (screens/series.ts) and by online play's (online-mount.ts), in the same order among themselves.
+  The bundler makes it the series chunk's stylesheet, and the import of a chunk waits for its
+  stylesheet as for its script, so a series screen, which never shows before its chunk (route-gate.ts),
+  never shows before its styles either. index.html links only the first stylesheet.
+- **The cascade is the one risk**: series.css now comes after everything left in style.css, where
+  before it came before the settings, the online parts, the tips, the tab bar and the frame. Every
+  rendered element's computed style was compared before and after the move on each stop of a Best
+  of 5 against the bot (its rules, the draft as it starts and with a ball chosen, each round pick:
+  answer, show first and Showdown's opener, the ready moment, a fight and the result; with tips on,
+  the draft's coach) at 390 x 664, 812 x 375, 1280 x 800 and 1920 x 1080: no difference but a health
+  bar's ghost caught at another moment of its slide. The online stylesheets share no part with the
+  series' at the same specificity.
+- **Sizes:** the stylesheet index.html loads 25.2 to 18.3 kB gzipped; all stylesheets 27.9 to 28.9
+  kB (the series' rules gzip less well apart). The budget (bundle-budget.ts) holds both: the first
+  stylesheet 19.5 kB, all of them 30 kB.
+- Component tests that draw series parts with style.css import series.css too, as does the
+  styleguide.

@@ -3,6 +3,7 @@
 // asking reducedMotion() hear it, and it is remembered on the device.
 import { afterEach, describe, expect, it } from 'vitest';
 import '../style.css';
+import '../series.css';
 import {
   reduceMotionChosen,
   REDUCE_MOTION_STORAGE_KEY,
