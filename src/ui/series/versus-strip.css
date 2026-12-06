@@ -18,7 +18,8 @@
 
 .versus-strip {
   display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr);
+  /* Room for the longest name on one line (Necromancer, 94 px) beside its drawing. */
+  grid-template-columns: 8rem minmax(0, 1fr);
   align-items: center;
   gap: var(--space-small);
   padding: 6px var(--space-small) 4px;
@@ -52,13 +53,23 @@
   display: none;
 }
 
-/* Two lines at most ("Tap a ball to compare"); a name keeps one. */
+/*
+ * Two lines at most ("Tap a ball to compare"), broken only between words; a name keeps one line,
+ * never broken inside it (an iPhone showed "Necroman / cer"): every name fits the column, and one
+ * that ever did not would end in an ellipsis (Take says it whole).
+ */
 .versus-strip-words {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  overflow-wrap: anywhere;
+}
+
+.versus-strip[data-chosen='true'] .versus-strip-words {
+  display: block;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .versus-strip-balls {
