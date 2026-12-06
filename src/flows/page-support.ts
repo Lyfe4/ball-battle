@@ -3,6 +3,16 @@
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
+ * Until `node`'s own transitions have ended (at most `ms`): a sheet beside and on a desktop scales
+ * in from 0.98 (sheet.css), and a box read on the way is short of its size (WebKit measured a
+ * 44 px tap target 43.3 px on CI: 40 px × 0.98, and its 2 px reach each side).
+ */
+export async function transitioned(node: Element, ms = 5_000): Promise<void> {
+  const running = node.getAnimations().map((animation) => animation.finished.catch(() => null));
+  await Promise.race([Promise.all(running), pause(ms)]);
+}
+
+/**
  * A moment for the page to settle, and its series' screens come where it has them (series-lazy.ts
  * marks their place until then: a chunk the page asks for as it starts, dozens of modules under the
  * dev server, which a built page's one file nearly always beats to a first tap).
