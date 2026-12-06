@@ -182,6 +182,16 @@
 }
 
 /*
+ * Held upright, the score line sits right under the header row as its second line, no gap between
+ * (the button's own height spaces it): round 1's picks of a live Best of 5 fit 390 x 664 with it.
+ */
+@media not all and (min-aspect-ratio: 5/4) {
+  :is(.series[data-phase='between'], .answer-step) > .round-head + .series-bar {
+    margin-top: calc(-1 * var(--space-gap));
+  }
+}
+
+/*
  * A phone turned sideways: the score line sits on the round screen's header row, before its ? and
  * gear (two tap targets and their gaps), so the picks keep the height a second row would take.
  */
