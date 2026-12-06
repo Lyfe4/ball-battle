@@ -27,6 +27,7 @@ import { button, settle, until, visible } from './page-support.ts';
 import { playMeta } from './play-sheet-support.ts';
 import { PICKING_KEY } from './picking-key.ts';
 import { follow, onScreen, openAs } from './shell-routes-support.ts';
+import { PICK, PICK_ROW, pickWith } from './pick-support.ts';
 
 const click = (target: Element) => userEvent.click(target, { timeout: 10_000 });
 const textOf = (selector: string) => visible(selector)[0]?.textContent.trim();
@@ -200,20 +201,20 @@ async function draft(level: string, teaches: boolean): Promise<void> {
   // Straight on to round 1's pick, in the draft's place, with no coin toss of its own.
   await until(() => location.search.includes('step=answer'), 5_000, 'round 1’s pick');
   expect(visible('.coin-toss')).toHaveLength(0);
-  expect(visible('.answer-step .pick-row')).toHaveLength(6);
+  expect(visible(`.answer-step ${PICK_ROW}`)).toHaveLength(6);
   await checkState(`the ${level} draft's round 1 pick`);
 }
 
 /** The rounds, each a pick, to the result. */
 async function rounds(level: string): Promise<void> {
-  await click(visible('.answer-step .pick-row-pick')[0] ?? document.body);
+  await pickWith(click, visible(`.answer-step ${PICK}`)[0] ?? document.body);
   for (;;) {
     await until(() => phase() !== 'playing', 150_000, `a ${level} round to end`);
     if (phase() === 'finished') break;
-    const picks = visible('#series .pick-row-pick');
+    const picks = visible(`#series ${PICK}`);
     // Every round of a draft is a pick: the last one too (a ball spare).
     expect(picks.length, `a ${level} round's pick`).toBeGreaterThan(0);
-    await click(picks[0] ?? document.body);
+    await pickWith(click, picks[0] ?? document.body);
     await until(() => phase() === 'playing', 5_000, 'the next round');
   }
   const params = new URLSearchParams(location.search);

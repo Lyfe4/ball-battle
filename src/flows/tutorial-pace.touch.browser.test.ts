@@ -20,6 +20,7 @@ import { FIRST_DRAFT_STEPS } from '../ui/draft-text.ts';
 import { pressFight, settle, tossed, until, visible } from './page-support.ts';
 import { PICKING_KEY } from './picking-key.ts';
 import { follow, onScreen, openAs } from './shell-routes-support.ts';
+import { PICK } from './pick-support.ts';
 
 const DRAFT = '?mode=bo5&fmt=reveal&step=draft';
 const FRAME_MS = 1000 / 60;
@@ -98,7 +99,7 @@ function median(values: readonly number[]): number {
  * that moves it (a hit-stop's still frames left out) over the measured frames from its first move.
  */
 async function roundOne(): Promise<{ readonly from: string; readonly stride: number }> {
-  await userEvent.click(one('.answer-step .pick-row-pick'));
+  await userEvent.click(one(`.answer-step ${PICK}`));
   await until(() => phase() === 'playing', 5_000, 'round 1 to play', false);
   drawn.clear();
   const moved = () => {

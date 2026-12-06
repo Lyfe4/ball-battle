@@ -353,3 +353,225 @@
     display: revert;
   }
 }
+
+/*
+ * Nothing of theirs shown (pick-table.ts, ADR 0106 addendum of 2026-12-07): the whole table, the
+ * player's balls down the side, theirs across the top, marks only, then the key once and the one
+ * main action. A row is one 44 px tap that chooses (choice.css); its marks never pick or explain
+ * on a tap (on a desktop, a pointer over one still names both balls). Cells are narrow, so six
+ * columns and a whole name fit a 375 px phone.
+ */
+.pick-table {
+  --pick-cell: 36px;
+  display: grid;
+  gap: var(--space-small);
+}
+
+.pick-table-grid {
+  display: grid;
+  gap: 4px;
+}
+
+.pick-table-head,
+.pick-table-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(var(--pick-columns, 3), var(--pick-cell));
+  align-items: center;
+  padding-inline: var(--space-small) 2px;
+}
+
+.pick-table-head-second {
+  display: none;
+}
+
+.pick-table-face {
+  justify-self: center;
+}
+
+.pick-table-row {
+  min-height: var(--tap-target);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-raised);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .pick-table-row:hover {
+    background: var(--color-selected);
+  }
+}
+
+.pick-table-row[data-pressed] {
+  background: var(--color-selected);
+}
+
+.pick-table-own {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* A mark: the badge's disc and symbol (above), drawn 28 px in its 36 px cell. */
+.pick-table-mark {
+  position: relative;
+  z-index: 0;
+  display: grid;
+  justify-self: center;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--color-text-muted);
+  font-family: var(--font-family-symbol);
+  font-size: var(--font-size-tiny);
+  font-weight: 700;
+}
+
+.pick-table-mark::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--color-page);
+}
+
+.pick-table-mark[data-lean='favoured'] {
+  color: var(--color-favoured);
+}
+
+.pick-table-mark[data-lean='unfavoured'] {
+  color: var(--color-unfavoured);
+}
+
+.pick-table-mark[data-level='strong'] {
+  color: var(--color-page);
+  letter-spacing: -0.12em;
+}
+
+.pick-table-mark[data-level='strong'][data-lean='favoured']::before {
+  background: var(--color-favoured);
+}
+
+.pick-table-mark[data-level='strong'][data-lean='unfavoured']::before {
+  background: var(--color-unfavoured);
+}
+
+/* A pick on its way to the server (busy-button.ts): the rows wait, dimmed. */
+.pick-table-grid[aria-busy='true'] .pick-table-row {
+  opacity: 0.5;
+}
+
+.pick-table-go[aria-disabled='true'] {
+  background: var(--color-raised);
+  box-shadow: none;
+  color: var(--color-text-muted);
+}
+
+/*
+ * Sideways: two halves side by side, each under its own head, the rows at the compact 40 px
+ * (button.css) and the key and the action on one line, so six balls fit 320 px.
+ */
+@media (min-aspect-ratio: 5/4) {
+  .pick-table {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px var(--space-gap);
+  }
+
+  .pick-table-grid {
+    grid-column: 1 / -1;
+    grid-template-rows: repeat(calc(var(--pick-half, 3) + 1), auto);
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 2px var(--space-small);
+  }
+
+  .pick-table-head-second {
+    display: grid;
+  }
+
+  .pick-table-row {
+    min-height: 40px;
+  }
+
+  .pick-table-go {
+    min-width: 12rem;
+    min-height: var(--tap-target);
+  }
+
+  /* Round 1's own step: the halves share the right of the screen, so the cells close up and a
+   * name gives way to its drawing (the row's name says it whole). */
+  .answer-step .pick-table {
+    --pick-cell: 26px;
+  }
+
+  .answer-step :is(.pick-table-head, .pick-table-row) {
+    padding-inline: 4px 2px;
+  }
+
+  .answer-step .pick-table-mark {
+    width: 22px;
+    height: 22px;
+  }
+
+  .answer-step .pick-table-own .pick-row-icon {
+    max-width: 22px;
+    max-height: 22px;
+  }
+}
+
+/* A desktop's panel: one column, the key over the action, as upright. */
+@media (min-width: 64rem) and (min-aspect-ratio: 5/4) {
+  .pick-table {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pick-table {
+    gap: var(--space-small);
+  }
+
+  .pick-table-grid {
+    grid-template-rows: none;
+    grid-auto-flow: row;
+    gap: 4px;
+  }
+
+  .pick-table-head-second {
+    display: none;
+  }
+
+  .pick-table-row {
+    min-height: var(--tap-target);
+  }
+
+  .pick-table-go {
+    min-height: 48px;
+  }
+
+  .answer-step .pick-table {
+    --pick-cell: 36px;
+  }
+
+  .answer-step :is(.pick-table-head, .pick-table-row) {
+    padding-inline: var(--space-small) 2px;
+  }
+
+  .answer-step .pick-table-mark {
+    width: 28px;
+    height: 28px;
+  }
+
+  .answer-step .pick-table-own .pick-row-icon {
+    max-width: none;
+    max-height: none;
+  }
+}

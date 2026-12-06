@@ -108,7 +108,12 @@ describe('a pick that waits on the server', () => {
     const onPick = vi.fn(() => pending.promise);
     const rows = createPickRows(BALL_LOOKUP, onPick);
     document.body.append(rows.element);
-    rows.show({ kind: 'open', options: ['archer', 'thorns', 'vampire'], opponents: ['brawler'] });
+    rows.show({
+      kind: 'answer',
+      facing: 'brawler',
+      options: ['archer', 'thorns', 'vampire'],
+      opponents: ['brawler'],
+    });
     const picks = [...rows.element.querySelectorAll<HTMLButtonElement>('.pick-row-pick')];
     picks[0]?.click();
     picks[1]?.click();
@@ -123,6 +128,36 @@ describe('a pick that waits on the server', () => {
     pending.answer();
     await vi.advanceTimersByTimeAsync(0);
     picks[1]?.click();
+    expect(onPick).toHaveBeenLastCalledWith('thorns');
+  });
+
+  it('shows on the table’s action while its rows wait, with nothing shown', async () => {
+    const pending = request();
+    const onPick = vi.fn(() => pending.promise);
+    const rows = createPickRows(BALL_LOOKUP, onPick);
+    document.body.append(rows.element);
+    rows.show({ kind: 'open', options: ['archer', 'thorns', 'vampire'], opponents: ['brawler'] });
+    const table = [...rows.element.querySelectorAll<HTMLButtonElement>('.pick-table-row')];
+    const go = rows.element.querySelector<HTMLButtonElement>('.pick-table-go');
+    // Nothing chosen: the action plays nothing.
+    go?.click();
+    expect(onPick).not.toHaveBeenCalled();
+    table[0]?.click();
+    go?.click();
+    go?.click();
+    table[1]?.click();
+    expect(onPick).toHaveBeenCalledTimes(1);
+    expect(onPick).toHaveBeenCalledWith('archer');
+    expect(table[0]?.getAttribute('aria-pressed')).toBe('true');
+    await vi.advanceTimersByTimeAsync(BUSY_SHOW_MS + 20);
+    expect(go?.querySelector('.busy-ball')).not.toBeNull();
+    expect(go?.getAttribute('aria-label')).toBe('Opening with Archer…');
+    expect(getComputedStyle(table[1] ?? document.body).opacity).toBe('0.5');
+
+    pending.answer();
+    await vi.advanceTimersByTimeAsync(0);
+    table[1]?.click();
+    go?.click();
     expect(onPick).toHaveBeenLastCalledWith('thorns');
   });
 });

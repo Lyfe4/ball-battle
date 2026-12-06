@@ -16,6 +16,7 @@ import { READY_CARD_STORAGE_KEY, READY_SEEN_STORAGE_KEY, TIPS_STORAGE_KEY } from
 import { checkPanelLooks, checkStoryLook, notePanelLook } from './look-checks.ts';
 import { button, settle, tossed, until, visible } from './page-support.ts';
 import { checkSettings } from './settings-checks.ts';
+import { PICK, PICK_ROW, pickBall, pickWith } from './pick-support.ts';
 
 /** A real click; a control that can't be reached fails fast rather than at the test's timeout. */
 const click = (target: Element) => userEvent.click(target, { timeout: 10_000 });
@@ -197,7 +198,7 @@ export async function runConsistencyFlow(): Promise<void> {
   noteHeaderTop('round 1 pick');
   await checkLegend('round 1 pick');
   await checkSettings('round 1 pick');
-  visible('.answer-step .pick-row-pick')[0]?.click();
+  pickBall(visible(`.answer-step ${PICK}`)[0]);
 
   for (let round = 1; ; round += 1) {
     await checkReady(`series round ${String(round)}`);
@@ -216,7 +217,7 @@ export async function runConsistencyFlow(): Promise<void> {
     const finished = phase() === 'finished';
     const where = finished ? 'series result' : `after round ${String(round)}`;
     await checkStory(where, /^Round \d: \S/);
-    if (!finished && visible('#series .pick-row').length > 0) {
+    if (!finished && visible(`#series ${PICK_ROW}`).length > 0) {
       expect(visible('#series .series-bar-about')[0]?.textContent, where).toBe(
         'Best of 3 · Reveal · Hard',
       );
@@ -225,8 +226,8 @@ export async function runConsistencyFlow(): Promise<void> {
     await checkLegend(where);
     await checkSettings(where);
     if (finished) break;
-    const pick = visible('#series .pick-row-pick')[0];
-    if (pick !== undefined) await click(pick);
+    const pick = visible(`#series ${PICK}`)[0];
+    if (pick !== undefined) await pickWith(click, pick);
     else await click(button(visible('#series .hud-button-primary')[0]?.textContent ?? ''));
   }
 

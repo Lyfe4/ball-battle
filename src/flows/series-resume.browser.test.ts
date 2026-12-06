@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import page from '../../index.html?raw';
 import { back, button, settle, tossed, visible } from './page-support.ts';
+import { PICK, PICK_ROW } from './pick-support.ts';
 
 const step = () => new URL(location.href).searchParams.get('step');
 /** The names in the HUD's rows: the round being played, as "You X" and "Bot Y". */
@@ -23,7 +24,7 @@ describe('a Reveal series left with Back', () => {
     await settle();
     expect(step()).toBe('answer');
     await tossed();
-    const answer = visible('.pick-row .pick-row-pick')[0];
+    const answer = visible(`.pick-row ${PICK}`)[0];
     if (answer === undefined) throw new Error('No answer to pick');
     answer.click();
     await settle();
@@ -43,7 +44,7 @@ describe('a Reveal series left with Back', () => {
     window.dispatchEvent(new PopStateEvent('popstate', { state: entry }));
     await settle();
     expect(step()).toBe('lineup');
-    expect(visible('.answer-step .pick-row')).toHaveLength(0);
+    expect(visible(`.answer-step ${PICK_ROW}`)).toHaveLength(0);
 
     // Resume carries on with the same round 1: the answer made before the Back.
     resume.click();

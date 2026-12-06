@@ -42,7 +42,9 @@ export function createPickBanner(lookup: DefinitionLookup): PickBanner {
       if (ball !== undefined) drawBallIcon(face, ball, FACE_PX);
       const opening = element('span', 'series-banner-lead');
       opening.append(lead, ...(ball === undefined ? [] : [' ', face]));
-      root.replaceChildren(opening, ' ', element('span', 'series-banner-ask', ask));
+      // Nothing shown, the table's own action says what to do: the lead alone.
+      const asks = ask === '' ? [] : [' ', element('span', 'series-banner-ask', ask)];
+      root.replaceChildren(opening, ...asks);
     },
   };
 }

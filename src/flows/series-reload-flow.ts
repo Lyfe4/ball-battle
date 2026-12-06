@@ -45,6 +45,7 @@ import {
   wait,
   type Screen,
 } from './reload-screen.ts';
+import { PICK, pickBall } from './pick-support.ts';
 
 /** A decided series' link, and the balls of its round 1. */
 interface Shared {
@@ -77,7 +78,7 @@ async function liveSeries(
     expect(paramOf(framed, 'step')).toBe('answer');
     await reloadsTo(framed, `${label}: round 1 pick`, false);
     await tossedIn(framed);
-    shown(framed, '.answer-step .pick-row-pick')[0]?.click();
+    pickBall(shown(framed, `.answer-step ${PICK}`)[0]);
     await settle();
   }
 
@@ -116,8 +117,8 @@ async function liveSeries(
       await settle();
       await comesBackTo(framed, `${where} resumed`, false, between);
     }
-    const pick = shown(framed, '#series .pick-row-pick')[0];
-    if (pick !== undefined) pick.click();
+    const pick = shown(framed, `#series ${PICK}`)[0];
+    if (pick !== undefined) pickBall(pick);
     else
       buttonIn(framed, shown(framed, '#series .hud-button-primary')[0]?.textContent ?? '').click();
     await settle();

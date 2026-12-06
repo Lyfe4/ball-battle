@@ -10,6 +10,7 @@ import page from '../../index.html?raw';
 import { BOT_LEVEL_STORAGE_KEY } from '../app/bot-level.ts';
 import { SPEED_STORAGE_KEY } from '../app/speed.ts';
 import { button, frames, settle, tossed, until, visible } from './page-support.ts';
+import { PICK, PICK_ROW, pickBall } from './pick-support.ts';
 
 const click = (target: Element) => userEvent.click(target, { timeout: 10_000 });
 
@@ -96,13 +97,13 @@ describe('a Reveal series on a phone turned sideways', () => {
     await checkPicks('.answer-step', 'Round 1');
 
     // Round 1 fought, then round 2's picks on the round screen.
-    visible('.answer-step .pick-row-pick')[0]?.click();
+    pickBall(visible(`.answer-step ${PICK}`)[0]);
     await until(() => visible('.ready-card').length === 1, 10_000, 'the ready card', false);
     await click(button('Fight!'));
     const phase = () => document.querySelector<HTMLElement>('#series')?.dataset['phase'];
     await until(() => phase() === 'playing', 10_000, 'the round to start', false);
     await until(() => phase() !== 'playing', 90_000, 'the round to end', false);
-    await until(() => visible('#series .pick-row').length > 0, 20_000, 'round 2’s picks', false);
+    await until(() => visible(`#series ${PICK_ROW}`).length > 0, 20_000, 'round 2’s picks', false);
     await settle();
     await checkPicks('#series', 'Round 2');
   }, 180_000);

@@ -19,6 +19,7 @@ import {
   waitFor,
   type Framed,
 } from './reload-support.ts';
+import { PICK, pickBall } from './pick-support.ts';
 
 const stored = () => localStorage.getItem(FIRST_SERIES_STORAGE_KEY);
 
@@ -70,7 +71,7 @@ describe('a reload in the first series', () => {
     expect(stored()).toBe('guided');
 
     // The lit row, then a reload mid-fight: the same round from its Fight! moment.
-    shown(framed, '.answer-step .pick-row[data-coached] .pick-row-pick')[0]?.click();
+    pickBall(shown(framed, `.answer-step .pick-row[data-coached] ${PICK}`)[0]);
     await waitFor(framed, () => seriesPhase(framed) === 'playing', 10_000, 'round 1’s fight');
     await waitFor(framed, () => fightShown(framed), 15_000, 'round 1’s Fight!');
     shown(framed, '.ready-fight')[0]?.click();
@@ -84,7 +85,7 @@ describe('a reload in the first series', () => {
     for (let guard = 0; guard < 12; guard++) {
       if (seriesPhase(framed) === 'playing') await playRound(framed, 'a round');
       if (seriesPhase(framed) === 'finished') break;
-      const picks = shown(framed, '#series .pick-row-pick');
+      const picks = shown(framed, `#series ${PICK}`);
       if (picks.length > 0) {
         expect(textIn(framed, '#series .series-coach .coach-step')).toBe('3 of 3');
         if (!reloaded) {
@@ -95,7 +96,7 @@ describe('a reload in the first series', () => {
           expect(stored()).toBe('guided');
           continue;
         }
-        picks[0]?.click();
+        pickBall(picks[0]);
       } else shown(framed, '#series .hud-actions .hud-button-primary')[0]?.click();
       await waitFor(framed, () => seriesPhase(framed) === 'playing', 10_000, 'the next round');
       await playRound(framed, 'the next round');

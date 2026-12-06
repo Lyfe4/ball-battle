@@ -267,18 +267,27 @@ export const footOf = (page: Page) => page.locator('.live-line');
  * wasn't, on CI). A row that has gone fails at once, and the loop asks again.
  */
 export async function pickIfDue(page: Page, prefer?: string): Promise<boolean> {
-  // While a pick is being sent its rows are busy: nothing to tap.
-  const list = '#online-series .pick-rows-list:not([aria-busy="true"])';
-  const wanted =
-    prefer === undefined
-      ? null
-      : await page.$(`${list} .pick-row[data-ball="${prefer}"] .pick-row-pick`);
-  const row = wanted ?? (await page.$(`${list} .pick-row-pick`));
+  // While a pick is being sent its rows are busy: nothing to tap. Answering, a row picks; with
+  // nothing shown, a row of the table chooses and its action plays it (ADR 0106 addendum).
+  const list = '#online-series :is(.pick-rows-list, .pick-table-grid):not([aria-busy="true"])';
+  const rowOf = (ball: string) =>
+    `${list} :is(.pick-row[data-ball="${ball}"] .pick-row-pick, .pick-table-row[data-ball="${ball}"])`;
+  const wanted = prefer === undefined ? null : await page.$(rowOf(prefer));
+  const row = wanted ?? (await page.$(`${list} :is(.pick-row-pick, .pick-table-row)`));
   if (row === null || !(await row.isVisible())) return false;
-  return row.click().then(
+  const table = await row.evaluate((node) => node.classList.contains('pick-table-row'));
+  const tapped = await row.click().then(
     () => true,
     () => false,
   );
+  if (!tapped || !table) return tapped;
+  const go = await page.$('#online-series .pick-table-go');
+  return go === null
+    ? false
+    : go.click().then(
+        () => true,
+        () => false,
+      );
 }
 
 /** True once the series' result shows. */

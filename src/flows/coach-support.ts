@@ -107,7 +107,8 @@ export const AROUND_LINEUP_COACH = ['.lineup-step .lineup-tray', '.lineup-step .
 
 /** A pick's coach ("Your first pick", "How Showdown goes", round 2's line): at the pick rows. */
 export const checkPickCoach = (where: string, coach: string, step: string): void => {
-  checkCoach(where, coach, [`${step} .pick-rows`, `${step} .pick-row`], [`${step} .pick-row`]);
+  const rows = `${step} :is(.pick-row, .pick-table-row)`;
+  checkCoach(where, coach, [`${step} .pick-rows`, rows], [rows]);
 };
 
 /** The first draft's coach: against your picks, the notch at them or the pool, over neither. */

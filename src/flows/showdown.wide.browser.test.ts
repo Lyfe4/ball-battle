@@ -41,18 +41,27 @@ describe('a Showdown against the Hard bot', () => {
     await settle();
 
     expect(visible('.answer-step .series-banner')[0]?.textContent).toBe(
-      'Pick your opener; the bot picks at once. Marked vs the bot’s best answer to each.',
+      'Pick your opener; the bot picks at once.',
     );
-    const rows = visible('.answer-step .pick-row');
+    // Nothing shown (ADR 0106 addendum of 2026-12-07): the table, each ball against all three.
+    const rows = visible('.answer-step .pick-table-row');
     expect(rows).toHaveLength(3);
-    // Every row is marked against the bot's best answer to it, in words too (ADR 0106).
     for (const row of rows) {
-      expect(row.querySelectorAll('.pick-row-badge[data-symbol]')).toHaveLength(1);
-      expect(row.querySelector('.pick-row-lean')?.textContent).toMatch(/favoured|even/);
+      expect(row.querySelectorAll('.pick-table-mark[data-symbol]')).toHaveLength(3);
+      expect(row.getAttribute('aria-label')).toMatch(/favoured|even/);
     }
     expect(visible('.answer-step .symbol-legend-toggle')).toHaveLength(1);
+    const go = visible('.answer-step .pick-table-go')[0];
+    expect(go?.textContent).toBe('Choose a ball to open with');
+    // Nothing is chosen at first: the action plays nothing.
+    go?.click();
+    await settle();
+    expect(location.search).toContain('step=answer');
 
-    rows[1]?.querySelector<HTMLButtonElement>('.pick-row-pick')?.click();
+    rows[1]?.click();
+    expect(rows[1]?.getAttribute('aria-pressed')).toBe('true');
+    expect(go?.textContent).toBe('Open with Berserker');
+    go?.click();
     await settle();
     expect(location.search).toContain('fmt=showdown');
     const fighting = visible('.hud-ball-name').map((row) => row.textContent);

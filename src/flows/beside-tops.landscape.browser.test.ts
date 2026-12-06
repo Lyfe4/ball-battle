@@ -9,6 +9,7 @@ import page from '../../index.html?raw';
 import { BOT_LEVEL_STORAGE_KEY } from '../app/bot-level.ts';
 import { SPEED_STORAGE_KEY } from '../app/speed.ts';
 import { button, frames, settle, tossed, until, visible } from './page-support.ts';
+import { PICK, pickBall } from './pick-support.ts';
 
 const click = (target: Element) => userEvent.click(target, { timeout: 10_000 });
 
@@ -125,7 +126,7 @@ describe('beside screens on a phone turned sideways', () => {
     button('Reveal lineups').click();
     await settle();
     await tossed();
-    visible('.answer-step .pick-row-pick')[0]?.click();
+    pickBall(visible(`.answer-step ${PICK}`)[0]);
     await until(() => visible('.ready-card').length === 1, 10_000, 'the ready card', false);
     await click(button('Fight!'));
     await settle();

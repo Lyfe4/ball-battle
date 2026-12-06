@@ -16,6 +16,7 @@ import { playLikeTheGame } from '../sim/test-support.ts';
 import { check, linesOf, serious } from './a11y-flow.ts';
 import { controlProblems } from './controls-look-flow.ts';
 import { button, settle, tossed, until, visible } from './page-support.ts';
+import { PICK_ROW } from './pick-support.ts';
 
 const phase = () => document.querySelector<HTMLElement>('#series')?.dataset['phase'];
 const score = () => visible('.series-track-points')[0]?.textContent;
@@ -118,7 +119,7 @@ describe('the Best of 3 result screen', () => {
       expect(visible('#series .series-banner')[0]?.textContent).toMatch(
         /Coin toss: (you show|the bot shows) first\./,
       );
-      expect(visible('#series .pick-row').length).toBeGreaterThan(0);
+      expect(visible(`#series ${PICK_ROW}`).length).toBeGreaterThan(0);
       await browserPage
         .getByRole('button', { name: /^(Play|Show) / })
         .first()

@@ -8,6 +8,7 @@ import { PLAN_AHEAD_STORAGE_KEY } from '../app/plan-ahead.ts';
 import { SPEED_STORAGE_KEY } from '../app/speed.ts';
 import { button, settle, tossed, until, visible } from './page-support.ts';
 import { openAs } from './shell-routes-support.ts';
+import { PICK, pickBall } from './pick-support.ts';
 
 const phase = () => document.querySelector<HTMLElement>('#series')?.dataset['phase'];
 const leave = () =>
@@ -25,7 +26,7 @@ describe('Leave series between rounds on a small phone', () => {
     button('Reveal lineups').click();
     await until(() => visible('.answer-step').length > 0, 5_000, 'round 1’s pick', false);
     await tossed();
-    visible('.answer-step .pick-row-pick')[0]?.click();
+    pickBall(visible(`.answer-step ${PICK}`)[0]);
     await until(() => phase() === 'between', 90_000, 'round 1 to end');
     await settle();
 

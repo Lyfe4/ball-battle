@@ -10,6 +10,7 @@ import { BOT_LEVEL_STORAGE_KEY } from '../app/bot-level.ts';
 import { SPEED_STORAGE_KEY } from '../app/speed.ts';
 import { READY_CARD_STORAGE_KEY, READY_SEEN_STORAGE_KEY, TIPS_STORAGE_KEY } from '../app/tips.ts';
 import { atRest, button, frames, settle, tossed, until, visible } from './page-support.ts';
+import { PICK, pickBall, pickWith } from './pick-support.ts';
 
 const click = (target: Element) => userEvent.click(target, { timeout: 10_000 });
 const phase = () => document.querySelector<HTMLElement>('#series')?.dataset['phase'];
@@ -150,7 +151,7 @@ export async function runPhoneArenaFlow(): Promise<void> {
   button('Reveal lineups').click();
   await settle();
   await tossed();
-  visible('.answer-step .pick-row-pick')[0]?.click();
+  pickBall(visible(`.answer-step ${PICK}`)[0]);
   for (let round = 1; round <= 2; round += 1) {
     const where = `series round ${String(round)}`;
     await until(() => visible('.ready-card').length === 1, 10_000, 'the ready card', false);
@@ -161,8 +162,8 @@ export async function runPhoneArenaFlow(): Promise<void> {
     await until(() => phase() !== 'playing', 150_000, 'the round to end');
     await settle();
     if (phase() === 'finished') break;
-    const pick = visible('#series .pick-row-pick')[0];
-    if (pick !== undefined) await click(pick);
+    const pick = visible(`#series ${PICK}`)[0];
+    if (pick !== undefined) await pickWith(click, pick);
     else await click(button(visible('#series .hud-button-primary')[0]?.textContent ?? ''));
   }
 
