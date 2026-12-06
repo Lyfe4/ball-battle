@@ -1,6 +1,7 @@
 // Best of 3's two halves wired to the page: setting a series up (series-setup.ts) and playing it
 // (series-play.ts), with their moves between screens. main.ts hands over what they need. A
 // series saved before a reload is taken back here, held until the route shows it (ADR 0042).
+import '../series.css';
 import { clearSeries, loadSeries, saveSeries, type SaveStorage } from '../app/series-save.ts';
 import type { ScreenHandler } from '../app/router.ts';
 import { firstSeries } from '../app/first-series-device.ts';

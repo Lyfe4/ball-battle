@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { TOSS_FLIP_MS } from '../../api/live.ts';
 import { liveToss, offlineToss } from '../../app/coin-toss.ts';
 import '../../style.css';
+import '../../series.css';
 import { createCoinToss, type TossPlay } from './coin-toss.ts';
 import { playerSeats, type Seats } from './seats.ts';
 
